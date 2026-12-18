@@ -11,7 +11,10 @@ export const G = {
   T: 0, camX: 0, camY: 0, warnT: -9, healT: 0, spT: 0, bossT: 3, idN: 0,
   pendingClear: false,
   rewarded: new Set(),    // monster ids already paid out (no double rewards)
-  isHost: true            // M1 is single-player: this tablet runs the monsters
+  isHost: true,           // false only while this tablet is the guest in two-tablet play
+  menu: false,
+  partner: null,          // the other tablet's hero in two-tablet play            // true while the Parent Panel is open (the screen may sleep)
+  tag: Math.random().toString(36).slice(2, 5)   // makes monster ids unique per session, so two tablets never mix them up
 };
 
 export const P = () => G.store.players[G.store.cur];

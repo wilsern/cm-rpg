@@ -15,7 +15,7 @@ export function openModal(html) {
   $('card').innerHTML = html; $('modal').hidden = false; $('card').scrollTop = 0;
 }
 export function closeModal() {
-  resetQuiz(); $('modal').hidden = true; G.mode = 'play'; G.foe = null;
+  resetQuiz(); $('modal').hidden = true; G.mode = 'play'; G.foe = null; G.menu = false;
   G.hero.inv = Math.max(G.hero.inv, 1.2); hush(); hud(); questHud();
   if (G.pendingClear && G.playing) { G.pendingClear = false; setTimeout(stageClear, 60); }
 }

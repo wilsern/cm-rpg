@@ -6,7 +6,7 @@ import { $, esc, clamp } from '../app/util.js';
 import { t } from '../i18n/index.js';
 import { W, H, TOWN, OBEL } from '../world/map.js';
 import { makeQ } from '../learning/questions.js';
-import { atk, def, block, maxHp, applyHit } from '../combat/combat-rules.js';
+import { atk, def, block, maxHp, strike, refillBoss } from '../combat/combat-rules.js';
 import { save } from '../systems/save-manager.js';
 import { beep } from '../systems/audio.js';
 import { drawPortrait } from '../render-2d/canvas-renderer.js';
@@ -53,7 +53,7 @@ export function hurt(q, pre) {
 function battleAns(ok, info = {}) {
   const p = P(), m = G.foe, q = currentQ(); if (!m) return;
   if (q.crit) {
-    if (ok) { m.flash = .5; burst(m.rx, m.ry - 60, 60, '#ffe070', 220, .8, 3); setMsg(t('battle.critHit'), 'good'); shakeF(); applyHit(m.id, 99, 'me', true); save(); return; }
+    if (ok) { m.flash = .5; burst(m.rx, m.ry - 60, 60, '#ffe070', 220, .8, 3); setMsg(t('battle.critHit'), 'good'); shakeF(); strike(m, 99, true); save(); if (!G.isHost) waitHost(m); return; }
     if (info.timeout) { bossFail(m); return; }
     if (!hurt(q, t('battle.pre.wrong'))) later(nextBattleQ, 2000);
     return;
@@ -62,16 +62,25 @@ function battleAns(ok, info = {}) {
     let d = atk(p); const combo = p.streak >= 3 && p.streak % 3 === 0; if (combo) d++;
     m.flash = .35; burst(m.rx, m.ry - (m.boss ? 60 : 22), 16, '#ffd27a', 150, .5, 3); beep(880, .1, .08);
     setMsg(t(combo ? 'battle.combo' : 'battle.hit', { d }), 'good'); shakeF();
-    applyHit(m.id, d, 'me');
+    strike(m, d);
     bhud(); save();
-    if (G.foe !== m || G.rewarded.has(m.id) || m.hp <= 0) return;
+    if (G.foe !== m || G.rewarded.has(m.id)) return;
+    if (m.hp <= 0) { if (!G.isHost) waitHost(m); return; }
     later(nextBattleQ, 900); return;
   }
   if (!hurt(q, t(info.timeout ? 'battle.pre.timeout' : 'battle.pre.oops'))) later(nextBattleQ, 2000);
 }
 
+// Guest only: the last hit is shown at once, but the reward comes from the host. If the host's answer is late
+// (for example the Wi-Fi dropped), the battle closes and the reward is paid when it arrives.
+function waitHost(m) {
+  setMsg(t('battle.wait'), 'good');
+  document.querySelectorAll('.ans .a').forEach(b => { b.disabled = true; });
+  later(() => { if (G.foe === m && !G.rewarded.has(m.id)) closeModal(); }, 2500);
+}
+
 function bossFail(m) {
-  const p = P(); m.hp = m.max; p.seal = false; save(); bhud();
+  const p = P(); refillBoss(m); p.seal = false; save(); bhud();
   setMsg(t('battle.bossFail'), 'bad');
   later(() => { closeModal(); G.hero.x = OBEL.x - 70; G.hero.y = OBEL.y + 50; G.hero.tx = null; G.hero.inv = 2; questHud(); }, 2600);
 }

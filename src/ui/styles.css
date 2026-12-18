@@ -146,3 +146,25 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 .ch{display:grid;justify-items:center;gap:2px;width:78px;min-height:88px;padding:4px;background:#17120e;border:2px solid #3a2e1e;border-radius:10px;color:var(--text);font-size:14px;font-weight:700}
 .ch img{height:56px;width:auto}
 .ch.on{border-color:var(--gold2);background:#2a221a;box-shadow:0 0 0 2px #000,0 0 12px #c9a35666}
+/* M2: two-tablet row, connection pill, notices badge and list, sleep screen */
+.online[data-st=connected]{border-color:#5fae4a;color:#9fe38a}
+.online[data-st=retry],.online[data-st=connecting],.online[data-st=starting],.online[data-st=waiting]{border-color:#b08a2a;color:#f2d28a}
+.online[data-st=failed],.online[data-st=version]{border-color:#a8402a;color:#ffb09a}
+.netrow{margin:14px 0 4px;padding:12px;border:1px solid var(--edge);border-radius:10px;background:#16110d}
+.netrow>b{display:block;color:var(--gold);font-size:18px;margin-bottom:8px}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg button{flex:1 1 150px;min-height:48px;border:2px solid var(--edge);border-radius:8px;background:#211a14;color:var(--text);font-weight:700;font-size:16px}
+.seg button.on{border-color:var(--gold2);background:#3a2e1c;color:var(--gold2)}
+.seg button:disabled{opacity:.45}
+.netst{margin-top:8px;font-size:16px;color:var(--gold2)}
+#bset{position:relative}
+.badge{position:absolute;top:-8px;right:-6px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#d8301e;color:#fff;font-size:13px;font-weight:800;line-height:22px;text-align:center;border:2px solid #1c1713}
+.nts{display:grid;gap:6px}
+.nt{display:grid;grid-template-columns:auto 1fr;gap:10px;padding:8px 10px;border-radius:8px;background:#16110d;border:1px solid #3a2e22;font-size:15px}
+.nt.new{border-color:var(--gold)}
+.nt time{color:#9a8a6a;white-space:nowrap}
+.sleep{text-align:center;padding:10px 0}
+.sleep .moon{width:84px;height:84px;filter:drop-shadow(0 0 18px #f2d98a66)}
+.sleep .lead{font-size:20px}
+.f input{font:inherit;font-size:16px;min-height:44px;border-radius:6px;background:#e9dfc8;color:#1a120a;border:2px solid var(--edge);padding:4px 10px;min-width:12ch;max-width:100%}
+#famIn{letter-spacing:.15em;text-transform:uppercase;font-weight:800}

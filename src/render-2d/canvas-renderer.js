@@ -8,6 +8,9 @@ import { RAR_COLORS } from '../combat/loot.js';
 import { stageNeed } from '../combat/combat-rules.js';
 import { SPRITES, spritesReady, loadSprites } from './sprites.js';
 
+// The other tablet's hero, when one is connected and playing (set by the net session).
+const partnerShown = () => { const pt = G.partner; return pt && pt.p && performance.now() - pt.at < 3000 ? pt : null; };
+
 export const HERO_H = 96;   // drawn height of a hero sprite in world units (ears included)
 // Draws Luna, Mimi or Coco from their sprites, facing the way they walk (dir: front | front45 | back | side).
 // Falls back to V1's drawn hero until the sprites have loaded.
@@ -131,9 +134,10 @@ export function draw(){const c=ctx,vw=cw/scale,vh=ch/scale,p=P();G.camX=clamp(G.
   if(inV(SHOP.x,SHOP.y,200))ents.push([SHOP.y+54,()=>drawShop(c)]);
   for(const m of G.mons)if(inV(m.rx,m.ry,200))ents.push([m.ry,()=>{if(m.boss){c.globalCompositeOperation='lighter';ell(c,m.rx,m.ry,60+Math.sin(G.T*4)*6,22,'rgba(255,60,20,.25)');c.globalCompositeOperation='source-over'}drawMon(c,m,m.rx,m.ry,m.boss?2.2:1)}]);
   if(G.playing)ents.push([G.hero.y,()=>{c.globalAlpha=G.hero.inv>0&&Math.floor(G.T*10)%2?.55:1;drawHero(c,G.hero.x,G.hero.y,p,G.hero.walk,G.hero.face,1,G.hero.dir||'front');c.globalAlpha=1}]);
+  const pt=partnerShown();if(pt&&inV(pt.rx,pt.ry))ents.push([pt.ry,()=>drawHero(c,pt.rx,pt.ry,{char:pt.ch,color:pt.c},pt.walk,pt.f,1,pt.d)]);
   ents.sort((a,b)=>a[0]-b[0]).forEach(e=>e[1]());
   // lighting
-  const fl=Math.sin(G.T*9)*12+Math.sin(G.T*23)*6,lights=[[FIRE.x,FIRE.y-10,330+fl],...torches.map(t=>[t.x,t.y-40,170+fl*.5])];if(G.playing)lights.push([G.hero.x,G.hero.y-30,330]);
+  const fl=Math.sin(G.T*9)*12+Math.sin(G.T*23)*6,lights=[[FIRE.x,FIRE.y-10,330+fl],...torches.map(t=>[t.x,t.y-40,170+fl*.5])];if(G.playing)lights.push([G.hero.x,G.hero.y-30,330]);if(pt)lights.push([pt.rx,pt.ry-30,260]);
   if(G.mons.some(m=>m.boss))lights.push([LAIR.x,LAIR.y,200]);const ost=obelState();if(ost!=='locked')lights.push([OBEL.x,OBEL.y-40,150]);
   const S=dpr*scale;lc.setTransform(1,0,0,1,0,0);lc.globalCompositeOperation='source-over';lc.clearRect(0,0,lightC.width,lightC.height);lc.fillStyle=`rgba(6,4,14,${DARK[G.store.settings.bright]??.45})`;lc.fillRect(0,0,lightC.width,lightC.height);lc.globalCompositeOperation='destination-out';
   for(const[x,y,r]of lights){const sx=(x-G.camX)*S,sy=(y-G.camY)*S,R=r*S;if(sx<-R||sy<-R||sx>lightC.width+R||sy>lightC.height+R)continue;const g=lc.createRadialGradient(sx,sy,0,sx,sy,R);g.addColorStop(0,'rgba(0,0,0,1)');g.addColorStop(.5,'rgba(0,0,0,.8)');g.addColorStop(1,'rgba(0,0,0,0)');lc.fillStyle=g;lc.fillRect(sx-R,sy-R,R*2,R*2)}
@@ -145,6 +149,7 @@ export function draw(){const c=ctx,vw=cw/scale,vh=ch/scale,p=P();G.camX=clamp(G.
   for(const q of G.parts){const a=1-q.t/q.l;c.globalAlpha=Math.max(0,a);circ(c,q.x,q.y,Math.max(.5,q.s*a),q.c)}c.globalAlpha=1;c.globalCompositeOperation='source-over';
   if(G.hero.tx!=null&&G.playing){const r=10+Math.sin(G.T*8)*3;c.beginPath();c.ellipse(G.hero.tx,G.hero.ty,r*1.6,r*.7,0,0,7);c.lineWidth=2.5;c.strokeStyle='rgba(236,211,142,.8)';c.stroke()}
   for(const m of G.mons)if(inV(m.rx,m.ry,200)){const y=m.ry-(m.boss?150:66),w=m.boss?90:38;label(c,t((m.boss?'boss.':'mon.')+m.k)+' Lv'+m.lvl,m.rx,y-6,m.boss?'#ffcf6a':'#f2eadb',m.boss?18:13);c.fillStyle='#000';c.fillRect(m.rx-w/2-1,y-1,w+2,6);c.fillStyle='#b8180c';c.fillRect(m.rx-w/2,y,w*m.hp/m.max,4)}
+  if(pt&&inV(pt.rx,pt.ry))label(c,`${pt.n} Lv${pt.l}`,pt.rx,pt.ry-(spritesReady(pt.ch)?HERO_H+12:82),shade(pt.c,.5),14);
   if(G.playing)label(c,`${p.name}`,G.hero.x,G.hero.y-(spritesReady(p.char)?HERO_H+12:82),shade(p.color,.5),14);
   if(inV(OBEL.x,OBEL.y))label(c,t(ost==='ready'?'map.obelReady':ost==='done'?'map.obelDone':'map.obel'),OBEL.x,OBEL.y-96,ost==='ready'?'#9fd0ff':'#cbbf9f',14);
   c.font='900 22px "Noto Serif CJK SC",Georgia,serif';for(const f of G.fx){c.globalAlpha=Math.max(0,1-f.t/1.4);label(c,f.txt,f.x,f.y-f.t*40,f.c,20)}c.globalAlpha=1;

@@ -10,7 +10,9 @@ import { wireDialogs } from '../ui/dialogs.js';
 import { wireControls } from '../ui/mobile-controls.js';
 import { hud, toast } from '../ui/hud.js';
 import { openMenu } from '../ui/hero-select.js';
-import { startLoop } from './loop.js';
+import { startLoop, slowTick } from './loop.js';
+import { resumeNet } from '../net/session.js';
+import { badge, notice } from '../systems/notices.js';
 
 load();
 setLang(G.store.settings.lang);
@@ -20,14 +22,17 @@ wireDialogs();
 wireControls();
 hud();
 openMenu();
+badge();
+resumeNet();     // reconnects as host or guest if this tablet was in two-tablet play last time
+slowTick();      // shows the sleep screen at once if it is bedtime
 startLoop();
 
-pwa.onChange = what => { if (what === 'update') toast(t('update.ready')); };
+pwa.onChange = what => { if (what === 'update') { toast(t('update.ready')); notice('notice.update'); } };
 registerSW();
 persist();
 
 // Test hooks for the automated end-to-end tests only (?test=1). Not used in normal play.
 if (new URLSearchParams(location.search).has('test')) {
-  Promise.all([import('../ui/battle.js'), import('../ui/stage-dialogs.js'), import('../ui/quiz.js'), import('../ui/shop.js'), import('../ui/inventory.js'), import('../systems/save-manager.js'), import('../i18n/index.js'), import('../ui/parent-panel.js')])
-    .then(([battle, stage, quiz, shop, inv, saveMgr, i18n, pp]) => { window.__cmrpg = { G, battle, stage, quiz, shop, inv, saveMgr, i18n, pp }; });
+  Promise.all([import('../ui/battle.js'), import('../ui/stage-dialogs.js'), import('../ui/quiz.js'), import('../ui/shop.js'), import('../ui/inventory.js'), import('../systems/save-manager.js'), import('../i18n/index.js'), import('../ui/parent-panel.js'), import('../net/session.js'), import('../systems/bedtime.js'), import('../systems/notices.js'), import('../systems/wake-lock.js'), import('../ui/hero-select.js')])
+    .then(([battle, stage, quiz, shop, inv, saveMgr, i18n, pp, session, bedtime, notices, wake, menu]) => { window.__cmrpg = { G, battle, stage, quiz, shop, inv, saveMgr, i18n, pp, session, bedtime, notices, wake, menu }; });
 }

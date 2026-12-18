@@ -2,9 +2,13 @@
 // and V2. Based on V1's fix(): missing fields get defaults, unknown colours reset, only two hero slots kept.
 import { COLORS, newPlayer, CHARACTERS, defaultChar } from '../characters/character-data.js';
 import zh from '../i18n/zh.js';
+import { cleanBed, BED_DEF } from './bedtime-rules.js';
+import { cleanNotices } from './notices.js';
+import { validCode } from '../net/protocol.js';
 
 export const SAVE_VERSION = 2;
-export const DEFSET = { max: 20, subj: { math: true, zh: true, ms: true, en: true }, rotate: false, read: true, bright: 'mid', time: 20, lang: 'zh', pin: null, renderer: 'canvas' };
+export const DEFSET = { max: 20, subj: { math: true, zh: true, ms: true, en: true }, rotate: false, read: true, bright: 'mid', time: 20, lang: 'zh', pin: null, renderer: 'canvas',
+  family: null, peer: null, netRole: 'solo', bed: { ...BED_DEF }, bedExtra: 0, notify: false };   // M2: two tablets, bedtime, notifications
 const BASES = { weapon: zh['item.weapon'], helm: zh['item.helm'], armor: zh['item.armor'], shield: zh['item.shield'] };
 const PRE = zh['rar.pre'];
 
@@ -29,6 +33,10 @@ export function fix(d) {
   if (![10, 20, 50, 100].includes(+s.max)) s.max = 20;
   if (![0, 10, 15, 20, 30].includes(+s.time)) s.time = 20;
   if (!['dark', 'mid', 'bright'].includes(s.bright)) s.bright = 'mid';
+  if (!validCode(s.family)) s.family = null;
+  s.peer = typeof s.peer === 'string' && /^[\w.:/-]{3,80}$/.test(s.peer) ? s.peer : null;
+  if (!['solo', 'host', 'guest'].includes(s.netRole)) s.netRole = 'solo';
+  s.bed = cleanBed(s.bed); s.bedExtra = Math.max(0, +s.bedExtra || 0); s.notify = !!s.notify;
   const players = d.players.slice(0, 2).map((p, i) => {
     const hadChar = !!(p && CHARACTERS[p.char]);
     const n = Object.assign(newPlayer('小勇士 ' + (i + 1), COLORS[i], defaultChar(i)), p && typeof p === 'object' ? p : {});
@@ -44,5 +52,8 @@ export function fix(d) {
     n.hp = Math.max(0, n.hp | 0); n.seal = !!n.seal;
     return n;
   });
-  return { ver: SAVE_VERSION, players, settings: s, cur: d.cur === 1 ? 1 : 0, from: d.ver === SAVE_VERSION ? (d.from || 'v2') : 'v1' };
+  const seen = Array.isArray(d.seen) ? d.seen.filter(x => typeof x === 'string' && x.length < 40).slice(-200) : [];
+  const ns = d.netSeen && typeof d.netSeen.sid === 'string' ? { sid: d.netSeen.sid.slice(0, 40), n: Math.max(0, d.netSeen.n | 0) } : null;
+  return { ver: SAVE_VERSION, players, settings: s, cur: d.cur === 1 ? 1 : 0, from: d.ver === SAVE_VERSION ? (d.from || 'v2') : 'v1',
+    notices: cleanNotices(d.notices), seen, netSeen: ns };
 }

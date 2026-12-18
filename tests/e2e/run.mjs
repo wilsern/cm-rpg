@@ -3,18 +3,22 @@
 import { chromium } from 'playwright-core';
 import { startServer } from '../../tools/serve.mjs';
 import { readFileSync } from 'node:fs';
+import { netChecks } from './net.mjs';
 
 const CHROME = process.env.CHROME_PATH || '/usr/bin/google-chrome';
 const PORT = 8790, BASE = `http://localhost:${PORT}/`;
 const results = [];
+export const DAYTIME = new Date(2026, 11, 16, 15, 0);   // Wed 16 Dec 2026, 15:00 local
 const check = (name, pass, detail = '') => { results.push({ name, pass: !!pass, detail }); console.log(`${pass ? 'PASS' : 'FAIL'}  ${name}${detail ? '  — ' + detail : ''}`); };
 const V1_SAMPLE = JSON.parse(readFileSync(new URL('./v1-sample.json', import.meta.url)));
-const KEYLIKE = /\b(pp|battle|menu|shop|quest|hud|float|trial|clear|chest|loot|bag|goods|subj|q|map|boss|mon|stat|item|rar)\.[a-zA-Z]/;
+const KEYLIKE = /\b(pp|net|sleep|notice|bed|battle|menu|shop|quest|hud|float|trial|clear|chest|loot|bag|goods|subj|q|map|boss|mon|stat|item|rar)\.[a-zA-Z]/;
 
 const srv = await startServer(PORT);
-const browser = await chromium.launch({ executablePath: CHROME, args: ['--no-sandbox'] });
+const browser = await chromium.launch({ executablePath: CHROME, args: ['--no-sandbox', '--allow-loopback-in-peer-connection', '--disable-features=WebRtcHideLocalIpsWithMdns'] });
 const newPage = async (opts = {}) => {
   const ctx = await browser.newContext({ viewport: { width: 1100, height: 860 }, ...opts });
+  // Bedtime depends on the clock, so every test page starts on a Wednesday afternoon (only Date is fixed; timers run normally).
+  await ctx.clock.setFixedTime(DAYTIME);
   const page = await ctx.newPage(); page.errors = [];
   page.on('pageerror', e => page.errors.push(String(e)));
   return { ctx, page };
@@ -212,6 +216,8 @@ try {
     check('Offline: the game reloads and starts with no network', playing && !page.errors.length, page.errors.join(' | '));
     await ctx.close();
   }
+  // 9. Two tablets (M2)
+  await netChecks({ newPage, BASE, check, waitQ, answerRight, hook, DAYTIME });
 } catch (e) {
   check('Test run crashed', false, e.stack);
 } finally {

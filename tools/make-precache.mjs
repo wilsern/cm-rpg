@@ -6,9 +6,9 @@ import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(fileURLToPath(new URL('.', import.meta.url)), '..');
-const INCLUDE_DIRS = ['src', 'assets'];
+const INCLUDE_DIRS = ['src', 'assets', 'vendor'];
 const ROOT_FILES = ['index.html', 'manifest.webmanifest', 'build-info.js'];
-const SKIP = /(^|\/)(\.|tests\/|tools\/|legacy\/)|\.md$/;
+const SKIP = /(^|\/)(\.|tests\/|tools\/|legacy\/)|\.md$|\.LICENSE$|\.map$/;
 
 function walk(dir) {
   return readdirSync(dir).flatMap(n => { const p = join(dir, n); return statSync(p).isDirectory() ? walk(p) : [p]; });

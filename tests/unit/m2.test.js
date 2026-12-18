@@ -1,0 +1,84 @@
+// M2 rules that need no second tablet: message cleaning, family codes, bedtime times, notices, save fields.
+import { test, ok, eq } from '../harness.js';
+import { clean, validCode, normCode, newFamilyCode, versionsMatch, PROTO, hostId, guestId } from '../../src/net/protocol.js';
+import { bedState, cleanBed, isSchoolDay } from '../../src/systems/bedtime-rules.js';
+import { cleanNotices, NOTICE_MAX } from '../../src/systems/notices.js';
+import { serverOpts } from '../../src/net/peer-manager.js';
+import { Retry } from '../../src/net/reconnect.js';
+import { fix } from '../../src/systems/migrate-v1.js';
+import { V1_SAMPLE } from './migrate.test.js';
+
+test('protocol: unknown or malformed messages are dropped', () => {
+  eq(clean(null), null); eq(clean({ t: 'nope' }), null); eq(clean({ t: 'hit', e: 'x' }), null);
+  eq(clean({ t: 'hit', e: 'a b', id: 'm1', d: 2 }), null, 'ids with spaces refused');
+  eq(clean({ t: 'reward', r: 'r1', i: { id: '<img>' } }), null);
+});
+test('protocol: values are clamped and text is cut', () => {
+  const h = clean({ t: 'hit', e: 'g-1', id: 'm1', d: 999, c: 1 }); eq([h.d, h.c], [24, true]);
+  const p = clean({ t: 'pose', h: { x: -50, y: 1e9, n: 'x'.repeat(50), c: 'red', ch: 'dragon', l: 500, d: 'up' } }).h;
+  eq([p.x >= 0, p.n.length, p.c, p.ch, p.l, p.d], [true, 12, '#888888', 'luna', 99, 'front']);
+  const s = clean({ t: 'snap', m: [['m1', 'slime', 10, 10, 1, 3, 3, 0], ['m2', 'dragon', 1, 1, 1, 1, 1, 0], 'junk'] });
+  eq(s.m.map(m => m.id), ['m1']);
+  eq(clean({ t: 'bed', a: 1, ms: 0, end: 5, wk: '06:30' }).wk, '06:30'); eq(clean({ t: 'bed', a: 1, wk: '<x>' }).wk, '');
+});
+test('protocol: family codes avoid look-alike characters and make valid peer ids', () => {
+  for (let i = 0; i < 50; i++) { const c = newFamilyCode(); ok(validCode(c), c); ok(!/[01OIL]/.test(c), c); }
+  eq(normCode(' ab-cd efgh '), 'ABCDEFGH'); ok(!validCode('ABCDEFG')); ok(!validCode('ABCDEFG0'));
+  ok(/^[a-z0-9-]+$/.test(hostId('ABCDEFGH'))); ok(guestId('ABCDEFGH') !== guestId('ABCDEFGH'), 'guest ids differ per try');
+});
+test('protocol: different versions refuse to connect', () => {
+  ok(versionsMatch({ p: PROTO, v: '2.0.0-m2' }, '2.0.0-m2'));
+  ok(!versionsMatch({ p: PROTO, v: '2.0.0-m1.2' }, '2.0.0-m2'));
+  ok(!versionsMatch({ p: PROTO + 1, v: '2.0.0-m2' }, '2.0.0-m2'));
+});
+test('reconnect: 5 tries, 3 seconds apart', () => {
+  const r = new Retry(); eq(r.gap, 3000); let n = 0; while (r.next()) n++; eq(n, 5);
+});
+test('connection server: empty means the PeerJS cloud; custom addresses parse', () => {
+  eq(serverOpts(null), {}); eq(serverOpts('localhost:9000/'), { host: 'localhost', port: 9000, path: '/', secure: false });
+  eq(serverOpts('https://peer.example.com/myapp'), { host: 'peer.example.com', port: 443, path: '/myapp', secure: true });
+});
+
+const B = cleanBed({});   // 21:00 school nights, 21:30 weekend nights, wake 06:30, weekend Sat+Sun
+const at = (d, h, m = 0) => new Date(2026, 11, d, h, m);   // December 2026: 16 = Wed, 18 = Fri, 19 = Sat, 20 = Sun
+test('bedtime: school nights and weekend nights use their own times', () => {
+  ok(isSchoolDay(at(17, 9), 'sat-sun') && !isSchoolDay(at(19, 9), 'sat-sun'));
+  ok(!isSchoolDay(at(18, 9), 'fri-sat') && isSchoolDay(at(20, 9), 'fri-sat'));
+  eq(bedState(B, 0, at(16, 20, 59)).active, false, 'Wed 20:59');
+  eq(bedState(B, 0, at(16, 21, 0)).active, true, 'Wed 21:00 (school tomorrow)');
+  eq(bedState(B, 0, at(18, 21, 15)).active, false, 'Fri 21:15 (no school tomorrow)');
+  eq(bedState(B, 0, at(18, 21, 30)).active, true, 'Fri 21:30');
+  eq(bedState(B, 0, at(20, 21, 0)).active, true, 'Sun 21:00 (school on Monday)');
+});
+test('bedtime: lasts past midnight until the wake time', () => {
+  eq(bedState(B, 0, at(17, 0, 16)).active, true); eq(bedState(B, 0, at(17, 6, 29)).active, true);
+  const st = bedState(B, 0, at(17, 6, 30)); eq(st.active, false); eq(new Date(st.start).getHours(), 21);
+});
+test('bedtime: 5-minute warning window and countdown', () => {
+  const st = bedState(B, 0, at(16, 20, 55)); eq(Math.round(st.ms / 60000), 5);
+});
+test('bedtime: parent extra time and "no bedtime tonight" end by themselves', () => {
+  const tonight = bedState(B, 0, at(16, 21, 5));
+  const plus = +at(16, 21, 20);
+  eq(bedState(B, plus, at(16, 21, 10)).active, false); eq(bedState(B, plus, at(16, 21, 20)).active, true);
+  eq(bedState(B, tonight.endAt, at(16, 23, 0)).active, false, 'skipped tonight');
+  eq(bedState(B, tonight.endAt, at(17, 21, 0)).active, true, 'back the next night');
+  eq(bedState({ ...B, on: false }, 0, at(16, 22)).active, false);
+});
+test('bedtime: unknown settings fall back to defaults', () => {
+  eq(cleanBed({ school: '25:00', wake: '03:00', days: 'x', on: 0 }), { on: false, school: '21:00', weekend: '21:30', wake: '06:30', warn: true, days: 'sat-sun' });
+});
+test('notices: at most 10 kept, values cut, unknown keys dropped', () => {
+  const many = Array.from({ length: 14 }, (_, i) => ({ id: 'n' + i, at: i, k: 'notice.level', a: { name: '<b>x</b>'.repeat(20), n: i } }));
+  const c = cleanNotices([{ k: 'pp.title' }, ...many]);
+  eq(c.length, NOTICE_MAX); ok(c.every(n => n.k === 'notice.level' && n.a.name.length <= 40));
+});
+test('save: M2 settings get safe defaults and bad values are reset', () => {
+  const s = fix(structuredClone(V1_SAMPLE));
+  eq([s.settings.family, s.settings.netRole, s.settings.bed.on, s.settings.notify, s.notices, s.seen, s.netSeen], [null, 'solo', true, false, [], [], null]);
+  const d = structuredClone(V1_SAMPLE); d.ver = 2;
+  Object.assign(d.settings, { family: 'abc', netRole: 'boss', peer: 'bad host!', bedExtra: -5 });
+  d.seen = ['s1-1', 5, 's1-2']; d.netSeen = { sid: 's1', n: 2 };
+  const t = fix(d);
+  eq([t.settings.family, t.settings.netRole, t.settings.peer, t.settings.bedExtra, t.seen, t.netSeen], [null, 'solo', null, 0, ['s1-1', 's1-2'], { sid: 's1', n: 2 }]);
+});

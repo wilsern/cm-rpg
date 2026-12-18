@@ -1,0 +1,67 @@
+// Two-tablet protocol (plan section 4). Tablet A hosts and owns the world; tablet B joins and controls only its hero.
+// Every message from the other tablet goes through clean() before use: unknown types and bad fields are dropped.
+import { clamp } from '../app/util.js';
+import { W, H } from '../world/map.js';
+
+export const PROTO = 1;
+
+// Family code: 8 characters without look-alikes (no 0/O, 1/I/L), set once in the Parent Panel on both tablets.
+const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+export const validCode = c => typeof c === 'string' && /^[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{8}$/.test(c);
+export const normCode = c => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+export function newFamilyCode(rand = Math.random) {
+  let s = ''; for (let i = 0; i < 8; i++) s += CODE_CHARS[Math.floor(rand() * CODE_CHARS.length)]; return s;
+}
+export const hostId = code => `cmrpg-${code.toLowerCase()}-host`;
+// Guests get a fresh id on every try, so a half-closed earlier connection can never block a reconnect.
+export const guestId = code => `cmrpg-${code.toLowerCase()}-guest-${Math.random().toString(36).slice(2, 8)}`;
+
+const MON_KINDS = ['slime', 'mush', 'bat', 'ghost'];
+const DIRS = ['front', 'front45', 'back', 'side'];
+const CHARS = ['luna', 'mimi', 'coco'];
+const str = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
+const id = v => (typeof v === 'string' && /^[A-Za-z0-9:_-]{1,40}$/.test(v) ? v : null);
+const num = (v, lo, hi) => clamp(Number.isFinite(+v) ? +v : 0, lo, hi);
+const int = (v, lo, hi) => clamp(Math.round(num(v, lo, hi)), lo, hi);
+
+export function cleanPose(h) {
+  if (!h || typeof h !== 'object' || !Number.isFinite(+h.x) || !Number.isFinite(+h.y)) return null;
+  return {
+    x: num(h.x, 0, W), y: num(h.y, 0, H), f: h.f < 0 ? -1 : 1, d: DIRS.includes(h.d) ? h.d : 'front', w: !!h.w,
+    b: id(h.b), n: str(h.n, 12) || '?', c: /^#[0-9a-f]{6}$/i.test(h.c) ? h.c : '#888888',
+    ch: CHARS.includes(h.ch) ? h.ch : 'luna', l: int(h.l, 1, 99), s: int(h.s, 1, 99), p: !!h.p
+  };
+}
+function cleanMon(a) {
+  if (!Array.isArray(a)) return null;
+  const [mid, k, x, y, l, hp, mx, b] = a;
+  if (!id(mid) || !MON_KINDS.includes(k)) return null;
+  return { id: mid, k, x: num(x, 0, W), y: num(y, 0, H), lvl: int(l, 1, 99), hp: int(hp, 0, 999), max: int(mx, 1, 999), boss: !!b };
+}
+function cleanInfo(i) {
+  if (!i || typeof i !== 'object' || !id(i.id)) return null;
+  return { id: i.id, l: int(i.l, 1, 99), x: num(i.x, 0, W), y: num(i.y, 0, H), b: i.b ? 1 : 0, k: MON_KINDS.includes(i.k) ? i.k : 'slime' };
+}
+const cleanBed = b => (b && typeof b === 'object' ? { a: !!b.a, ms: num(b.ms, -864e5, 864e5), end: num(b.end, 0, 864e5), wk: /^([01]\d|2[0-3]):[0-5]\d$/.test(b.wk) ? b.wk : '' } : null);
+
+// Returns a safe copy of the message, or null to drop it.
+export function clean(m) {
+  if (!m || typeof m !== 'object' || typeof m.t !== 'string') return null;
+  switch (m.t) {
+    case 'hello': return { t: 'hello', p: int(m.p, 0, 999), v: str(m.v, 40), sid: id(m.sid), n: int(m.n, 0, 1e9), h: cleanPose(m.h) };
+    case 'welcome': return { t: 'welcome', p: int(m.p, 0, 999), v: str(m.v, 40), sid: id(m.sid), bed: cleanBed(m.bed) };
+    case 'bye': return { t: 'bye', why: ['version', 'replaced', 'leave'].includes(m.why) ? m.why : 'leave', v: str(m.v, 40) };
+    case 'pose': { const h = cleanPose(m.h); return h ? { t: 'pose', h } : null; }
+    case 'snap': return Array.isArray(m.m) ? { t: 'snap', q: int(m.q, 0, 1e9), m: m.m.slice(0, 40).map(cleanMon).filter(Boolean) } : null;
+    case 'hit': return id(m.e) && id(m.id) ? { t: 'hit', e: m.e, id: m.id, d: int(m.d, 1, 24), c: !!m.c } : null;
+    case 'hitok': return id(m.e) ? { t: 'hitok', e: m.e, id: id(m.id) } : null;
+    case 'heal': return id(m.e) && id(m.id) ? { t: 'heal', e: m.e, id: m.id } : null;
+    case 'reward': { const i = cleanInfo(m.i); return i && id(m.r) ? { t: 'reward', r: m.r, n: int(m.n, 0, 1e9), i } : null; }
+    case 'bed': { const b = cleanBed(m); return b ? { t: 'bed', ...b } : null; }
+    case 'ping': case 'pong': return { t: m.t, k: int(m.k, 0, 1e9) };
+    default: return null;   // 'combo' arrives with M4
+  }
+}
+
+// Same protocol number and same game version, or the tablets refuse to play together.
+export const versionsMatch = (m, build) => m.p === PROTO && m.v === build;

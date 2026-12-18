@@ -111,5 +111,30 @@ export default {
   'pp.install': '安装到这台平板', 'pp.installHow': '在 Chrome 菜单选“安装应用”或“添加到主屏幕”。',
   'pp.update': '有新版本，按这里更新', 'pp.changePin': '更改密码', 'pp.done': '好了',
   'update.ready': '新版本已准备好，下次打开时会自动更新。',
-  'voice.none': '这台平板没有这个语言的朗读声音，只显示文字。'
+  'voice.none': '这台平板没有这个语言的朗读声音，只显示文字。',
+
+  // M2: two tablets, bedtime, notices
+  'net.title': '两台平板一起玩', 'net.solo': '一个人玩', 'net.host': '开房间（平板 A）', 'net.join': '加入（平板 B）',
+  'net.tip': '两台平板连同一个 Wi-Fi。平板 A 点“开房间”，平板 B 点“加入”。', 'net.needCode': '要两台一起玩，先请家长在“家长”里设置家庭代码，两台平板用同一个代码。',
+  'net.starting': '正在开房间…', 'net.waiting': '房间开好了，等另一台平板加入…', 'net.connecting': '正在连接另一台平板…',
+  'net.connected': '连上了！', 'net.with': '一起玩：{name} Lv{n}', 'net.retry': '重新连接中 {n}/5…', 'net.failed': '连不上另一台平板', 'net.version': '版本不同，不能一起玩',
+  'net.failTitle': '连不上另一台平板', 'net.failLead': '试了 5 次都没连上。看看两台平板是不是连着同一个 Wi-Fi，另一台有没有点“开房间”。',
+  'net.tryAgain': '再试一次', 'net.playAlone': '一个人玩',
+  'net.verTitle': '请先更新游戏', 'net.verLead': '两台平板的游戏版本不一样，不能一起玩。这台：{a}；另一台：{b}。请在两台平板的“家长”里更新游戏。',
+  'battle.wait': '最后一击！等平板 A 确认…',
+  'sleep.title': '睡觉时间到了', 'sleep.lead': '今天玩得很棒！明天 {t} 以后再来冒险吧。', 'sleep.remote': '平板 A 的睡觉时间到了，两台平板一起休息。',
+  'bed.warn': '还有 5 分钟就要睡觉了！',
+  'notice.level': '{name} 升到了 {n} 级', 'notice.stage': '{name} 通过了第 {n} 关', 'notice.bedtime': '睡觉时间到，游戏停了',
+  'notice.version': '另一台平板的游戏版本不同（{v}），没有一起玩', 'notice.netFail': '连不上另一台平板', 'notice.update': '有新版本可以更新',
+  'pp.sec.notices': '通知', 'pp.noNotices': '没有通知', 'pp.markRead': '全部标为已读', 'pp.clearNotices': '清除', 'pp.unread': '{n} 条未读通知',
+  'pp.sec.bed': '睡觉时间', 'pp.bedOn': '开启睡觉时间', 'pp.bedSchool': '上学前一晚', 'pp.bedWeekend': '放假前一晚', 'pp.bedWake': '早上几点以后可以玩',
+  'pp.bedDays': '周末是', 'pp.days.sat-sun': '星期六、星期日', 'pp.days.fri-sat': '星期五、星期六', 'pp.bedWarn': '提前 5 分钟提醒',
+  'pp.notify': '睡觉前 5 分钟发通知（要允许通知）', 'pp.notifyNo': '这台平板没有允许通知。',
+  'pp.bedPlus': '今晚多玩 15 分钟', 'pp.bedSkip': '今晚不限制', 'pp.bedTip': '两台一起玩时，以平板 A（开房间那台）的睡觉时间为准，平板 B 不能取消。',
+  'pp.bedOff': '睡觉时间：关闭', 'pp.bedActive': '现在是睡觉时间，到 {t}', 'pp.bedNext': '下一次睡觉时间：{t}',
+  'pp.sec.net': '两台平板', 'pp.familyTip': '两台平板要用同一个家庭代码。在一台点“新代码”并保存，再把同样的代码填到另一台。',
+  'pp.family': '家庭代码', 'pp.newCode': '新代码', 'pp.saveCode': '保存代码', 'pp.codeBad': '代码要 8 个英文字母或数字', 'pp.codeOk': '保存好了',
+  'pp.server': '连接服务器', 'pp.serverDefault': 'PeerJS 免费服务器（默认）', 'pp.serverTip': '一般不用改。只有自己架设 PeerServer 时才填，例如 myserver.com:9000/',
+  'pp.saveServer': '保存服务器', 'pp.serverBad': '格式不对', 'pp.netState': '连接状态',
+  'pp.wake': '玩的时候屏幕保持亮着', 'pp.wake.ok': '支持', 'pp.wake.no': '这台平板不支持'
 };

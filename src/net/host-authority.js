@@ -1,0 +1,75 @@
+// Host side (tablet A). The host alone decides monsters, damage, kills, rewards, boss state and bedtime.
+// Rewards for the guest are numbered and kept in a 50-message log, so a reconnecting guest gets what it missed.
+import { G } from '../app/game-state.js';
+import { BUILD } from '../app/build.js';
+import { PROTO, versionsMatch } from './protocol.js';
+import { applyHit, netLink } from '../combat/combat-rules.js';
+import { bedForWire } from '../systems/bedtime.js';
+
+const LOG_MAX = 50, EIDS_MAX = 500, SEND_EVERY = .1;   // snapshots and poses 10 times a second
+export const host = { sid: null, n: 0, log: [], eids: [], eidSet: new Set(), ready: false, q: 0, acc: 0, bedKey: '', bedAt: 0 };
+
+export function hostBegin() {
+  Object.assign(host, { sid: 's' + Math.random().toString(36).slice(2, 10), n: 0, log: [], eids: [], eidSet: new Set(), ready: false, q: 0, acc: 0 });
+}
+
+// Each guest event id is applied once, even if it arrives again after a reconnect.
+function firstTime(e) {
+  if (host.eidSet.has(e)) return false;
+  host.eidSet.add(e); host.eids.push(e);
+  if (host.eids.length > EIDS_MAX) host.eidSet.delete(host.eids.shift());
+  return true;
+}
+
+export function hostOnOpen() { host.ready = false; }   // wait for the guest's hello before sending anything
+
+export function hostOnMsg(m, s) {
+  switch (m.t) {
+    case 'hello':
+      if (!versionsMatch(m, BUILD.version)) { s.pm.send({ t: 'bye', why: 'version', v: BUILD.version }); s.versionClash(m.v); return; }
+      if (m.h) s.setPartner(m.h);
+      s.pm.send({ t: 'welcome', p: PROTO, v: BUILD.version, sid: host.sid, bed: bedForWire() });
+      if (m.sid === host.sid) for (const r of host.log) if (r.n > m.n) s.pm.send(r);   // replay what the guest missed
+      host.ready = true; sendWorld(s); sendBed(s, true);
+      return;
+    case 'pose': s.setPartner(m.h); return;
+    case 'hit':
+      if (firstTime(m.e)) applyHit(m.id, m.d, 'guest', m.c);
+      s.pm.send({ t: 'hitok', e: m.e, id: m.id });
+      return;
+    case 'heal':   // the guest ran out of time on the critical question: the boss gets all its life back
+      if (firstTime(m.e)) { const b = G.mons.find(x => x.id === m.id && x.boss); if (b) b.hp = b.max; }
+      s.pm.send({ t: 'hitok', e: m.e, id: m.id });
+      return;
+    case 'bye': if (m.why === 'version') s.versionClash(m.v); return;
+  }
+}
+
+// Called by kill() on the host. The guest is paid when it hit the monster or was fighting it.
+export function hostKilled(info, s) {
+  const p = s.partner;
+  if (!(info.by || []).includes('guest') && !(p && p.b === info.id)) return;
+  const n = ++host.n, msg = { t: 'reward', r: `${host.sid}-${n}`, n, i: { id: info.id, l: info.l, x: info.x, y: info.y, b: info.b, k: info.k } };
+  host.log.push(msg); if (host.log.length > LOG_MAX) host.log.shift();
+  if (host.ready) s.pm.send(msg);
+}
+
+// Bedtime goes to the guest on connect, at once when it changes (including the parent's extra time), and every 5 s.
+function sendBed(s, force) {
+  const b = bedForWire(), key = `${b.a}|${Math.round(b.ms / 30000)}|${Math.round(b.end / 30000)}`, now = performance.now();
+  if (!force && key === host.bedKey && now - host.bedAt < 5000) return;
+  host.bedKey = key; host.bedAt = now; s.pm.send({ t: 'bed', ...b });
+}
+
+function sendWorld(s) {
+  s.pm.send({ t: 'snap', q: ++host.q, m: G.mons.slice(0, 40).map(m => [m.id, m.k, Math.round(m.x), Math.round(m.y), m.lvl, m.hp, m.max, m.boss ? 1 : 0]) });
+  s.pm.send({ t: 'pose', h: s.myPose() });
+}
+
+export function hostTick(dt, s) {
+  if (!host.ready || !s.pm.connected) return;
+  host.acc += dt; if (host.acc < SEND_EVERY) return; host.acc = 0;
+  sendWorld(s); sendBed(s);
+}
+
+export function hostWire(s) { netLink.killed = info => hostKilled(info, s); netLink.hit = null; netLink.heal = null; }

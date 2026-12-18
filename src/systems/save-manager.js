@@ -9,7 +9,7 @@ export const KEY_V2 = 'cm-rpg-save-v2';
 const PREFIX = 'CMRPG2:';
 
 export function freshStore(defaultName = n => '小勇士 ' + n) {
-  return { ver: 2, players: [newPlayer(defaultName(1), CHARACTERS.luna.color, 'luna'), newPlayer(defaultName(2), CHARACTERS.mimi.color, 'mimi')], settings: structuredClone(DEFSET), cur: 0, from: 'new' };
+  return { ver: 2, players: [newPlayer(defaultName(1), CHARACTERS.luna.color, 'luna'), newPlayer(defaultName(2), CHARACTERS.mimi.color, 'mimi')], settings: structuredClone(DEFSET), cur: 0, from: 'new', notices: [], seen: [], netSeen: null };
 }
 
 export function load() {
@@ -41,8 +41,9 @@ export function parseCode(text) {
 export function importCode(text) {
   const st = parseCode(text);
   if (!st) return false;
-  const keep = G.store?.settings ? { lang: G.store.settings.lang, pin: G.store.settings.pin } : {};
-  st.settings = Object.assign(st.settings, keep);   // an imported save never changes this tablet's language or PIN
+  const s0 = G.store?.settings;   // an imported save never changes this tablet's language, PIN or two-tablet setup
+  if (s0) Object.assign(st.settings, { lang: s0.lang, pin: s0.pin, family: s0.family, peer: s0.peer, netRole: s0.netRole });
+  if (G.store) { st.seen = G.store.seen; st.netSeen = G.store.netSeen; st.notices = G.store.notices; }
   G.store = st; save(); return true;
 }
 

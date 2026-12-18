@@ -22,6 +22,7 @@ export function update(dt) {
   if (Math.random() < dt * 16) burst(FIRE.x + ri(-10, 10), FIRE.y - 24, 1, '#ffb040', 20, 1.3, 2, 70);
   if (G.mons.some(m => m.boss) && Math.random() < dt * 8) burst(LAIR.x + ri(-90, 90), LAIR.y + ri(-60, 60), 1, '#ff4a1a', 10, 1.5, 2, 40);
   if (G.isHost) simMons(dt);
+  else { const k = Math.min(1, dt * 10); for (const m of G.mons) { if (G.foe === m) continue; m.rx += (m.x - m.rx) * k; m.ry += (m.y - m.ry) * k; } }
   if (G.mode !== 'play' || !G.playing) return;
 
   const p = P(), hero = G.hero, keys = G.keys;

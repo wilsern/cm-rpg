@@ -10,6 +10,7 @@ import { hud, questHud } from '../ui/hud.js';
 import { setMsg, later } from '../ui/quiz.js';
 import { closeModal } from '../ui/dialogs.js';
 import { stageClear } from '../ui/stage-dialogs.js';
+import { notice } from '../systems/notices.js';
 
 export function rewardKill(info, inBattle) {
   if (G.rewarded.has(info.id)) return;
@@ -33,7 +34,7 @@ export function rewardKill(info, inBattle) {
 export function gainXp(n) {
   const p = P(), hero = G.hero; p.xp += n;
   while (p.xp >= need(p)) {
-    p.xp -= need(p); p.lvl++; p.hp = maxHp(p);
+    p.xp -= need(p); p.lvl++; p.hp = maxHp(p); notice('notice.level', { name: p.name, n: p.lvl });
     float(hero.x, hero.y - 120, t('float.levelUp'), '#ffe066'); burst(hero.x, hero.y - 30, 50, '#ffe070', 160, 1, 3, 40); fanfare();
   }
   hud();

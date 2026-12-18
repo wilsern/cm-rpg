@@ -12,6 +12,7 @@ import { onAct } from './actions.js';
 import { showQ, setMsg, later } from './quiz.js';
 import { questHud } from './hud.js';
 import { hurt } from './battle.js';
+import { notice } from '../systems/notices.js';
 
 export function openTrial() {
   const p = P(), pool = subjPool();
@@ -36,7 +37,7 @@ export function openTrial() {
 }
 
 export function stageClear() {
-  const p = P(), n = p.stage; p.stage++; p.skills = 0; p.seal = false; save(); questHud();
+  const p = P(), n = p.stage; p.stage++; p.skills = 0; p.seal = false; save(); questHud(); notice('notice.stage', { name: p.name, n });
   openModal(`<h2 class="big">${esc(t('clear.title', { n }))}</h2><p class="lead">${esc(t('clear.lead', { n: p.stage, k: stageNeed(p) }))}</p><div class="row"><button type="button" class="btn" data-act="close">${esc(t('clear.go'))}</button></div>`);
   fanfare();
 }

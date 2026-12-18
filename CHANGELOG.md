@@ -1,5 +1,43 @@
 # Changelog
 
+## 2.0.0-m2 — 2026-12-19 — Milestone 2: two tablets, bedtime, notices, screen
+
+### New
+
+- **Two tablets on PeerJS** (`src/net/`, PeerJS 1.5.5 stored in `vendor/`):
+  - family code set once in the Parent Panel; tablet A taps Host, tablet B taps Join; each tablet remembers its role
+  - tablet A runs monsters, damage, kills, rewards and bedtime; tablet B sends hits and draws A's world
+  - V1's rules are kept: host-run monsters, shared kills, one reward each
+  - rewards are numbered by the host and paid only from the host's message; tablet B keeps the last 200 reward ids in its save, so nothing is paid twice
+  - unconfirmed hits are resent with the same id after a reconnect; the host applies each id once and replays missed rewards from a 50-message log
+  - heartbeat every second; 3 missed = disconnected; tablet B retries 5 times, 3 s apart, with the count on screen, then offers single-player
+  - protocol and game version are checked on connect; a mismatch stops both tablets with "Please update the game"
+  - every incoming message is checked and cut to size before use
+  - each tablet draws the other's hero with its name and level; the header shows who is playing together
+- **Bedtime**: school-night and weekend-night times, wake time, Sat–Sun or Fri–Sat weekend, 5-minute warning, sleep screen until the wake time, "15 more minutes" and "No bedtime tonight" for tonight only. In two-tablet play tablet A's bedtime ends both sessions; tablet B cannot cancel it. Defaults 21:00 / 21:30 / 06:30 (the plan's open question; change them in the Parent Panel).
+- **Notification**: the 5-minute bedtime warning only, and only after permission is given (the plan's proposal).
+- **Notices**: newest 10 kept, unread badge on the Parent button, mark as read, clear; shown as plain text only.
+- **Screen wake lock** while playing; released in menus, at bedtime and in the background.
+
+### Changed
+
+- The guest no longer pays itself from a timer, as V1 did; a guest's last hit waits for the host's reward.
+- Monster ids include a per-session tag, so two tablets' monsters never share an id.
+- An imported save keeps this tablet's family code, server and role.
+- Waking up while the Parent Panel is open keeps the panel open, then shows the hero screen.
+
+### Tests
+
+- 43 unit tests and 45 end-to-end checks pass in desktop Chrome. Two browser profiles act as tablets A and B through a local PeerServer.
+- New checks:
+  - connect in under 10 s; the same monsters on both
+  - a guest kill is paid once
+  - a 10-second link loss reconnects within 5 tries and pays a kill made during the outage exactly once; a reward replay pays nothing twice
+  - no host means 5 tries, then single-player
+  - host bedtime ends the guest's session within 2 s and cannot be cancelled there; the parent's extra time reaches the guest
+  - notices; wake lock wanted only while playing; version mismatch refused on both
+- **Not yet tested (tablets):** real Wi-Fi connect time, a 30-minute drift test, router off for 10 s, the screen staying on, notifications on Android.
+
 ## 2.0.0-m1.2 — 2026-12-18 — Luna, Mimi and Coco in the 2D game
 
 - The two hero slots now each pick **Luna** (bunny fighter), **Mimi** (cat archer) or **Coco** (puppy magician), replacing V1's drawn hero and its colour choice.

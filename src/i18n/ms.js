@@ -111,5 +111,30 @@ export default {
   'pp.install': 'Pasang pada tablet ini', 'pp.installHow': 'Dalam menu Chrome pilih \u201cPasang aplikasi\u201d atau \u201cTambah ke skrin Utama\u201d.',
   'pp.update': 'Versi baharu tersedia: ketik untuk kemas kini', 'pp.changePin': 'Tukar PIN', 'pp.done': 'Selesai',
   'update.ready': 'Versi baharu sudah sedia dan akan digunakan apabila permainan dibuka semula.',
-  'voice.none': 'Tablet ini tiada suara bacaan untuk bahasa ini; teks sahaja.'
+  'voice.none': 'Tablet ini tiada suara bacaan untuk bahasa ini; teks sahaja.',
+
+  // M2: two tablets, bedtime, notices
+  'net.title': 'Main bersama di dua tablet', 'net.solo': 'Main seorang', 'net.host': 'Buka bilik (tablet A)', 'net.join': 'Sertai (tablet B)',
+  'net.tip': 'Sambungkan kedua-dua tablet ke Wi-Fi yang sama. Tablet A ketik “Buka bilik”, tablet B ketik “Sertai”.', 'net.needCode': 'Untuk main berdua, ibu bapa perlu tetapkan kod keluarga dalam Panel Ibu Bapa dahulu. Kedua-dua tablet guna kod yang sama.',
+  'net.starting': 'Membuka bilik…', 'net.waiting': 'Bilik sudah dibuka. Menunggu tablet kedua…', 'net.connecting': 'Menyambung ke tablet lain…',
+  'net.connected': 'Sudah bersambung!', 'net.with': 'Main bersama: {name} Lv{n}', 'net.retry': 'Menyambung semula {n}/5…', 'net.failed': 'Tidak dapat sambung ke tablet lain', 'net.version': 'Versi berbeza, tidak boleh main bersama',
+  'net.failTitle': 'Tidak dapat sambung ke tablet lain', 'net.failLead': 'Sudah cuba 5 kali tetapi gagal. Pastikan kedua-dua tablet guna Wi-Fi yang sama dan tablet lain sudah ketik “Buka bilik”.',
+  'net.tryAgain': 'Cuba lagi', 'net.playAlone': 'Main seorang',
+  'net.verTitle': 'Sila kemas kini permainan', 'net.verLead': 'Versi permainan di dua tablet ini berbeza, jadi tidak boleh main bersama. Tablet ini: {a}; tablet lain: {b}. Kemas kini permainan dalam Panel Ibu Bapa di kedua-dua tablet.',
+  'battle.wait': 'Pukulan terakhir! Menunggu tablet A…',
+  'sleep.title': 'Masa tidur!', 'sleep.lead': 'Hebat hari ini! Jom berkembara lagi esok selepas {t}.', 'sleep.remote': 'Sudah masa tidur di tablet A, jadi kedua-dua tablet berehat.',
+  'bed.warn': 'Lagi 5 minit masa tidur!',
+  'notice.level': '{name} naik ke tahap {n}', 'notice.stage': '{name} lulus peringkat {n}', 'notice.bedtime': 'Masa tidur: permainan berhenti',
+  'notice.version': 'Tablet lain guna versi berbeza ({v}), jadi tidak bersambung', 'notice.netFail': 'Tidak dapat sambung ke tablet lain', 'notice.update': 'Versi baharu tersedia',
+  'pp.sec.notices': 'Notis', 'pp.noNotices': 'Tiada notis', 'pp.markRead': 'Tanda semua sudah dibaca', 'pp.clearNotices': 'Padam', 'pp.unread': '{n} notis belum dibaca',
+  'pp.sec.bed': 'Masa tidur', 'pp.bedOn': 'Hidupkan masa tidur', 'pp.bedSchool': 'Malam sebelum sekolah', 'pp.bedWeekend': 'Malam sebelum cuti', 'pp.bedWake': 'Boleh main semula selepas',
+  'pp.bedDays': 'Hujung minggu', 'pp.days.sat-sun': 'Sabtu dan Ahad', 'pp.days.fri-sat': 'Jumaat dan Sabtu', 'pp.bedWarn': 'Ingatkan 5 minit lebih awal',
+  'pp.notify': 'Hantar pemberitahuan 5 minit sebelum tidur (perlu benarkan pemberitahuan)', 'pp.notifyNo': 'Pemberitahuan tidak dibenarkan di tablet ini.',
+  'pp.bedPlus': '15 minit lagi malam ini', 'pp.bedSkip': 'Tiada had malam ini', 'pp.bedTip': 'Semasa main berdua, masa tidur tablet A (yang buka bilik) digunakan, dan tablet B tidak boleh membatalkannya.',
+  'pp.bedOff': 'Masa tidur: tutup', 'pp.bedActive': 'Sekarang masa tidur, sehingga {t}', 'pp.bedNext': 'Masa tidur seterusnya: {t}',
+  'pp.sec.net': 'Dua tablet', 'pp.familyTip': 'Kedua-dua tablet perlu kod keluarga yang sama. Di satu tablet, ketik “Kod baharu” dan simpan, kemudian masukkan kod yang sama di tablet kedua.',
+  'pp.family': 'Kod keluarga', 'pp.newCode': 'Kod baharu', 'pp.saveCode': 'Simpan kod', 'pp.codeBad': 'Kod mesti 8 huruf atau nombor', 'pp.codeOk': 'Sudah disimpan',
+  'pp.server': 'Pelayan sambungan', 'pp.serverDefault': 'Pelayan percuma PeerJS (lalai)', 'pp.serverTip': 'Biasanya tidak perlu diubah. Isi hanya jika anda ada PeerServer sendiri, contohnya myserver.com:9000/',
+  'pp.saveServer': 'Simpan pelayan', 'pp.serverBad': 'Format tidak betul', 'pp.netState': 'Status sambungan',
+  'pp.wake': 'Skrin kekal menyala semasa bermain', 'pp.wake.ok': 'Disokong', 'pp.wake.no': 'Tidak disokong di tablet ini'
 };

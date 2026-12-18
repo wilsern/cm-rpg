@@ -111,5 +111,30 @@ export default {
   'pp.install': 'Install on this tablet', 'pp.installHow': 'In the Chrome menu choose \u201cInstall app\u201d or \u201cAdd to Home screen\u201d.',
   'pp.update': 'New version available: tap to update', 'pp.changePin': 'Change PIN', 'pp.done': 'Done',
   'update.ready': 'A new version is ready and will apply next time you open the game.',
-  'voice.none': 'This tablet has no read-aloud voice for this language; text only.'
+  'voice.none': 'This tablet has no read-aloud voice for this language; text only.',
+
+  // M2: two tablets, bedtime, notices
+  'net.title': 'Play together on two tablets', 'net.solo': 'Play alone', 'net.host': 'Host (tablet A)', 'net.join': 'Join (tablet B)',
+  'net.tip': 'Put both tablets on the same Wi-Fi. Tablet A taps “Host”, tablet B taps “Join”.', 'net.needCode': 'To play together, a parent first sets the family code in the Parent Panel. Both tablets use the same code.',
+  'net.starting': 'Opening the game…', 'net.waiting': 'Game open. Waiting for the other tablet…', 'net.connecting': 'Connecting to the other tablet…',
+  'net.connected': 'Connected!', 'net.with': 'Playing with {name} Lv{n}', 'net.retry': 'Reconnecting {n}/5…', 'net.failed': 'Can’t reach the other tablet', 'net.version': 'Different versions, can’t play together',
+  'net.failTitle': 'Can’t reach the other tablet', 'net.failLead': 'Tried 5 times without success. Check that both tablets are on the same Wi-Fi and that the other tablet tapped “Host”.',
+  'net.tryAgain': 'Try again', 'net.playAlone': 'Play alone',
+  'net.verTitle': 'Please update the game', 'net.verLead': 'The two tablets have different game versions, so they can’t play together. This tablet: {a}; the other: {b}. Update the game in the Parent Panel on both tablets.',
+  'battle.wait': 'Final blow! Waiting for tablet A…',
+  'sleep.title': 'Bedtime!', 'sleep.lead': 'Great adventuring today! Come back tomorrow after {t}.', 'sleep.remote': 'It’s bedtime on tablet A, so both tablets rest.',
+  'bed.warn': '5 minutes until bedtime!',
+  'notice.level': '{name} reached level {n}', 'notice.stage': '{name} cleared stage {n}', 'notice.bedtime': 'Bedtime: play stopped',
+  'notice.version': 'The other tablet runs a different version ({v}), so they didn’t connect', 'notice.netFail': 'Couldn’t reach the other tablet', 'notice.update': 'A new version is available',
+  'pp.sec.notices': 'Notices', 'pp.noNotices': 'No notices', 'pp.markRead': 'Mark all as read', 'pp.clearNotices': 'Clear', 'pp.unread': '{n} unread notices',
+  'pp.sec.bed': 'Bedtime', 'pp.bedOn': 'Use bedtime', 'pp.bedSchool': 'Night before school', 'pp.bedWeekend': 'Night before a day off', 'pp.bedWake': 'Play allowed again from',
+  'pp.bedDays': 'Weekend', 'pp.days.sat-sun': 'Saturday and Sunday', 'pp.days.fri-sat': 'Friday and Saturday', 'pp.bedWarn': 'Warn 5 minutes before',
+  'pp.notify': 'Send a notification 5 minutes before bedtime (needs notification permission)', 'pp.notifyNo': 'Notifications aren’t allowed on this tablet.',
+  'pp.bedPlus': '15 more minutes tonight', 'pp.bedSkip': 'No bedtime tonight', 'pp.bedTip': 'When playing together, tablet A’s bedtime (the host) applies to both, and tablet B can’t cancel it.',
+  'pp.bedOff': 'Bedtime: off', 'pp.bedActive': 'Bedtime now, until {t}', 'pp.bedNext': 'Next bedtime: {t}',
+  'pp.sec.net': 'Two tablets', 'pp.familyTip': 'Both tablets need the same family code. On one tablet tap “New code” and save it, then enter the same code on the other tablet.',
+  'pp.family': 'Family code', 'pp.newCode': 'New code', 'pp.saveCode': 'Save code', 'pp.codeBad': 'The code must be 8 letters or digits', 'pp.codeOk': 'Saved',
+  'pp.server': 'Connection server', 'pp.serverDefault': 'Free PeerJS server (default)', 'pp.serverTip': 'Usually leave this empty. Fill it in only if you run your own PeerServer, for example myserver.com:9000/',
+  'pp.saveServer': 'Save server', 'pp.serverBad': 'Not a valid address', 'pp.netState': 'Connection',
+  'pp.wake': 'Screen stays on while playing', 'pp.wake.ok': 'Supported', 'pp.wake.no': 'Not supported on this tablet'
 };

@@ -30,7 +30,11 @@ export function update(dt) {
   if (keys.arrowleft || keys.a) dx--; if (keys.arrowright || keys.d) dx++; if (keys.arrowup || keys.w) dy--; if (keys.arrowdown || keys.s) dy++;
   if (dx || dy) hero.tx = null;
   else if (hero.tx != null) { const ex = hero.tx - hero.x, ey = hero.ty - hero.y, d = Math.hypot(ex, ey); if (d < 6) hero.tx = null; else { dx = ex / d; dy = ey / d; } }
-  if (dx || dy) { const l = Math.hypot(dx, dy); hero.x += dx / l * SPD * dt; hero.y += dy / l * SPD * dt; if (Math.abs(dx) > .2) hero.face = dx > 0 ? 1 : -1; hero.walk += dt; } else hero.walk = 0;
+  if (dx || dy) {
+    const l = Math.hypot(dx, dy), ax = Math.abs(dx), ay = Math.abs(dy);
+    hero.x += dx / l * SPD * dt; hero.y += dy / l * SPD * dt; if (ax > .2) hero.face = dx > 0 ? 1 : -1; hero.walk += dt;
+    hero.dir = ay > ax * 1.6 ? (dy > 0 ? 'front' : 'back') : ax > ay * 1.6 ? 'side' : (dy > 0 ? 'front45' : 'back');   // which sprite view to show
+  } else hero.walk = 0;
   hero.x = clamp(hero.x, 30, W - 30); hero.y = clamp(hero.y, 50, H - 20);
   for (const o of solids) { const ex = hero.x - o.x, ey = hero.y - o.y, d = Math.hypot(ex, ey); if (d < o.r && d > 0) { hero.x = o.x + ex / d * o.r; hero.y = o.y + ey / d * o.r; } }
 

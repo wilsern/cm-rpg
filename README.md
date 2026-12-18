@@ -4,11 +4,11 @@ A learning RPG for two children on two Android tablets. Fight monsters by answer
 
 This repository is the standalone version of the game that started as a Claude artifact (V1). You own all of it: plain HTML, CSS and JavaScript ES modules, with no build step and no outside services at runtime.
 
-## Status: Milestone 1 (build 2.0.0-m1.1)
+## Status: Milestone 1 (build 2.0.0-m1.2)
 
 | Milestone | What it brings | Status |
 | --- | --- | --- |
-| M1 | V1's 2D game as a standalone, installable, offline app; Chinese, Malay and English interface; Parent Panel with PIN; save export/import | **Built; desktop tests pass; tablet tests pending** |
+| M1 | V1's 2D game as a standalone, installable, offline app; Luna, Mimi and Coco as 2D heroes; Chinese, Malay and English interface; Parent Panel with PIN; save export/import | **Built; desktop tests pass; tablet tests pending** |
 | M2 | Two tablets together over PeerJS (host and guest, 5 × 3 s reconnect), Parent Panel notices, bedtime, Wake Lock | Not started |
 | M3 | Three.js renderer, Fairy Village, Luna, Mimi and Coco as rigged GLB characters | Not started; needs the GLB files |
 | M4 | Class attacks and specials, weapon level-up, monster cards and pet, combo attack, five stages with the demon king | Not started |
@@ -85,7 +85,9 @@ The tests use your installed Chrome (`CHROME_PATH` if it is not at `/usr/bin/goo
 | `src/i18n/` | Interface text: `zh.js`, `ms.js`, `en.js` (same keys) |
 | `src/world/` | Map, monsters, spawning, per-frame update |
 | `src/combat/` | Damage rules, rewards, items |
-| `src/render-2d/` | The 2D Canvas renderer (V1's drawing) |
+| `src/render-2d/` | The 2D Canvas renderer (V1's drawing) and the hero sprite loader |
+| `assets/characters/2d/` | Luna, Mimi and Coco 2D sprites (5 views each), cut from the turnaround sheet |
+| `docs/reference/` | The Luna, Mimi and Coco turnaround sheet, the reference for the 3D models |
 | `src/systems/` | Saves and V1 migration, audio, read-aloud, PWA |
 | `src/ui/` | Dialogs, battle, shop, bag, hero select, Parent Panel, controls |
 | `legacy/v1-artifact/` | The original V1 file, read-only, for reference (SHA-256 e8897c3a…) |

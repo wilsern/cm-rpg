@@ -140,3 +140,9 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 .pp .note{font-size:14px;color:#b9a988;margin:4px 0}
 .pp .okmsg{color:#9fe38a;font-weight:800}.pp .badmsg{color:#ffaa96;font-weight:800}
 .btn.small,.btn2.small{min-height:44px;font-size:16px;padding:4px 14px}
+.pc .pv{width:150px;height:150px}
+.chname{font-family:"Noto Serif CJK SC","Songti SC",Georgia,serif;font-weight:900;color:var(--gold2);font-size:20px}
+.chars{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.ch{display:grid;justify-items:center;gap:2px;width:78px;min-height:88px;padding:4px;background:#17120e;border:2px solid #3a2e1e;border-radius:10px;color:var(--text);font-size:14px;font-weight:700}
+.ch img{height:56px;width:auto}
+.ch.on{border-color:var(--gold2);background:#2a221a;box-shadow:0 0 0 2px #000,0 0 12px #c9a35666}

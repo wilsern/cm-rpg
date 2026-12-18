@@ -22,6 +22,10 @@ test('migrate: V1 save keeps heroes, progress and settings', () => {
   eq(s.players[0].stats.zh, [3, 4]); eq(s.players[1].seal, true); eq(s.players[1].stats.math, [0, 0]);
   eq(s.settings.max, 50); eq(s.settings.subj.zh, false); eq(s.settings.rotate, true); eq(s.settings.time, 15); eq(s.settings.lang, 'zh');
 });
+test('migrate: V1 heroes become Luna (slot 1) and Mimi (slot 2); a saved choice is kept', () => {
+  const s = fix(structuredClone(V1_SAMPLE)); eq(s.players.map(p => p.char), ['luna', 'mimi']); eq(s.players[0].color, '#c8301e');
+  const v2 = structuredClone(V1_SAMPLE); v2.players[0].char = 'coco'; v2.players[0].color = '#7a44c8'; eq(fix(v2).players[0].char, 'coco');
+});
 test('migrate: V1 Chinese item names get their base index', () => {
   const s = fix(structuredClone(V1_SAMPLE));
   eq(s.players[0].bag[0].b, 1, '闪亮铁剑 → 铁剑');

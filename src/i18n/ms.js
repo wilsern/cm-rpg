@@ -81,8 +81,10 @@ export default {
   'goods.potion': 'Ubat Merah', 'goods.potion.d': 'Pulihkan 3 hati',
   'goods.box': 'Peti Misteri', 'goods.box.d': 'Sentiasa Ajaib atau lebih baik',
 
-  'menu.lead': 'Setiap anak pilih seorang wira. Nama dan warna boleh ditukar.',
+  'menu.lead': 'Setiap anak pilih seorang wira: Luna si pahlawan, Mimi si pemanah atau Coco si ahli sihir. Nama juga boleh ditukar.',
   'menu.tip': 'Sentuh raksasa untuk dapat soalan (Matematik, Bahasa Cina, Bahasa Melayu atau Bahasa Inggeris) dan jawab betul untuk menyerang. Kemenangan memberi emas dan peti harta; pakai harta itu atau jual di kedai kem. Setiap peringkat: kalahkan raksasa, lulus ujian batu, kemudian kalahkan bos.',
+  'char.luna': 'Luna', 'char.mimi': 'Mimi', 'char.coco': 'Coco',
+  'cls.fighter': 'Pahlawan', 'cls.archer': 'Pemanah', 'cls.magician': 'Ahli Sihir', 'menu.pickHero': 'Pilih wira',
   'menu.stats': 'Tahap {lvl} · {gold} emas', 'menu.start': 'Mula', 'menu.name': 'Nama wira', 'menu.color': 'Tukar warna',
   'menu.defaultName': 'Wira {n}', 'menu.preview': 'Gambar wira',
 

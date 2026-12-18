@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.0.0-m1.2 — 2026-12-18 — Luna, Mimi and Coco in the 2D game
+
+- The two hero slots now each pick **Luna** (bunny fighter), **Mimi** (cat archer) or **Coco** (puppy magician), replacing V1's drawn hero and its colour choice.
+- The heroes are 2D sprites cut from the character turnaround sheet (`docs/reference/luna-mimi-coco-turnaround.png`), in `assets/characters/2d/`. There are 5 views per hero: front, front-diagonal, back, left and right. Luna's right view is her left view mirrored, because the sheet's side views face the same way.
+- The hero turns to face the way it walks, with a walking bounce. A weapon of Magic rarity or better glows under the hero's feet.
+- Old saves: V1 hero slot 1 becomes Luna and slot 2 becomes Mimi; names, levels and gear are kept.
+- Not changed yet: all three fight the same way. Class attacks and specials (Sword Storm, Triple Arrow, Meteor Spell) are M4.
+- **Still missing:** the real rigged 3D models (`luna.glb`, `mimi.glb`, `coco.glb`) for M3. These sprites are for the 2D renderer only and are not a substitute for them.
+- Equipment no longer changes the hero's look in 2D (it shows in the bag); V1's drawn hero is kept as a fallback if a sprite fails to load.
+- Tests: 30 unit tests and 29 end-to-end checks pass in desktop Chrome. New checks: hero choice is saved; all sprites load; the hero faces the walking direction.
+
 ## 2.0.0-m1.1 — 2026-12-18 — Milestone 1: standalone 2D game
 
 Source of truth: V1 = 小勇士大冒险 Claude artifact, version 1797591004-37fc, kept unchanged in `legacy/v1-artifact/index.html` (SHA-256 e8897c3ac5422339a552d997e54b87d83084918193667b69ebea42f6bc3b6abd).

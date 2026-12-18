@@ -6,6 +6,26 @@ import { t } from '../i18n/index.js';
 import { W, H, TOWN, FIRE, SHOP, LAIR, OBEL, FOR, PATHS, rnd, pk, inTown, onPath, trees, stakes, menhirs, torches } from '../world/map.js';
 import { RAR_COLORS } from '../combat/loot.js';
 import { stageNeed } from '../combat/combat-rules.js';
+import { SPRITES, spritesReady, loadSprites } from './sprites.js';
+
+export const HERO_H = 96;   // drawn height of a hero sprite in world units (ears included)
+// Draws Luna, Mimi or Coco from their sprites, facing the way they walk (dir: front | front45 | back | side).
+// Falls back to V1's drawn hero until the sprites have loaded.
+export function drawHero(c,x,y,p,walk,face,s=1,dir='front'){
+  if(!spritesReady(p.char)) return drawHeroV1(c,x,y,p,walk,face,s);
+  const v=dir==='side'?(face>0?'sideR':'sideL'):dir;
+  const img=SPRITES[p.char][v];
+  const ph=walk*11,bob=walk?Math.abs(Math.sin(ph))*3.5:Math.sin(G.T*2.2)*.8,sq=walk?1-Math.abs(Math.cos(ph))*.035:1;
+  const h=HERO_H*s,w=img.width/img.height*h;
+  c.save();c.translate(x,y);
+  ell(c,0,0,20*s,6.5*s,'rgba(0,0,0,.5)');
+  const wpn=p.eq&&p.eq.weapon;
+  if(wpn&&wpn.r>0){c.globalCompositeOperation='lighter';ell(c,0,-1,26*s,8*s,RAR_COLORS[wpn.r]+'55');c.globalCompositeOperation='source-over'}
+  const mirror=dir==='front45'&&face<0;
+  c.translate(0,-bob*s);c.scale(mirror?-1:1,sq);
+  c.drawImage(img,-w/2,-h+2*s,w,h);
+  c.restore()}
+
 
 export function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
 export function circ(c,x,y,r,f){c.beginPath();c.arc(x,y,r,0,7);c.fillStyle=f;c.fill()}
@@ -42,7 +62,7 @@ function treeSprite(dark){const t=document.createElement('canvas');t.width=130;t
   return t}
 let TS=[];
 
-export function drawHero(c,x,y,p,walk,face,s=1){c.save();c.translate(x,y);c.scale(face*s,s);
+function drawHeroV1(c,x,y,p,walk,face,s=1){c.save();c.translate(x,y);c.scale(face*s,s);
   const ph=walk*11,b=walk?Math.abs(Math.sin(ph))*2.5:0,lg=walk?Math.sin(ph)*5:0;
   ell(c,0,0,18,6,'rgba(0,0,0,.5)');
   c.fillStyle='#2a1e14';rr(c,-9+lg*.5,-16,7,16,2);c.fill();rr(c,2-lg*.5,-16,7,16,2);c.fill();
@@ -110,7 +130,7 @@ export function draw(){const c=ctx,vw=cw/scale,vh=ch/scale,p=P();G.camX=clamp(G.
   if(inV(OBEL.x,OBEL.y))ents.push([OBEL.y,()=>drawObel(c)]);
   if(inV(SHOP.x,SHOP.y,200))ents.push([SHOP.y+54,()=>drawShop(c)]);
   for(const m of G.mons)if(inV(m.rx,m.ry,200))ents.push([m.ry,()=>{if(m.boss){c.globalCompositeOperation='lighter';ell(c,m.rx,m.ry,60+Math.sin(G.T*4)*6,22,'rgba(255,60,20,.25)');c.globalCompositeOperation='source-over'}drawMon(c,m,m.rx,m.ry,m.boss?2.2:1)}]);
-  if(G.playing)ents.push([G.hero.y,()=>{c.globalAlpha=G.hero.inv>0&&Math.floor(G.T*10)%2?.55:1;drawHero(c,G.hero.x,G.hero.y,p,G.hero.walk,G.hero.face);c.globalAlpha=1}]);
+  if(G.playing)ents.push([G.hero.y,()=>{c.globalAlpha=G.hero.inv>0&&Math.floor(G.T*10)%2?.55:1;drawHero(c,G.hero.x,G.hero.y,p,G.hero.walk,G.hero.face,1,G.hero.dir||'front');c.globalAlpha=1}]);
   ents.sort((a,b)=>a[0]-b[0]).forEach(e=>e[1]());
   // lighting
   const fl=Math.sin(G.T*9)*12+Math.sin(G.T*23)*6,lights=[[FIRE.x,FIRE.y-10,330+fl],...torches.map(t=>[t.x,t.y-40,170+fl*.5])];if(G.playing)lights.push([G.hero.x,G.hero.y-30,330]);
@@ -125,7 +145,7 @@ export function draw(){const c=ctx,vw=cw/scale,vh=ch/scale,p=P();G.camX=clamp(G.
   for(const q of G.parts){const a=1-q.t/q.l;c.globalAlpha=Math.max(0,a);circ(c,q.x,q.y,Math.max(.5,q.s*a),q.c)}c.globalAlpha=1;c.globalCompositeOperation='source-over';
   if(G.hero.tx!=null&&G.playing){const r=10+Math.sin(G.T*8)*3;c.beginPath();c.ellipse(G.hero.tx,G.hero.ty,r*1.6,r*.7,0,0,7);c.lineWidth=2.5;c.strokeStyle='rgba(236,211,142,.8)';c.stroke()}
   for(const m of G.mons)if(inV(m.rx,m.ry,200)){const y=m.ry-(m.boss?150:66),w=m.boss?90:38;label(c,t((m.boss?'boss.':'mon.')+m.k)+' Lv'+m.lvl,m.rx,y-6,m.boss?'#ffcf6a':'#f2eadb',m.boss?18:13);c.fillStyle='#000';c.fillRect(m.rx-w/2-1,y-1,w+2,6);c.fillStyle='#b8180c';c.fillRect(m.rx-w/2,y,w*m.hp/m.max,4)}
-  if(G.playing)label(c,`${p.name}`,G.hero.x,G.hero.y-82,shade(p.color,.5),14);
+  if(G.playing)label(c,`${p.name}`,G.hero.x,G.hero.y-(spritesReady(p.char)?HERO_H+12:82),shade(p.color,.5),14);
   if(inV(OBEL.x,OBEL.y))label(c,t(ost==='ready'?'map.obelReady':ost==='done'?'map.obelDone':'map.obel'),OBEL.x,OBEL.y-96,ost==='ready'?'#9fd0ff':'#cbbf9f',14);
   c.font='900 22px "Noto Serif CJK SC",Georgia,serif';for(const f of G.fx){c.globalAlpha=Math.max(0,1-f.t/1.4);label(c,f.txt,f.x,f.y-f.t*40,f.c,20)}c.globalAlpha=1;
   c.setTransform(dpr,0,0,dpr,0,0);const vg=c.createRadialGradient(cw/2,ch/2,Math.min(cw,ch)*.35,cw/2,ch/2,Math.max(cw,ch)*.75);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.55)');c.fillStyle=vg;c.fillRect(0,0,cw,ch)}
@@ -133,6 +153,7 @@ export function drawPortrait(){const c=$('fcv')?.getContext('2d');if(!c||!G.foe)
 
 export function initCanvas(el) {
   if (cv) return;
+  loadSprites();
   cv = el; ctx = cv.getContext('2d'); lightC = document.createElement('canvas'); lc = lightC.getContext('2d');
   paintBg();   // same rnd() order as V1: map, then ground, then tree sprites
   TS = [treeSprite(false), treeSprite(false), treeSprite(true), treeSprite(true)];

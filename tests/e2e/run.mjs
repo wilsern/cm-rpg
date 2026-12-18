@@ -70,6 +70,22 @@ try {
     await ctx.close();
   }
 
+  // 2b. Heroes: Luna, Mimi and Coco sprites load, can be chosen, and turn with the walking direction
+  {
+    const { ctx, page } = await newPage();
+    await page.goto(BASE + '?test=1'); await hook(page);
+    await page.click('[data-act="char"][data-arg="0,coco"]');
+    const chosen = await page.evaluate(() => window.__cmrpg.G.store.players[0].char);
+    const imgs = await page.$$eval('.ch img', l => l.map(i => i.complete && i.naturalWidth > 0));
+    check('Hero select offers Luna, Mimi and Coco and saves the choice', chosen === 'coco' && imgs.length === 6 && imgs.every(Boolean), JSON.stringify(imgs));
+    await page.click('[data-act="play"][data-arg="0"]');
+    const dirs = [];
+    for (const k of ['ArrowRight', 'ArrowUp', 'ArrowLeft', 'ArrowDown']) { await page.keyboard.down(k); await page.waitForTimeout(250); dirs.push(await page.evaluate(() => [window.__cmrpg.G.hero.dir, window.__cmrpg.G.hero.face])); await page.keyboard.up(k); }
+    check('The hero turns to face the walking direction', JSON.stringify(dirs) === JSON.stringify([['side', 1], ['back', 1], ['side', -1], ['front', -1]]), JSON.stringify(dirs));
+    check('No page errors with the hero sprites', !page.errors.length, page.errors.join(' | '));
+    await ctx.close();
+  }
+
   // 3. Chest, shop sell and buy
   {
     const { ctx, page } = await newPage();

@@ -4,7 +4,7 @@ import { TOWN } from '../world/map.js';
 
 export const G = {
   store: null,            // set by save-manager.load()
-  hero: { x: TOWN.x + 40, y: TOWN.y + 120, tx: null, ty: null, face: 1, walk: 0, inv: 0, atShop: false, atObel: false, ignore: null },
+  hero: { x: TOWN.x + 40, y: TOWN.y + 120, tx: null, ty: null, face: 1, dir: 'front', walk: 0, inv: 0, atShop: false, atObel: false, ignore: null },
   mons: [], drops: [], fx: [], parts: [], keys: {},
   mode: 'modal',          // 'play' while walking, 'modal' while a dialog is open
   foe: null, playing: false,

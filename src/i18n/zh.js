@@ -81,8 +81,10 @@ export default {
   'goods.potion': '红药水', 'goods.potion.d': '喝了加 3 颗心',
   'goods.box': '神秘宝箱', 'goods.box.d': '里面一定是魔法以上的宝物',
 
-  'menu.lead': '每个小孩选一个勇士。名字和颜色都可以改。',
+  'menu.lead': '每个小孩选一个角色：Luna 战士、Mimi 弓箭手或 Coco 魔法师。名字也可以改。',
   'menu.tip': '碰到怪物就答题（数学、华文、国文、英文），答对就攻击。打赢会掉金币和宝箱，宝物可以装备，也可以拿去营地商店卖。每一关要先打怪、再过石碑试炼、最后打魔王。',
+  'char.luna': 'Luna', 'char.mimi': 'Mimi', 'char.coco': 'Coco',
+  'cls.fighter': '战士', 'cls.archer': '弓箭手', 'cls.magician': '魔法师', 'menu.pickHero': '选择角色',
   'menu.stats': '等级 {lvl} · {gold} 金币', 'menu.start': '开始冒险', 'menu.name': '勇士名字', 'menu.color': '换颜色',
   'menu.defaultName': '小勇士 {n}', 'menu.preview': '勇士样子',
 

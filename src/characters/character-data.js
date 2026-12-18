@@ -1,10 +1,21 @@
-// Hero save data. In M1 heroes are V1's 2D heroes; Luna, Mimi and Coco arrive with real GLB models in M3.
+// Hero save data and the three heroes.
+// In the 2D renderer, Luna, Mimi and Coco are sprites cut from the character turnaround sheet
+// (docs/reference/luna-mimi-coco-turnaround.png). Real rigged GLB models are still to come (M3).
+// Combat is the same for all three until the class abilities arrive (M4).
 export const COLORS = ['#c8301e', '#2f6fd6', '#d8901a', '#7a44c8', '#1f9a6a', '#d04a8a'];
 export const SLOTK = ['weapon', 'helm', 'armor', 'shield'];
 
-export function newPlayer(name, color) {
+export const CHARACTERS = {
+  luna: { cls: 'fighter', color: '#c8301e' },   // white bunny, sword and shield
+  mimi: { cls: 'archer', color: '#1f9a6a' },    // lavender cat, bow
+  coco: { cls: 'magician', color: '#7a44c8' }   // cream puppy, staff and spellbook
+};
+export const CHAR_IDS = Object.keys(CHARACTERS);
+export const defaultChar = slot => (slot === 1 ? 'mimi' : 'luna');
+
+export function newPlayer(name, color, char = 'luna') {
   return {
-    name, color, lvl: 1, xp: 0, gold: 5, hp: 5, potions: 1, bag: [],
+    name, color, char, lvl: 1, xp: 0, gold: 5, hp: 5, potions: 1, bag: [],
     eq: { weapon: null, helm: null, armor: null, shield: null },
     stats: { math: [0, 0], zh: [0, 0], ms: [0, 0], en: [0, 0] },
     streak: 0, kills: 0, bosses: 0, stage: 1, skills: 0, seal: false

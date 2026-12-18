@@ -1,6 +1,6 @@
 // Repairs and upgrades any save shape we know: V1 (小勇士大冒险 artifact, localStorage key xiaoyongshi-rpg-v1)
 // and V2. Based on V1's fix(): missing fields get defaults, unknown colours reset, only two hero slots kept.
-import { COLORS, newPlayer } from '../characters/character-data.js';
+import { COLORS, newPlayer, CHARACTERS, defaultChar } from '../characters/character-data.js';
 import zh from '../i18n/zh.js';
 
 export const SAVE_VERSION = 2;
@@ -30,13 +30,15 @@ export function fix(d) {
   if (![0, 10, 15, 20, 30].includes(+s.time)) s.time = 20;
   if (!['dark', 'mid', 'bright'].includes(s.bright)) s.bright = 'mid';
   const players = d.players.slice(0, 2).map((p, i) => {
-    const n = Object.assign(newPlayer('小勇士 ' + (i + 1), COLORS[i]), p && typeof p === 'object' ? p : {});
+    const hadChar = !!(p && CHARACTERS[p.char]);
+    const n = Object.assign(newPlayer('小勇士 ' + (i + 1), COLORS[i], defaultChar(i)), p && typeof p === 'object' ? p : {});
     n.name = String(n.name || '小勇士 ' + (i + 1)).slice(0, 10);
     n.eq = Object.assign({ weapon: null, helm: null, armor: null, shield: null }, n.eq || {});
     for (const k of Object.keys(n.eq)) { n.eq[k] = n.eq[k] ? fixItem(n.eq[k]) : null; if (n.eq[k] && n.eq[k].s !== k) n.eq[k] = null; }
     n.stats = Object.assign({ math: [0, 0], zh: [0, 0], ms: [0, 0], en: [0, 0] }, n.stats || {});
     n.bag = Array.isArray(n.bag) ? n.bag.map(fixItem).filter(Boolean).slice(0, 12) : [];
     if (!COLORS.includes(n.color)) n.color = COLORS[i];
+    if (!hadChar) { n.char = defaultChar(i); n.color = CHARACTERS[n.char].color; }   // V1 heroes get Luna / Mimi
     for (const k of ['lvl', 'stage']) n[k] = Math.max(1, n[k] | 0);
     for (const k of ['xp', 'gold', 'potions', 'kills', 'bosses', 'skills', 'streak']) n[k] = Math.max(0, n[k] | 0);
     n.hp = Math.max(0, n.hp | 0); n.seal = !!n.seal;

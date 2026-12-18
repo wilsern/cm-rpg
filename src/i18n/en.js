@@ -81,8 +81,10 @@ export default {
   'goods.potion': 'Red Potion', 'goods.potion.d': 'Restores 3 hearts',
   'goods.box': 'Mystery Chest', 'goods.box.d': 'Always Magic or better',
 
-  'menu.lead': 'Each child picks a hero. You can change the name and colour.',
+  'menu.lead': 'Each child picks a hero: Luna the fighter, Mimi the archer or Coco the magician. You can change the name too.',
   'menu.tip': 'Touch a monster to get a question (maths, Chinese, Malay or English) and answer it right to attack. Wins drop gold and chests; wear the treasure or sell it at the camp shop. Each stage: beat monsters, pass the stone trial, then beat the boss.',
+  'char.luna': 'Luna', 'char.mimi': 'Mimi', 'char.coco': 'Coco',
+  'cls.fighter': 'Fighter', 'cls.archer': 'Archer', 'cls.magician': 'Magician', 'menu.pickHero': 'Choose a hero',
   'menu.stats': 'Level {lvl} · {gold} gold', 'menu.start': 'Start', 'menu.name': 'Hero name', 'menu.color': 'Change colour',
   'menu.defaultName': 'Hero {n}', 'menu.preview': 'Hero picture',
 

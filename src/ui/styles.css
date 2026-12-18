@@ -123,7 +123,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .chk input{width:24px;height:24px;accent-color:#c9a356}
 .subj{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
 .bars{display:grid;gap:4px;margin:4px 0 12px}
-.brow{display:grid;grid-template-columns:4em minmax(0,1fr) 5em;gap:8px;align-items:center;font-size:15px}
+.brow{display:grid;grid-template-columns:6.5em minmax(0,1fr) 7em;gap:8px;align-items:center;font-size:15px}
 .brow i{height:12px;background:#0c0907;border:1px solid #3a2e1e;border-radius:6px;overflow:hidden}.brow i b{display:block;height:100%;background:#7fcf6a}
 .brow em{font-style:normal;text-align:end}
 

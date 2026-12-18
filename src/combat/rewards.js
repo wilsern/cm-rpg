@@ -11,6 +11,8 @@ import { setMsg, later } from '../ui/quiz.js';
 import { closeModal } from '../ui/dialogs.js';
 import { stageClear } from '../ui/stage-dialogs.js';
 import { notice } from '../systems/notices.js';
+import { dropCard, checkPet } from '../systems/cards.js';
+import { cardName, openPetNew } from '../ui/cards.js';
 
 export function rewardKill(info, inBattle) {
   if (G.rewarded.has(info.id)) return;
@@ -23,12 +25,25 @@ export function rewardKill(info, inBattle) {
   else if (Math.random() < .7) G.drops.push({ t: 'chest', x: x + ri(-30, 30), y: y + ri(20, 40), lvl });
   const clear = boss && p.seal;
   if (!boss && !p.seal && p.skills < stageNeed(p)) { p.skills++; if (p.skills >= stageNeed(p)) float(hero.x, hero.y - 140, t('float.trialOpen'), '#9fd0ff'); }
-  gainXp(xp); save(); questHud();
+  gainXp(xp);
+  // M4: monster cards, the pet that unlocks with the four monster cards, and the pet's heart after a battle won
+  const card = dropCard(p, info), petNew = !!card && checkPet(p);
+  const petHeal = inBattle && p.pet && !petNew && p.hp < maxHp(p);
+  if (petHeal) p.hp++;
+  if (card) notice('notice.card', { name: p.name, card: cardName(card) });
+  save(); questHud(); hud();
   if (inBattle) {
-    setMsg(t(boss ? 'battle.winBoss' : 'battle.win', { xp }), 'good'); fanfare();
+    let msg = t(boss ? 'battle.winBoss' : 'battle.win', { xp });
+    if (petHeal) msg += ' ' + t('battle.petHeal');
+    if (card) msg += ' ' + t('battle.newCard', { name: cardName(card) });
+    setMsg(msg, 'good'); fanfare();
     document.querySelectorAll('.ans .a').forEach(b => { b.disabled = true; });
-    later(clear ? stageClear : closeModal, 1500);
-  } else if (clear) { if (G.mode === 'play') stageClear(); else G.pendingClear = true; }
+    later(clear ? stageClear : petNew ? openPetNew : closeModal, card ? 2400 : 1500);
+  } else {
+    if (card) float(hero.x, hero.y - 150, t('float.card', { name: cardName(card) }), '#ffd27a');
+    if (clear) { if (G.mode === 'play') stageClear(); else G.pendingClear = true; }
+    else if (petNew) { if (G.mode === 'play') openPetNew(); else G.pendingPet = true; }
+  }
 }
 
 export function gainXp(n) {

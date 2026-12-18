@@ -11,6 +11,7 @@ const SPK = '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
 let curQ = null, lock = false, onAns = null, qTok = 0, qEnd = 0, qDur = 0;
 
 export const currentQ = () => curQ;
+export const isLocked = () => lock;
 // Run fn after ms unless the dialog changed in between (V1's later()).
 export const later = (fn, ms) => { const k = qTok; setTimeout(() => { if (k === qTok) fn(); }, ms); };
 export function resetQuiz() { qTok++; qEnd = 0; curQ = null; lock = false; }
@@ -21,7 +22,7 @@ export function showQ(q, cb, secs) {
   const set = G.store.settings;
   qDur = secs ?? (set.time | 0);
   qEnd = qDur ? performance.now() + (qDur + (set.read ? 2 : 0)) * 1000 : 0;
-  box.innerHTML = `${q.crit ? `<div class="crit">${esc(t('q.crit'))}</div>` : ''}${q.top || ''}<div class="q"><div class="lbl">${esc(t('q.label', { s: t('subj.' + q.subj) }))}</div><div class="qt">${esc(q.text)}</div>${q.sub ? `<div class="qs">${esc(q.sub)}</div>` : ''}<button type="button" class="say" id="sayb">${SPK} ${esc(t('q.read'))}</button><div class="lbl" id="vnote" hidden></div></div>${qDur ? '<div class="timer"><i id="tfill"></i><span id="tsec"></span></div>' : ''}<div class="ans">${q.choices.map((c, i) => `<button type="button" class="a" data-i="${i}">${esc(c)}</button>`).join('')}</div><div class="msg" id="msg"></div>`;
+  box.innerHTML = `${q.crit ? `<div class="crit">${esc(q.critText || t('q.crit'))}</div>` : ''}${q.top || ''}<div class="q"><div class="lbl">${esc(t('q.label', { s: t('subj.' + q.subj) }))}</div><div class="qt">${esc(q.text)}</div>${q.sub ? `<div class="qs">${esc(q.sub)}</div>` : ''}<button type="button" class="say" id="sayb">${SPK} ${esc(t('q.read'))}</button><div class="lbl" id="vnote" hidden></div></div>${qDur ? '<div class="timer"><i id="tfill"></i><span id="tsec"></span></div>' : ''}<div class="ans">${q.choices.map((c, i) => `<button type="button" class="a" data-i="${i}">${esc(c)}</button>`).join('')}</div><div class="msg" id="msg"></div>`;
   if (set.read) speakCurrent();
 }
 export function speakCurrent() {

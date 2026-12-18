@@ -14,7 +14,7 @@ test('protocol: unknown or malformed messages are dropped', () => {
   eq(clean({ t: 'reward', r: 'r1', i: { id: '<img>' } }), null);
 });
 test('protocol: values are clamped and text is cut', () => {
-  const h = clean({ t: 'hit', e: 'g-1', id: 'm1', d: 999, c: 1 }); eq([h.d, h.c], [24, true]);
+  const h = clean({ t: 'hit', e: 'g-1', id: 'm1', d: 999, c: 1 }); eq([h.d, h.c], [72, true], 'specials can hit up to 72');
   const p = clean({ t: 'pose', h: { x: -50, y: 1e9, n: 'x'.repeat(50), c: 'red', ch: 'dragon', l: 500, d: 'up' } }).h;
   eq([p.x >= 0, p.n.length, p.c, p.ch, p.l, p.d], [true, 12, '#888888', 'luna', 99, 'front']);
   const s = clean({ t: 'snap', m: [['m1', 'slime', 10, 10, 1, 3, 3, 0], ['m2', 'dragon', 1, 1, 1, 1, 1, 0], 'junk'] });

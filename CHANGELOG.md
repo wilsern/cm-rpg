@@ -1,5 +1,42 @@
 # Changelog
 
+## 2.0.0-m4 — 2026-12-19 — Milestone 4 gameplay, in 2D (before M3)
+
+Order change approved on 19 Dec: M4's gameplay comes before M3's 3D, so the twins get new play while the GLB models are made. Everything here is in the 2D renderer; M3 later adds 3D on top of the same rules.
+
+### New
+
+- **Classes** (still answer-driven: no right answer, no attack):
+  - **Luna (fighter):** +2 life
+  - **Mimi (archer):** +1 on the first hit of each battle
+  - **Coco (magician):** one hint per battle that removes 2 wrong answers
+- **Specials with a power bar:** each right answer in battle adds 1, up to 5. When the bar is full, the Special button arms **Sword Storm**, **Triple Arrow** or **Meteor Spell**. The next right answer hits for 3× attack, with its own animation. A wrong answer doesn't cancel an armed special.
+- **Blacksmith** in the camp: pay gold (15 / 25 / 40 / 60) and answer one maths question to take the equipped weapon from +1 to +5. Each level adds 1 attack and a brighter glow. A wrong answer costs nothing.
+- **Monster cards:**
+  - nine cards: 4 monsters and 5 stage bosses, each named in 中文, Bahasa Melayu and English with read-aloud buttons
+  - a monster drops its card 30% of the time if the hero doesn't have it yet; a boss always drops its card the first time
+  - the album is in the bag
+- **Pet "Little Star" (小星 / Bintang):** unlocked by the 4 monster cards. It follows the hero, gives back 1 heart after each battle won, and the other tablet sees it too.
+- **Team combo (two tablets):** both children answer right on the same monster within 5 seconds. The host times it, and that hit does 3× damage, shown on both screens. One combo per monster every 5 seconds.
+- **Five stages and the Demon King:**
+  - stages 1–4 each have their own boss (Slime King, Mushroom King, Bat King, Ghost King)
+  - stage 5 ends with the **Demon King** (大魔王 / Raja Kegelapan), who needs 3 critical questions in a row
+  - a time-out on any of them refills him and resets the seal, as before
+  - beating him shows a victory screen with both heroes, then **round 2** starts at stage 1 with stronger monsters (+1 level per stage, +3 per round); levels, gear, cards and pet are kept
+- The quest line shows "Stage n/5" and the round.
+
+### Changed
+
+- Saves: heroes past stage 5 in the old endless stages continue at stage 5. New fields: round, power, cards, pet, weapon level.
+- Two-tablet protocol version 2 (Demon King's critical count, pet and round in poses, combo message). Tablets on 2.0.0-m2 and 2.0.0-m4 refuse to play together and say "Please update the game".
+- A winning answer now always keeps the reward message.
+- A hit can carry up to 72 damage, because specials do 3×.
+
+### Tests
+
+- 53 unit tests. End-to-end: the M1 and M2 checks, plus 12 M4 checks on one tablet and the combo on two tablets (results below).
+- **Not yet tested (tablets):** M1/M2 tablet checks, and the combo on real Wi-Fi.
+
 ## 2.0.0-m2 — 2026-12-19 — Milestone 2: two tablets, bedtime, notices, screen
 
 ### New

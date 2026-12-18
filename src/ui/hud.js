@@ -3,6 +3,7 @@ import { G, P } from '../app/game-state.js';
 import { $, esc, shade } from '../app/util.js';
 import { t } from '../i18n/index.js';
 import { maxHp, need, stageNeed } from '../combat/combat-rules.js';
+import { STAGE_COUNT, isFinalStage } from '../world/stages.js';
 
 const heart = c => `<svg class="hh ${c}" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21C-6 9 3-4 12 5 21-4 30 9 12 21z"/></svg>`;
 export const hearts = (n, max) => Array.from({ length: max }, (_, i) => heart(i < n ? '' : 'e')).join('');
@@ -21,8 +22,9 @@ export function questHud() {
   const p = P(), el = $('quest');
   if (!G.playing) { el.textContent = ''; el.hidden = true; return; }
   el.hidden = false; const n = stageNeed(p);
-  const line = p.seal ? t('quest.sealed') : p.skills < n ? t('quest.kill', { a: p.skills, b: n }) : t('quest.trial');
-  el.innerHTML = `<b>${esc(t('quest.stage', { n: p.stage }))}</b> · ${esc(line)}`;
+  const line = p.seal ? t(isFinalStage(p.stage) ? 'quest.sealedFinal' : 'quest.sealed') : p.skills < n ? t('quest.kill', { a: p.skills, b: n }) : t('quest.trial');
+  const stage = t('quest.stage', { n: p.stage, m: STAGE_COUNT }), round = (p.round || 1) > 1 ? t('quest.round', { r: p.round }) + ' · ' : '';
+  el.innerHTML = `<b>${esc(round + stage)}</b> · ${esc(line)}`;
 }
 
 export function bossHud() {

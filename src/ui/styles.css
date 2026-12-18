@@ -168,3 +168,22 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 .sleep .lead{font-size:20px}
 .f input{font:inherit;font-size:16px;min-height:44px;border-radius:6px;background:#e9dfc8;color:#1a120a;border:2px solid var(--edge);padding:4px 10px;min-width:12ch;max-width:100%}
 #famIn{letter-spacing:.15em;text-transform:uppercase;font-weight:800}
+/* M4: power bar and specials, hint, card album, pet and victory pictures */
+.pw{display:flex;align-items:center;gap:8px;margin-top:6px}
+.pwbar{flex:1;height:12px;border-radius:6px;background:#1a1410;border:1px solid var(--edge);overflow:hidden}
+.pwbar b{display:block;height:100%;width:0;background:linear-gradient(90deg,#6a8aff,#c08aff);transition:width .3s}
+.pwbar b.full{background:linear-gradient(90deg,#ffd27a,#ff8a3a);box-shadow:0 0 10px #ffb04a}
+.row.tight{margin-top:6px;gap:8px;justify-content:flex-start}
+.btn.sp{background:linear-gradient(#e8a030,#a85a10);animation:pulse 1s infinite alternate}
+.btn.sp:disabled{animation:none;opacity:.8}
+@keyframes pulse{from{box-shadow:0 0 0 #ffb04a}to{box-shadow:0 0 16px #ffb04a}}
+.ans .a.gone{opacity:.15;text-decoration:line-through}
+.album{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:10px 0}
+.mcard{border:2px solid var(--edge);border-radius:10px;background:#16110d;padding:6px;display:flex;flex-direction:column;gap:4px;min-height:200px}
+.mcard.boss{border-color:#b8601a}
+.mcard.none{align-items:center;justify-content:center;color:#5a4a3a}
+.mcard.none .q{font-size:48px;font-weight:900}
+.mcard canvas{width:100%;border-radius:6px}
+.mcard .nm{display:flex;justify-content:space-between;align-items:baseline;gap:6px;background:#211a14;border:1px solid #3a2e22;border-radius:6px;padding:4px 8px;color:var(--text);font-size:15px;text-align:left}
+.mcard .nm small{color:#9a8a6a;font-size:11px}
+.petcv,.wincv{display:block;margin:8px auto;max-width:100%;border-radius:10px}

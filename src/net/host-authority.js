@@ -5,6 +5,7 @@ import { BUILD } from '../app/build.js';
 import { PROTO, versionsMatch } from './protocol.js';
 import { applyHit, netLink } from '../combat/combat-rules.js';
 import { bedForWire } from '../systems/bedtime.js';
+import { showCombo } from '../ui/battle.js';
 
 const LOG_MAX = 50, EIDS_MAX = 500, SEND_EVERY = .1;   // snapshots and poses 10 times a second
 export const host = { sid: null, n: 0, log: [], eids: [], eidSet: new Set(), ready: false, q: 0, acc: 0, bedKey: '', bedAt: 0 };
@@ -62,7 +63,7 @@ function sendBed(s, force) {
 }
 
 function sendWorld(s) {
-  s.pm.send({ t: 'snap', q: ++host.q, m: G.mons.slice(0, 40).map(m => [m.id, m.k, Math.round(m.x), Math.round(m.y), m.lvl, m.hp, m.max, m.boss ? 1 : 0]) });
+  s.pm.send({ t: 'snap', q: ++host.q, m: G.mons.slice(0, 40).map(m => [m.id, m.k, Math.round(m.x), Math.round(m.y), m.lvl, m.hp, m.max, m.boss ? 1 : 0, m.cr ?? 0]) });
   s.pm.send({ t: 'pose', h: s.myPose() });
 }
 
@@ -72,4 +73,22 @@ export function hostTick(dt, s) {
   sendWorld(s); sendBed(s);
 }
 
-export function hostWire(s) { netLink.killed = info => hostKilled(info, s); netLink.hit = null; netLink.heal = null; }
+// Two-tablet combo (M4): both tablets answer right on the same monster within 5 seconds → that hit does 3× damage.
+// The host times both hits; one combo per monster every 5 seconds.
+export const COMBO_MS = 5000;
+export function comboExtra(m, by, dmg, now = performance.now(), partnerOn = true) {
+  if (!partnerOn || (by !== 'me' && by !== 'guest')) return 0;
+  const last = m.lastHit || (m.lastHit = {}), other = by === 'me' ? 'guest' : 'me';
+  last[by] = now;
+  if (last[other] == null || now - last[other] > COMBO_MS || (m.comboAt && now - m.comboAt < COMBO_MS)) return 0;
+  m.comboAt = now; return dmg * 2;
+}
+
+export function hostWire(s) {
+  netLink.killed = info => hostKilled(info, s); netLink.hit = null; netLink.heal = null;
+  netLink.combo = (m, by, dmg) => {
+    const extra = comboExtra(m, by, dmg, performance.now(), s.pm.connected && host.ready);
+    if (extra) { s.pm.send({ t: 'combo', id: m.id }); showCombo(m.id); }
+    return extra;
+  };
+}

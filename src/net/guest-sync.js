@@ -10,7 +10,7 @@ import { netLink } from '../combat/combat-rules.js';
 import { rewardKill } from '../combat/rewards.js';
 import { save } from '../systems/save-manager.js';
 import { setRemoteBed } from '../systems/bedtime.js';
-import { bhud } from '../ui/battle.js';
+import { bhud, showCombo } from '../ui/battle.js';
 
 const SEND_EVERY = .1, RESEND_AFTER = 2000, SEEN_MAX = 200;
 export const guest = { sid: null, ready: false, outbox: new Map(), k: 0, tag: Math.random().toString(36).slice(2, 7), acc: 0, foeGone: 0 };
@@ -31,7 +31,7 @@ const eid = () => `${guest.tag}-${++guest.k}`;
 
 export function guestWire(s) {
   guest.s = s;
-  netLink.killed = null;
+  netLink.killed = null; netLink.combo = null;
   netLink.hit = (id, d, c) => queue({ t: 'hit', e: eid(), id, d, c: !!c });
   netLink.heal = id => queue({ t: 'heal', e: eid(), id });
 }
@@ -52,11 +52,12 @@ export function guestOnMsg(m, s) {
     case 'pose': s.setPartner(m.h); return;
     case 'hitok': {
       guest.outbox.delete(m.e);
-      const mon = G.mons.find(x => x.id === m.id); if (mon) mon.pending = null;
+      const mon = G.mons.find(x => x.id === m.id); if (mon) { mon.pending = null; mon.pendingCr = null; }
       return;
     }
     case 'reward': onReward(m); return;
     case 'bed': setRemoteBed(m); return;
+    case 'combo': showCombo(m.id); return;
     case 'bye': if (m.why === 'version') s.versionClash(m.v); return;
   }
 }
@@ -79,6 +80,7 @@ function applySnap(list) {
   G.mons = list.filter(a => !G.rewarded.has(a.id)).map(a => {
     const o = old.get(a.id) || { id: a.id, rx: a.x, ry: a.y, ph: Math.random() * 6, vx: 0, vy: 0, ct: 0 };
     Object.assign(o, { k: a.k, x: clamp(a.x, 0, W), y: clamp(a.y, 0, H), lvl: a.lvl, hp: a.hp, max: a.max, boss: a.boss });
+    if (a.cr !== undefined && (o.pendingCr == null || a.cr <= o.pendingCr)) { o.cr = a.cr; o.pendingCr = null; }
     if (o.pending != null) o.hp = Math.min(o.hp, o.pending);
     return o;
   });

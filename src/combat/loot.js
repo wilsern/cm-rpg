@@ -1,7 +1,7 @@
 // Items, rarities and equipment, from V1. Items now also store their base index (b) so names show in any language.
 import { P } from '../app/game-state.js';
 import { pick } from '../app/util.js';
-import { t, ta } from '../i18n/index.js';
+import { t, ta, getLang } from '../i18n/index.js';
 import { SLOTK } from '../characters/character-data.js';
 import { save } from '../systems/save-manager.js';
 import zh from '../i18n/zh.js';
@@ -20,7 +20,12 @@ export function makeItem(lvl, minR = 0) {
 
 // Name in the current interface language; itemName(it, 'zh') gives the Chinese name stored in saves (V1 compatible).
 export function itemName(it, lang) {
+  const up = it.s === 'weapon' && (it.lv | 0) > 1 ? ' +' + (it.lv | 0) : '';   // M4 weapon level
   if (lang === 'zh') return (zh['rar.pre'][it.r] || '') + (zh['item.' + it.s]?.[it.b] || '');
+  return baseName(it) + up;
+}
+function baseName(it) {
+  if (getLang() === 'zh') return (zh['rar.pre'][it.r] || '') + (zh['item.' + it.s]?.[it.b] || '');
   const base = Number.isInteger(it.b) ? ta('item.' + it.s)[it.b] : undefined;
   if (base === undefined) return it.name || '';
   return t('item.format', { pre: ta('rar.pre')[it.r] || '', base }).replace(/\s+/g, ' ').trim();
@@ -28,7 +33,7 @@ export function itemName(it, lang) {
 export const rarName = r => ta('rar.name')[r] || '';
 export const slotName = s => t('slot.' + s);
 export const kindName = it => t('item.kind', { rar: rarName(it.r), slot: slotName(it.s) });
-export const statTxt = it => it.s === 'weapon' ? t('stat.atk', { p: it.p }) : t('stat.def', { p: it.p });
+export const statTxt = it => it.s === 'weapon' ? t('stat.atk', { p: it.p + Math.max(0, (it.lv | 0) - 1) }) : t('stat.def', { p: it.p });
 
 export function icon(it, sz) {
   const C = RAR_COLORS[it.r], D = {

@@ -10,7 +10,7 @@ export default {
   'hint': 'Ketik tanah untuk berjalan (tekan lama untuk terus berjalan); di komputer guna kekunci anak panah. Sentuh raksasa untuk dapat soalan, jawab betul untuk menyerang. Kem selamat, nyawa pulih perlahan-lahan dan kedai ada di situ. Setiap peringkat: kalahkan beberapa raksasa, lulus ujian bos di batu bercahaya dalam hutan (jawab berturut-turut; kalau masa habis, mula semula), kemudian lawan bos di bulatan batu merah dan jawab soalan penentu.',
 
   'hud.level': 'Tahap {n}',
-  'quest.stage': 'Peringkat {n}',
+  'quest.stage': 'Peringkat {n}/{m}',
   'quest.sealed': 'Meterai sudah terbuka! Kalahkan bos di bulatan batu merah jauh dalam hutan (akhiri dengan soalan penentu)',
   'quest.kill': 'Kalahkan raksasa {a}/{b}, kemudian pergi ke batu dalam hutan',
   'quest.trial': 'Pergi ke batu bercahaya dalam hutan untuk ujian bos',
@@ -136,5 +136,25 @@ export default {
   'pp.family': 'Kod keluarga', 'pp.newCode': 'Kod baharu', 'pp.saveCode': 'Simpan kod', 'pp.codeBad': 'Kod mesti 8 huruf atau nombor', 'pp.codeOk': 'Sudah disimpan',
   'pp.server': 'Pelayan sambungan', 'pp.serverDefault': 'Pelayan percuma PeerJS (lalai)', 'pp.serverTip': 'Biasanya tidak perlu diubah. Isi hanya jika anda ada PeerServer sendiri, contohnya myserver.com:9000/',
   'pp.saveServer': 'Simpan pelayan', 'pp.serverBad': 'Format tidak betul', 'pp.netState': 'Status sambungan',
-  'pp.wake': 'Skrin kekal menyala semasa bermain', 'pp.wake.ok': 'Disokong', 'pp.wake.no': 'Tidak disokong di tablet ini'
+  'pp.wake': 'Skrin kekal menyala semasa bermain', 'pp.wake.ok': 'Disokong', 'pp.wake.no': 'Tidak disokong di tablet ini',
+
+  // M4: classes, specials, blacksmith, cards, pet, five stages, demon king, combo
+  'boss.demon': 'Raja Kegelapan', 'mon.demon': 'Raja Kegelapan', 'map.smith': 'Tukang besi',
+  'quest.round': 'Pusingan {r}', 'quest.sealedFinal': 'Meterai terbuka! Kalahkan Raja Kegelapan di bulatan batu merah (perlu 3 soalan penentu)',
+  'sp.storm': 'Ribut Pedang', 'sp.arrows': 'Tiga Anak Panah', 'sp.meteor': 'Sihir Meteor',
+  'battle.useSpecial': 'Jurus: {name}', 'battle.specialReady': '{name} sedia!', 'battle.armed': 'Jurus sedia! Jawab betul soalan seterusnya untuk melancarkannya!',
+  'battle.special': '{name}! Pukul {d} kali!', 'battle.firstShot': 'Panah pertama! Pukul {d} kali!', 'battle.hint': 'Petunjuk (buang 2 jawapan salah)',
+  'battle.critMore': 'Kena! Raja Kegelapan perlu {n} lagi soalan penentu!', 'q.critOf': 'Soalan penentu {a}/{b}! Jawab semua dengan betul untuk menang!',
+  'battle.teamCombo': 'Serangan bersama! Kamu berdua jawab betul, kuasa 3 kali ganda!', 'float.teamCombo': 'Serangan bersama!',
+  'battle.petHeal': 'Bintang kembalikan 1 hati!', 'battle.newCard': 'Kad baharu: {name}!', 'float.card': 'Kad baharu: {name}',
+  'bag.cards': 'Album kad ({n}/{m})', 'bag.pet': 'Bintang ikut kamu dan kembalikan 1 hati selepas setiap kemenangan.',
+  'cards.title': 'Album kad raksasa', 'cards.lead': 'Sudah kumpul {n}/{m} kad. Ketik nama untuk dengar sebutannya.', 'cards.unknown': 'Belum dikumpul',
+  'cards.petHow': 'Kumpul 4 kad raksasa (bukan kad bos) untuk dapat haiwan peliharaan Bintang. Sekarang {n}/{m}.', 'cards.petHave': 'Bintang sudah mengikut kamu!', 'cards.back': 'Kembali ke beg',
+  'pet.title': 'Haiwan peliharaan baharu: Bintang!', 'pet.lead': '{name} sudah kumpul 4 kad raksasa! Bintang akan sentiasa ikut kamu dan kembalikan 1 hati selepas setiap kemenangan.', 'pet.ok': 'Hebat!',
+  'smith.title': 'Tukang besi', 'smith.lead': 'Bayar syiling emas dan jawab satu soalan matematik untuk naikkan tahap senjata (hingga +5). Setiap tahap tambah serangan +1 dan senjata lebih bersinar.',
+  'smith.noWeapon': 'Kamu belum pakai senjata. Buka peti harta untuk cari senjata dahulu!', 'smith.level': 'Tahap +{n}/+{m}', 'smith.max': 'Sudah tahap paling kuat, +5!',
+  'smith.cost': 'Naik tahap perlu {n} emas (kamu ada {g})', 'smith.go': 'Naik ke +{n}', 'smith.needGold': 'Kurang {n} emas. Pergi lawan raksasa lagi!',
+  'smith.done': 'Ting ting tang! Senjata naik ke +{n}!', 'smith.retry': 'Salah, jawapannya {ans}. Tiada bayaran, cuba lagi!', 'smith.leave': 'Keluar',
+  'win.title': 'Raja Kegelapan sudah tewas!', 'win.lead': '{a} dan {b} sudah selamatkan hutan! Kamu wira kecil sebenar!', 'win.next': 'Pusingan {n} bermula: {m} peringkat lagi, raksasa lebih kuat. Tahap, kelengkapan, kad dan haiwan peliharaan kekal.', 'win.go': 'Teruskan berkembara!',
+  'notice.card': '{name} dapat kad baharu: {card}', 'notice.victory': '{name} kalahkan Raja Kegelapan (pusingan {n})!'
 };

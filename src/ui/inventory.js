@@ -12,6 +12,8 @@ import { openModal, closeModal } from './dialogs.js';
 import { onAct } from './actions.js';
 import { showQ, setMsg, later, currentQ } from './quiz.js';
 import { hud } from './hud.js';
+import { ALL_CARDS } from '../systems/cards.js';
+import './cards.js';
 
 export function openChest(d) {
   const p = P();
@@ -37,7 +39,7 @@ export function openBag(sel) {
   const slots = SLOTK.map(k => { const it = p.eq[k]; return `<div class="slot">${it ? icon(it, 48) : `<span class="emp">${esc(slotName(k))}</span>`}<small style="color:${it ? RAR_COLORS[it.r] : 'inherit'}">${esc(it ? itemName(it) : t('bag.empty'))}</small></div>`; }).join('');
   const bag = p.bag.map(it => `<button type="button" class="cell${sel === it.id ? ' on' : ''}" data-act="pick" data-arg="${esc(it.id)}" aria-label="${esc(itemName(it))}">${icon(it, 40)}</button>`).join('') + '<div class="cell"></div>'.repeat(Math.max(0, 12 - p.bag.length));
   const detail = s ? `<div class="iname" style="color:${RAR_COLORS[s.r]}">${esc(itemName(s))}</div><div>${esc(kindName(s))} · ${esc(statTxt(s))} · ${esc(t('loot.sell', { n: s.price }))}</div><div class="row"><button type="button" class="btn" data-act="equip-bag" data-arg="${esc(s.id)}">${esc(t('bag.equip'))}</button></div>` : esc(t('bag.hint'));
-  openModal(`<h2>${esc(t('bag.title', { name: p.name }))}</h2><div class="stats"><b>${esc(t('bag.atk', { n: atk(p) }))}</b><b>${esc(t('bag.def', { n: def(p) }))}</b><b>${esc(t('bag.hp', { a: p.hp, b: maxHp(p) }))}</b><b>${esc(t('bag.gold', { n: p.gold }))}</b><b>${esc(t('bag.kills', { n: p.kills }))}</b><b>${esc(t('bag.bosses', { n: p.bosses || 0 }))}</b></div><div class="slots">${slots}</div><div class="grid">${bag}</div><div class="detail">${detail}</div><div class="row"><button type="button" class="btn2" data-act="close">${esc(t('btn.close'))}</button></div>`);
+  openModal(`<h2>${esc(t('bag.title', { name: p.name }))}</h2><div class="stats"><b>${esc(t('bag.atk', { n: atk(p) }))}</b><b>${esc(t('bag.def', { n: def(p) }))}</b><b>${esc(t('bag.hp', { a: p.hp, b: maxHp(p) }))}</b><b>${esc(t('bag.gold', { n: p.gold }))}</b><b>${esc(t('bag.kills', { n: p.kills }))}</b><b>${esc(t('bag.bosses', { n: p.bosses || 0 }))}</b></div><div class="slots">${slots}</div><div class="grid">${bag}</div><div class="detail">${detail}</div><div class="row"><button type="button" class="btn" data-act="cards">${esc(t('bag.cards', { n: (p.cards || []).length, m: ALL_CARDS.length }))}</button><button type="button" class="btn2" data-act="close">${esc(t('btn.close'))}</button></div>${p.pet ? `<p class="tip">${esc(t('bag.pet'))}</p>` : ''}`);
 }
 
 onAct('equip', id => { equip(id); beep(700, .1); hud(); closeModal(); });

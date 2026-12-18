@@ -1,6 +1,8 @@
 // M2 two-tablet checks: two separate browser profiles play the role of tablets A (host) and B (guest),
 // connected through a local PeerServer. Items the plan marks (tablets) still need the real tablets and Wi-Fi.
 import { PeerServer } from 'peer';
+import { readFileSync } from 'node:fs';
+const CUR = /version:\s*'([^']+)'/.exec(readFileSync(new URL('../../build-info.js', import.meta.url), 'utf8'))[1];
 
 const PEER_PORT = 9107, CODE = 'CMRPGTWN', SERVER = `localhost:${PEER_PORT}/`;
 const BEDTIME = new Date(2026, 11, 16, 21, 0, 30);   // Wednesday 21:00:30, school tomorrow
@@ -55,6 +57,22 @@ export async function netChecks({ newPage, BASE, check, waitQ, answerRight, hook
     await B.page.waitForTimeout(1600);
     const after1 = await Promise.all([net(A, i => !window.__cmrpg.G.mons.some(m => m.id === i), m1), st(B), st(A), net(B, () => window.__cmrpg.G.drops.length)]);
     check('A guest’s winning answer is applied by the host and pays the guest once', after1[0] && after1[1].kills === k0 + 1 && after1[2].kills === ak0 && after1[3] > 0, JSON.stringify({ goneOnHost: after1[0], guestKills: after1[1].kills - k0, hostKills: after1[2].kills - ak0, drops: after1[3] }));
+
+    // 3b. Combo (M4): both tablets answer right on the same monster within 5 s → that hit does 3×
+    const mc = await net(B, () => window.__cmrpg.G.mons.find(m => !m.boss && !window.__cmrpg.G.rewarded.has(m.id)).id);
+    await net(A, i => { const { G } = window.__cmrpg; const m = G.mons.find(x => x.id === i); m.hp = m.max = 60; G.store.players[0].streak = 0; G.store.players[0].char = 'luna'; }, mc);
+    await net(B, () => { const p = window.__cmrpg.G.store.players[0]; p.streak = 0; p.char = 'luna'; p.power = 0; });
+    await B.page.waitForFunction(i => window.__cmrpg.G.mons.find(x => x.id === i)?.hp === 60, mc, { timeout: 5000 });
+    for (const t of [A, B]) await net(t, i => { const { G, battle } = window.__cmrpg; battle.startBattle(G.mons.find(x => x.id === i)); }, mc);
+    await waitQ(A.page); await waitQ(B.page);
+    const atks = await Promise.all([A, B].map(t => net(t, () => { const p = window.__cmrpg.G.store.players[0]; return 1 + (p.eq.weapon ? p.eq.weapon.p + Math.max(0, (p.eq.weapon.lv | 0) - 1) : 0); })));
+    await answerRight(A.page); await A.page.waitForTimeout(600); await answerRight(B.page);
+    await A.page.waitForTimeout(800);
+    const cb = await Promise.all([net(A, i => ({ hp: window.__cmrpg.G.mons.find(x => x.id === i)?.hp, fx: window.__cmrpg.G.spFx?.k || null, at: window.__cmrpg.G.comboAt || 0, msg: document.getElementById('msg')?.textContent }), mc), net(B, () => ({ fx: window.__cmrpg.G.spFx?.k || null, at: window.__cmrpg.G.comboAt || 0, msg: document.getElementById('msg')?.textContent }))]);
+    const want = 60 - atks[0] - atks[1] * 3;
+    check('Combo: both tablets right on the same monster within 5 s hits 3× and shows on both screens', cb[0].hp === want && cb[0].at > 0 && cb[1].at > 0 && /合体|combo/i.test(cb[0].msg) && /合体|combo/i.test(cb[1].msg), JSON.stringify({ hp: cb[0].hp, want, atks, A: cb[0].msg, B: cb[1].msg }));
+    for (const t of [A, B]) { await t.page.click('[data-act="run"]').catch(() => {}); }
+    await B.page.waitForTimeout(2700);
 
     // 4. Router off for 10 s during a battle: the guest reconnects within 5 tries and the kill pays exactly once
     const m2 = await pickMon();
@@ -139,7 +157,7 @@ export async function netChecks({ newPage, BASE, check, waitQ, answerRight, hook
     await C.page.waitForFunction(() => window.__cmrpg.session.net.clash, null, { timeout: 15000 }).catch(() => {});
     await A.page.waitForFunction(() => window.__cmrpg.session.net.clash, null, { timeout: 5000 }).catch(() => {});
     const clash = await Promise.all([C, A].map(t => net(t, () => ({ clash: window.__cmrpg.session.net.clash, card: document.getElementById('card').textContent, header: document.getElementById('online').textContent }))));
-    check('Tablets on different versions refuse to connect and say why', clash[0].clash === '2.0.0-m2' && clash[1].clash === '2.0.0-m1.2' && clash[0].card.includes('2.0.0-m2') && clash[1].card.includes('2.0.0-m1.2'), JSON.stringify(clash.map(c => [c.clash, c.header])));
+    check('Tablets on different versions refuse to connect and say why', clash[0].clash === CUR && clash[1].clash === '2.0.0-m1.2' && clash[0].card.includes(CUR) && clash[1].card.includes('2.0.0-m1.2'), JSON.stringify(clash.map(c => [c.clash, c.header])));
 
     // 10. No host: after 5 tries the guest is offered single-player
     const D = await open('Dan');

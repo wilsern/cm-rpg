@@ -2,7 +2,8 @@
 import { G, P, float, burst } from '../app/game-state.js';
 import { ri, clamp } from '../app/util.js';
 import { t } from '../i18n/index.js';
-import { W, H, SPD, FIRE, SHOP, LAIR, OBEL, solids, inTown, nearLair } from './map.js';
+import { W, H, SPD, FIRE, SHOP, SMITH, LAIR, OBEL, solids, inTown, nearLair } from './map.js';
+import { openSmith } from '../ui/smith.js';
 import { simMons } from './monster-ai.js';
 import { maxHp, stageNeed } from '../combat/combat-rules.js';
 import { save } from '../systems/save-manager.js';
@@ -56,6 +57,7 @@ export function update(dt) {
   const town = inTown(hero.x, hero.y);
   if (town && p.hp < maxHp(p)) { G.healT += dt; if (G.healT > 1.5) { G.healT = 0; p.hp++; float(hero.x, hero.y - 70, t('float.heal1'), '#ff8a7a'); hud(); save(); } }
   if (Math.hypot(hero.x - SHOP.x, hero.y - (SHOP.y + 72)) < 34) { if (!hero.atShop) { hero.atShop = true; openShop(); return; } } else hero.atShop = false;
+  if (Math.hypot(hero.x - SMITH.x, hero.y - (SMITH.y + 50)) < 30) { if (!hero.atSmith) { hero.atSmith = true; openSmith(); return; } } else hero.atSmith = false;
   if (!town && hero.inv <= 0) for (const m of G.mons) { if (m.boss && !p.seal) continue; if (Math.hypot(hero.x - m.rx, hero.y - m.ry) < (m.boss ? 70 : 38)) { startBattle(m); return; } }
   for (const d of G.drops) {
     const dd = Math.hypot(hero.x - d.x, hero.y - d.y);

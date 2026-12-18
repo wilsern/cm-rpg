@@ -28,7 +28,7 @@ export const net = {
   setPartner(h) { if (!h) return; const o = net.partner; net.partner = Object.assign(o || { rx: h.x, ry: h.y, walk: 0 }, h, { at: performance.now() }); if (!o) render(); },
   myPose() {
     const p = P(), h = G.hero;
-    return { x: Math.round(h.x), y: Math.round(h.y), f: h.face, d: h.dir || 'front', w: !!(h.walk && G.mode === 'play'), b: G.foe ? G.foe.id : null, n: p.name.slice(0, 12), c: p.color, ch: p.char, l: p.lvl, s: p.stage, p: !!G.playing };
+    return { x: Math.round(h.x), y: Math.round(h.y), f: h.face, d: h.dir || 'front', w: !!(h.walk && G.mode === 'play'), b: G.foe ? G.foe.id : null, n: p.name.slice(0, 12), c: p.color, ch: p.char, l: p.lvl, s: p.stage, p: !!G.playing, pt: !!p.pet, r: p.round || 1 };
   },
   versionClash
 };
@@ -43,7 +43,7 @@ export function startNet(role) {
   G.store.settings.netRole = role; save();
   net.pm.stop(true); net.partner = null; net.clash = null; net.role = role;
   guest.ready = false; G.isHost = role !== 'guest';
-  netLink.killed = netLink.hit = netLink.heal = null;
+  netLink.killed = netLink.hit = netLink.heal = netLink.combo = null;
   setRemoteBed(null);
   if (G.isHost && G.playing && G.mons.filter(m => !m.boss).length < 6) { const hs = heroesList(); for (let k = 0; k < 10; k++) spawn(hs); }
   if (role === 'solo') { statusChanged('off'); return; }

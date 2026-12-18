@@ -1,8 +1,9 @@
 // 2D Canvas renderer: V1's drawing code, unchanged in look. Kept behind the renderer switch until Gate 5.
 // Interface: initCanvas(el), resize(), draw(), drawPortrait(), screenToWorld(x, y), plus drawHero/drawMon for previews.
-import { G, P } from '../app/game-state.js';
+import { G, P, burst } from '../app/game-state.js';
 import { $, clamp, shade } from '../app/util.js';
 import { t } from '../i18n/index.js';
+import { SMITH } from '../world/map.js';
 import { W, H, TOWN, FIRE, SHOP, LAIR, OBEL, FOR, PATHS, rnd, pk, inTown, onPath, trees, stakes, menhirs, torches } from '../world/map.js';
 import { RAR_COLORS } from '../combat/loot.js';
 import { stageNeed } from '../combat/combat-rules.js';
@@ -23,7 +24,8 @@ export function drawHero(c,x,y,p,walk,face,s=1,dir='front'){
   c.save();c.translate(x,y);
   ell(c,0,0,20*s,6.5*s,'rgba(0,0,0,.5)');
   const wpn=p.eq&&p.eq.weapon;
-  if(wpn&&wpn.r>0){c.globalCompositeOperation='lighter';ell(c,0,-1,26*s,8*s,RAR_COLORS[wpn.r]+'55');c.globalCompositeOperation='source-over'}
+  const wl=wpn?Math.max(1,wpn.lv|0):1;   // M4: an upgraded weapon glows brighter with each level
+  if(wpn&&(wpn.r>0||wl>1)){c.globalCompositeOperation='lighter';const a=Math.min(255,0x55+(wl-1)*0x22).toString(16).padStart(2,'0');ell(c,0,-1,(26+wl*2)*s,(8+wl)*s,(wl>1?'#ffb040':RAR_COLORS[wpn.r])+a);c.globalCompositeOperation='source-over'}
   const mirror=dir==='front45'&&face<0;
   c.translate(0,-bob*s);c.scale(mirror?-1:1,sq);
   c.drawImage(img,-w/2,-h+2*s,w,h);
@@ -92,6 +94,7 @@ export function drawMon(c,m,x,y,s=1){const t=m.ph;c.save();c.translate(x,y);c.sc
   if(m.k==='slime'){const q=Math.sin(t*5)*3;c.beginPath();c.moveTo(-25-q,0);c.quadraticCurveTo(-27-q,-36+q,0,-37+q);c.quadraticCurveTo(27+q,-36+q,25+q,0);c.closePath();c.fillStyle=rgrad(c,0,-18+q,30,'#c8ffa0','#3fae30','#0e3a0a');c.globalAlpha=.94;c.fill();c.globalAlpha=1;c.stroke();ell(c,-9,-27+q,6,3.5,'rgba(255,255,255,.55)');eyes(c,2,-16+q,8,5,glow);c.beginPath();c.arc(2,-8+q,4,0,Math.PI);c.stroke();if(m.boss)crown(c,-36+q)}
   else if(m.k==='mush'){const b=Math.abs(Math.sin(t*5))*3;c.translate(0,-b);rr(c,-11,-25,22,25,7);let g=c.createLinearGradient(-11,0,11,0);g.addColorStop(0,'#f2e2c2');g.addColorStop(1,'#8a7458');c.fillStyle=g;c.fill();c.stroke();c.beginPath();c.ellipse(0,-25,27,20,0,Math.PI,0);c.closePath();c.fillStyle=rgrad(c,0,-34,28,'#ff8a6a','#b8281a','#4a0806');c.fill();c.stroke();circ(c,-10,-34,4,'#f2ead8');circ(c,7,-39,5,'#f2ead8');circ(c,16,-29,3,'#f2ead8');eyes(c,0,-14,5,3.5,glow);if(m.boss)crown(c,-44)}
   else if(m.k==='bat'){const h=-34+Math.sin(t*4)*4,f=Math.sin(t*16)*10;const wing=sg=>{c.beginPath();c.moveTo(8*sg,h);c.lineTo(36*sg,h-12+f);c.lineTo(28*sg,h+4);c.lineTo(19*sg,h+2+f*.3);c.lineTo(10*sg,h+8);c.closePath();c.fillStyle=c.createLinearGradient(0,h-12,0,h+8);c.fillStyle='#4a2a72';c.fill();c.stroke()};wing(-1);wing(1);c.beginPath();c.arc(0,h,13,0,7);c.fillStyle=rgrad(c,0,h,14,'#c49af0','#6a3aa8','#241040');c.fill();c.stroke();c.beginPath();c.moveTo(-9,h-9);c.lineTo(-6,h-21);c.lineTo(-2,h-11);c.moveTo(9,h-9);c.lineTo(6,h-21);c.lineTo(2,h-11);c.fillStyle='#4a2a72';c.fill();c.stroke();eyes(c,0,h-2,5,3.5,glow||'#ff6a3a');c.fillStyle='#fff';c.fillRect(-4,h+6,2.5,4);c.fillRect(1.5,h+6,2.5,4);if(m.boss)crown(c,h-16)}
+  else if(m.k==='demon')drawDemon(c,t,glow);
   else{const h=Math.sin(t*3)*5;c.shadowColor='#9fd0ff';c.shadowBlur=16;c.globalAlpha=.9;c.beginPath();c.arc(0,-40+h,17,Math.PI,0);c.lineTo(17,-14+h);for(let i=0;i<4;i++){const x0=17-i*8.5;c.quadraticCurveTo(x0-4.25,-6+h+Math.sin(t*6+i)*3,x0-8.5,-14+h)}c.closePath();const g=c.createLinearGradient(0,-58+h,0,-8+h);g.addColorStop(0,'#ffffff');g.addColorStop(1,'#7a9ac8');c.fillStyle=g;c.fill();c.shadowBlur=0;c.globalAlpha=1;c.stroke();ell(c,-6,-39+h,3,5,'#120a06');ell(c,6,-39+h,3,5,'#120a06');circ(c,-11,-31+h,3,'rgba(255,150,180,.6)');circ(c,11,-31+h,3,'rgba(255,150,180,.6)');if(m.boss)crown(c,-56+h)}
   if(m.flash>0){c.globalCompositeOperation='lighter';c.globalAlpha=Math.min(1,m.flash*3);ell(c,0,-22,26,26,'rgba(255,240,200,.6)');c.globalAlpha=1;c.globalCompositeOperation='source-over'}
   c.restore()}
@@ -132,9 +135,11 @@ export function draw(){const c=ctx,vw=cw/scale,vh=ch/scale,p=P();G.camX=clamp(G.
   if(inV(FIRE.x,FIRE.y))ents.push([FIRE.y,()=>drawFire(c)]);
   if(inV(OBEL.x,OBEL.y))ents.push([OBEL.y,()=>drawObel(c)]);
   if(inV(SHOP.x,SHOP.y,200))ents.push([SHOP.y+54,()=>drawShop(c)]);
+  if(inV(SMITH.x,SMITH.y,160))ents.push([SMITH.y+20,()=>drawSmith(c)]);
+  if(G.playing&&p.pet){petFollow(G.hero.x,G.hero.y,G.hero.face);ents.push([PET.y,()=>drawPet(c,PET.x,PET.y,G.T,1)])}
   for(const m of G.mons)if(inV(m.rx,m.ry,200))ents.push([m.ry,()=>{if(m.boss){c.globalCompositeOperation='lighter';ell(c,m.rx,m.ry,60+Math.sin(G.T*4)*6,22,'rgba(255,60,20,.25)');c.globalCompositeOperation='source-over'}drawMon(c,m,m.rx,m.ry,m.boss?2.2:1)}]);
   if(G.playing)ents.push([G.hero.y,()=>{c.globalAlpha=G.hero.inv>0&&Math.floor(G.T*10)%2?.55:1;drawHero(c,G.hero.x,G.hero.y,p,G.hero.walk,G.hero.face,1,G.hero.dir||'front');c.globalAlpha=1}]);
-  const pt=partnerShown();if(pt&&inV(pt.rx,pt.ry))ents.push([pt.ry,()=>drawHero(c,pt.rx,pt.ry,{char:pt.ch,color:pt.c},pt.walk,pt.f,1,pt.d)]);
+  const pt=partnerShown();if(pt&&inV(pt.rx,pt.ry)){ents.push([pt.ry,()=>drawHero(c,pt.rx,pt.ry,{char:pt.ch,color:pt.c},pt.walk,pt.f,1,pt.d)]);if(pt.pt)ents.push([pt.ry-1,()=>drawPet(c,pt.rx-38*pt.f,pt.ry-6,G.T+1.3,1)])}
   ents.sort((a,b)=>a[0]-b[0]).forEach(e=>e[1]());
   // lighting
   const fl=Math.sin(G.T*9)*12+Math.sin(G.T*23)*6,lights=[[FIRE.x,FIRE.y-10,330+fl],...torches.map(t=>[t.x,t.y-40,170+fl*.5])];if(G.playing)lights.push([G.hero.x,G.hero.y-30,330]);if(pt)lights.push([pt.rx,pt.ry-30,260]);
@@ -151,10 +156,11 @@ export function draw(){const c=ctx,vw=cw/scale,vh=ch/scale,p=P();G.camX=clamp(G.
   for(const m of G.mons)if(inV(m.rx,m.ry,200)){const y=m.ry-(m.boss?150:66),w=m.boss?90:38;label(c,t((m.boss?'boss.':'mon.')+m.k)+' Lv'+m.lvl,m.rx,y-6,m.boss?'#ffcf6a':'#f2eadb',m.boss?18:13);c.fillStyle='#000';c.fillRect(m.rx-w/2-1,y-1,w+2,6);c.fillStyle='#b8180c';c.fillRect(m.rx-w/2,y,w*m.hp/m.max,4)}
   if(pt&&inV(pt.rx,pt.ry))label(c,`${pt.n} Lv${pt.l}`,pt.rx,pt.ry-(spritesReady(pt.ch)?HERO_H+12:82),shade(pt.c,.5),14);
   if(G.playing)label(c,`${p.name}`,G.hero.x,G.hero.y-(spritesReady(p.char)?HERO_H+12:82),shade(p.color,.5),14);
+  if(inV(SMITH.x,SMITH.y,160))label(c,t('map.smith'),SMITH.x,SMITH.y-92,'#ffcf8a',14);
   if(inV(OBEL.x,OBEL.y))label(c,t(ost==='ready'?'map.obelReady':ost==='done'?'map.obelDone':'map.obel'),OBEL.x,OBEL.y-96,ost==='ready'?'#9fd0ff':'#cbbf9f',14);
   c.font='900 22px "Noto Serif CJK SC",Georgia,serif';for(const f of G.fx){c.globalAlpha=Math.max(0,1-f.t/1.4);label(c,f.txt,f.x,f.y-f.t*40,f.c,20)}c.globalAlpha=1;
   c.setTransform(dpr,0,0,dpr,0,0);const vg=c.createRadialGradient(cw/2,ch/2,Math.min(cw,ch)*.35,cw/2,ch/2,Math.max(cw,ch)*.75);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.55)');c.fillStyle=vg;c.fillRect(0,0,cw,ch)}
-export function drawPortrait(){const c=$('fcv')?.getContext('2d');if(!c||!G.foe)return;c.setTransform(1,0,0,1,0,0);const g=c.createRadialGradient(125,120,10,125,110,170);g.addColorStop(0,G.foe.boss?'#4a2216':'#3e4a26');g.addColorStop(1,'#080604');c.fillStyle=g;c.fillRect(0,0,250,190);ell(c,125,160,90,20,'rgba(0,0,0,.35)');drawMon(c,G.foe,125,160,G.foe.boss?2.1:2.6)}
+export function drawPortrait(){const c=$('fcv')?.getContext('2d');if(!c||!G.foe)return;c.setTransform(1,0,0,1,0,0);const g=c.createRadialGradient(125,120,10,125,110,170);g.addColorStop(0,G.foe.boss?'#4a2216':'#3e4a26');g.addColorStop(1,'#080604');c.fillStyle=g;c.fillRect(0,0,250,190);ell(c,125,160,90,20,'rgba(0,0,0,.35)');drawMon(c,G.foe,125,160,G.foe.k==='demon'?1.5:G.foe.boss?2.1:2.6);drawSpFx(c)}
 
 export function initCanvas(el) {
   if (cv) return;
@@ -169,3 +175,38 @@ export function screenToWorld(clientX, clientY) {
   return { x: clamp(G.camX + (clientX - r.left) / scale, 30, W - 30), y: clamp(G.camY + (clientY - r.top) / scale, 50, H - 20) };
 }
 export function dispose() { ro?.disconnect(); ro = null; cv = null; ctx = null; lightC = null; lc = null; bgC = null; TS = []; }
+
+// ---- M4 drawings: demon king, blacksmith, pet, special attacks ----
+// The demon king: a horned shadow lord in a red cape, with a crown and glowing eyes (stage 5 boss).
+function drawDemon(c,t,glow){const b=Math.sin(t*2.4)*3;c.translate(0,-b);
+  c.beginPath();c.moveTo(-30,0);c.quadraticCurveTo(-38,-40,-22,-70);c.lineTo(22,-70);c.quadraticCurveTo(38,-40,30,0);c.closePath();
+  let g=c.createLinearGradient(0,-70,0,0);g.addColorStop(0,'#8a1010');g.addColorStop(1,'#2a0404');c.fillStyle=g;c.fill();c.stroke();
+  c.beginPath();c.ellipse(0,-58,20,26,0,0,7);c.fillStyle=rgrad(c,0,-62,26,'#6a5a7a','#2a1c3a','#0a0610');c.fill();c.stroke();
+  const horn=s=>{c.beginPath();c.moveTo(10*s,-76);c.quadraticCurveTo(30*s,-92,26*s,-112);c.quadraticCurveTo(20*s,-94,4*s,-82);c.closePath();c.fillStyle='#e8dcc0';c.fill();c.stroke()};horn(-1);horn(1);
+  eyes(c,0,-60,8,4.5,'#ff3a1a');c.beginPath();c.moveTo(-8,-46);c.lineTo(-4,-42);c.lineTo(0,-46);c.lineTo(4,-42);c.lineTo(8,-46);c.strokeStyle='#ffd0a0';c.stroke();c.strokeStyle='#0a0604';
+  c.fillStyle='#ffd27a';c.fillRect(-14,-28,28,4);crown(c,-84)}
+// Blacksmith: a stone forge with a glowing mouth, an anvil and a hammer sign.
+function drawSmith(c){const{x,y}=SMITH;ell(c,x+6,y+18,52,12,'rgba(0,0,0,.5)');
+  rr(c,x-34,y-56,48,72,6);let g=c.createLinearGradient(x-34,0,x+14,0);g.addColorStop(0,'#7a726a');g.addColorStop(1,'#2e2a26');c.fillStyle=g;c.fill();c.strokeStyle='#0a0604';c.lineWidth=1.5;c.stroke();
+  rr(c,x-26,y-64,32,10,3);c.fillStyle='#4a443e';c.fill();c.stroke();
+  const fl=.6+Math.sin(G.T*9)*.2;c.beginPath();c.arc(x-10,y-14,13,Math.PI,0);c.lineTo(x+3,y+4);c.lineTo(x-23,y+4);c.closePath();c.fillStyle=`rgba(255,${120+fl*60|0},30,${.75+fl*.2})`;c.fill();c.stroke();
+  c.beginPath();c.moveTo(x+22,y+14);c.lineTo(x+26,y-4);c.lineTo(x+16,y-8);c.lineTo(x+46,y-8);c.lineTo(x+40,y-2);c.lineTo(x+34,y-2);c.lineTo(x+38,y+14);c.closePath();c.fillStyle='#3a3a42';c.fill();c.stroke();
+  c.save();c.translate(x+30,y-26);c.rotate(-.5+Math.sin(G.T*3)*.15);c.fillStyle='#6a4a2a';c.fillRect(-2,0,4,20);c.fillStyle='#8a8a92';c.fillRect(-8,-4,16,7);c.strokeRect(-8,-4,16,7);c.restore();
+  if(Math.random()<.2)burst(x-10,y-20,1,'#ffb040',30,.6,2,40)}
+// The pet: "Little Star", a small winged star sprite that bobs beside the hero.
+const PET={x:0,y:0,on:false};
+function petFollow(hx,hy,face){const tx=hx-40*face,ty=hy-8;if(!PET.on){PET.x=tx;PET.y=ty;PET.on=true}PET.x+=(tx-PET.x)*.08;PET.y+=(ty-PET.y)*.08}
+export function drawPet(c,x,y,t,s=1){c.save();c.translate(x,y);c.scale(s,s);const b=Math.sin(t*4)*4,f=Math.sin(t*18)*.5;
+  ell(c,0,0,12,4,'rgba(0,0,0,.4)');c.translate(0,-30+b);
+  c.globalCompositeOperation='lighter';ell(c,0,0,22,22,'rgba(255,230,140,.25)');c.globalCompositeOperation='source-over';
+  for(const sg of[-1,1]){c.save();c.scale(sg,1);c.rotate(f);c.beginPath();c.ellipse(14,-6,10,6,-.5,0,7);c.fillStyle='rgba(200,230,255,.8)';c.fill();c.strokeStyle='#4a6a8a';c.lineWidth=1;c.stroke();c.restore()}
+  c.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?6.5:14;c.lineTo(Math.cos(a)*r,Math.sin(a)*r)}c.closePath();c.fillStyle=rgrad(c,0,-2,15,'#fffbe0','#ffd84a','#c88a10');c.fill();c.strokeStyle='#6a4a0a';c.lineWidth=1.2;c.stroke();
+  circ(c,-4,-1,1.8,'#2a1a0a');circ(c,4,-1,1.8,'#2a1a0a');c.beginPath();c.arc(0,2,3,0,Math.PI);c.strokeStyle='#2a1a0a';c.stroke();circ(c,-7,3,1.6,'rgba(255,120,140,.6)');circ(c,7,3,1.6,'rgba(255,120,140,.6)');c.restore()}
+// Special attacks and the two-tablet combo, drawn over the battle picture for 1.4 s (kind from G.spFx).
+function drawSpFx(c){const f=G.spFx;if(!f)return;const s=(performance.now()-f.t)/1400;if(s>=1){G.spFx=null;return}
+  c.save();c.globalCompositeOperation='lighter';const a=1-s;
+  if(f.k==='storm'){for(let i=0;i<6;i++){const ang=s*9+i*Math.PI/3,r=30+s*60;c.save();c.translate(125+Math.cos(ang)*r,110+Math.sin(ang)*r*.6);c.rotate(ang+Math.PI/2);c.fillStyle=`rgba(220,235,255,${a})`;c.fillRect(-3,-22,6,34);c.fillStyle=`rgba(255,210,120,${a})`;c.fillRect(-8,10,16,4);c.restore()}}
+  else if(f.k==='arrows'){for(let i=0;i<3;i++){const x=-40+s*1.6*260-i*30,y=60+i*30;c.strokeStyle=`rgba(180,255,190,${a})`;c.lineWidth=3;c.beginPath();c.moveTo(x-40,y);c.lineTo(x,y);c.stroke();c.fillStyle=`rgba(230,255,200,${a})`;c.beginPath();c.moveTo(x+10,y);c.lineTo(x-4,y-6);c.lineTo(x-4,y+6);c.closePath();c.fill()}}
+  else if(f.k==='meteor'){const x=200-s*90,y=-20+s*150;const g=c.createRadialGradient(x,y,2,x,y,34);g.addColorStop(0,`rgba(255,250,220,${a})`);g.addColorStop(.4,`rgba(255,140,40,${a})`);g.addColorStop(1,'rgba(120,20,200,0)');c.fillStyle=g;c.beginPath();c.arc(x,y,34,0,7);c.fill();c.strokeStyle=`rgba(200,120,255,${a*.7})`;c.lineWidth=8;c.beginPath();c.moveTo(x+20,y-30);c.lineTo(x+70,y-90);c.stroke()}
+  else{c.strokeStyle=`rgba(120,220,255,${a})`;c.lineWidth=6;for(let i=0;i<2;i++){c.beginPath();c.arc(125,110,20+s*120+i*18,0,7);c.stroke()}c.font='900 28px system-ui,sans-serif';c.textAlign='center';c.fillStyle=`rgba(255,255,255,${a})`;c.fillText('×3',125,40)}
+  c.restore()}

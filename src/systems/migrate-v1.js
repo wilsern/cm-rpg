@@ -5,6 +5,10 @@ import zh from '../i18n/zh.js';
 import { cleanBed, BED_DEF } from './bedtime-rules.js';
 import { cleanNotices } from './notices.js';
 import { validCode } from '../net/protocol.js';
+import { cleanCards, petReady, PET_ID } from './cards.js';
+import { STAGE_COUNT } from '../world/stages.js';
+import { POWER_MAX } from '../characters/classes.js';
+import { WEAPON_MAX } from '../combat/weapons.js';
 
 export const SAVE_VERSION = 2;
 export const DEFSET = { max: 20, subj: { math: true, zh: true, ms: true, en: true }, rotate: false, read: true, bright: 'mid', time: 20, lang: 'zh', pin: null, renderer: 'canvas',
@@ -21,8 +25,10 @@ function fixItem(it) {
     const name = String(it.name || '');
     b = BASES[it.s].map((w, i) => [w, i]).sort((x, y) => y[0].length - x[0].length).find(([w]) => name.endsWith(w))?.[1] ?? 0;
   }
-  return { id: String(it.id || Date.now().toString(36) + Math.random().toString(36).slice(2, 7)), s: it.s, r, p, b,
+  const out = { id: String(it.id || Date.now().toString(36) + Math.random().toString(36).slice(2, 7)), s: it.s, r, p, b,
     name: String(it.name || PRE[r] + BASES[it.s][b]), price: Math.max(1, it.price | 0 || 2 + p * 2 + r * 2) };
+  if (it.s === 'weapon' && (it.lv | 0) > 1) out.lv = Math.min(WEAPON_MAX, it.lv | 0);   // M4 weapon level
+  return out;
 }
 
 export function fix(d) {
@@ -50,6 +56,10 @@ export function fix(d) {
     for (const k of ['lvl', 'stage']) n[k] = Math.max(1, n[k] | 0);
     for (const k of ['xp', 'gold', 'potions', 'kills', 'bosses', 'skills', 'streak']) n[k] = Math.max(0, n[k] | 0);
     n.hp = Math.max(0, n.hp | 0); n.seal = !!n.seal;
+    // M4: five stages (anyone past stage 5 from the endless V1/M1 stages continues at stage 5), rounds, power, cards, pet
+    if (n.stage > STAGE_COUNT) { n.stage = STAGE_COUNT; n.skills = Math.min(n.skills, 9); }
+    n.round = Math.max(1, n.round | 0); n.power = Math.min(POWER_MAX, Math.max(0, n.power | 0));
+    n.cards = cleanCards(n.cards); n.pet = n.pet === PET_ID && petReady(n) ? PET_ID : null;
     return n;
   });
   const seen = Array.isArray(d.seen) ? d.seen.filter(x => typeof x === 'string' && x.length < 40).slice(-200) : [];

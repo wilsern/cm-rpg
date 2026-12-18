@@ -3,7 +3,7 @@
 import { clamp } from '../app/util.js';
 import { W, H } from '../world/map.js';
 
-export const PROTO = 1;
+export const PROTO = 2;   // 2 = M4: demon king's critical count, pet and round in poses, combo message
 
 // Family code: 8 characters without look-alikes (no 0/O, 1/I/L), set once in the Parent Panel on both tablets.
 const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -16,7 +16,7 @@ export const hostId = code => `cmrpg-${code.toLowerCase()}-host`;
 // Guests get a fresh id on every try, so a half-closed earlier connection can never block a reconnect.
 export const guestId = code => `cmrpg-${code.toLowerCase()}-guest-${Math.random().toString(36).slice(2, 8)}`;
 
-const MON_KINDS = ['slime', 'mush', 'bat', 'ghost'];
+const MON_KINDS = ['slime', 'mush', 'bat', 'ghost', 'demon'];
 const DIRS = ['front', 'front45', 'back', 'side'];
 const CHARS = ['luna', 'mimi', 'coco'];
 const str = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
@@ -29,14 +29,16 @@ export function cleanPose(h) {
   return {
     x: num(h.x, 0, W), y: num(h.y, 0, H), f: h.f < 0 ? -1 : 1, d: DIRS.includes(h.d) ? h.d : 'front', w: !!h.w,
     b: id(h.b), n: str(h.n, 12) || '?', c: /^#[0-9a-f]{6}$/i.test(h.c) ? h.c : '#888888',
-    ch: CHARS.includes(h.ch) ? h.ch : 'luna', l: int(h.l, 1, 99), s: int(h.s, 1, 99), p: !!h.p
+    ch: CHARS.includes(h.ch) ? h.ch : 'luna', l: int(h.l, 1, 99), s: int(h.s, 1, 99), p: !!h.p, pt: !!h.pt, r: int(h.r, 1, 99)
   };
 }
 function cleanMon(a) {
   if (!Array.isArray(a)) return null;
-  const [mid, k, x, y, l, hp, mx, b] = a;
+  const [mid, k, x, y, l, hp, mx, b, cr] = a;
   if (!id(mid) || !MON_KINDS.includes(k)) return null;
-  return { id: mid, k, x: num(x, 0, W), y: num(y, 0, H), lvl: int(l, 1, 99), hp: int(hp, 0, 999), max: int(mx, 1, 999), boss: !!b };
+  const o = { id: mid, k, x: num(x, 0, W), y: num(y, 0, H), lvl: int(l, 1, 99), hp: int(hp, 0, 999), max: int(mx, 1, 999), boss: !!b };
+  if (k === 'demon') o.cr = int(cr, 0, 3);
+  return o;
 }
 function cleanInfo(i) {
   if (!i || typeof i !== 'object' || !id(i.id)) return null;
@@ -53,13 +55,14 @@ export function clean(m) {
     case 'bye': return { t: 'bye', why: ['version', 'replaced', 'leave'].includes(m.why) ? m.why : 'leave', v: str(m.v, 40) };
     case 'pose': { const h = cleanPose(m.h); return h ? { t: 'pose', h } : null; }
     case 'snap': return Array.isArray(m.m) ? { t: 'snap', q: int(m.q, 0, 1e9), m: m.m.slice(0, 40).map(cleanMon).filter(Boolean) } : null;
-    case 'hit': return id(m.e) && id(m.id) ? { t: 'hit', e: m.e, id: m.id, d: int(m.d, 1, 24), c: !!m.c } : null;
+    case 'hit': return id(m.e) && id(m.id) ? { t: 'hit', e: m.e, id: m.id, d: int(m.d, 1, 72), c: !!m.c } : null;
+    case 'combo': return id(m.id) ? { t: 'combo', id: m.id } : null;
     case 'hitok': return id(m.e) ? { t: 'hitok', e: m.e, id: id(m.id) } : null;
     case 'heal': return id(m.e) && id(m.id) ? { t: 'heal', e: m.e, id: m.id } : null;
     case 'reward': { const i = cleanInfo(m.i); return i && id(m.r) ? { t: 'reward', r: m.r, n: int(m.n, 0, 1e9), i } : null; }
     case 'bed': { const b = cleanBed(m); return b ? { t: 'bed', ...b } : null; }
     case 'ping': case 'pong': return { t: m.t, k: int(m.k, 0, 1e9) };
-    default: return null;   // 'combo' arrives with M4
+    default: return null;
   }
 }
 

@@ -18,6 +18,7 @@ export function closeModal() {
   resetQuiz(); $('modal').hidden = true; G.mode = 'play'; G.foe = null; G.menu = false;
   G.hero.inv = Math.max(G.hero.inv, 1.2); hush(); hud(); questHud();
   if (G.pendingClear && G.playing) { G.pendingClear = false; setTimeout(stageClear, 60); }
+  else if (G.pendingPet && G.playing) { G.pendingPet = false; import('./cards.js').then(m => setTimeout(m.openPetNew, 60)); }
 }
 
 let wired = false;

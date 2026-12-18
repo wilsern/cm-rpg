@@ -10,7 +10,7 @@ export default {
   'hint': '点地面走路（按住可以一直走），电脑也能用方向键。碰到怪物就答题，答对就攻击。营地里很安全，会慢慢回血，商店也在营地里。每一关：先打败几只怪物，再去森林里的发光石碑通过魔王试炼（连续答对，时间用完要从头再来），然后到红色石圈打魔王，最后答对致命一题才算过关。',
 
   'hud.level': '等级 {n}',
-  'quest.stage': '第 {n} 关',
+  'quest.stage': '第 {n}/{m} 关',
   'quest.sealed': '封印解开了！去森林深处的红色石圈打败魔王（最后要答对致命一题）',
   'quest.kill': '打败怪物 {a}/{b}，然后去森林里的石碑',
   'quest.trial': '去森林里的发光石碑，接受魔王试炼',
@@ -136,5 +136,25 @@ export default {
   'pp.family': '家庭代码', 'pp.newCode': '新代码', 'pp.saveCode': '保存代码', 'pp.codeBad': '代码要 8 个英文字母或数字', 'pp.codeOk': '保存好了',
   'pp.server': '连接服务器', 'pp.serverDefault': 'PeerJS 免费服务器（默认）', 'pp.serverTip': '一般不用改。只有自己架设 PeerServer 时才填，例如 myserver.com:9000/',
   'pp.saveServer': '保存服务器', 'pp.serverBad': '格式不对', 'pp.netState': '连接状态',
-  'pp.wake': '玩的时候屏幕保持亮着', 'pp.wake.ok': '支持', 'pp.wake.no': '这台平板不支持'
+  'pp.wake': '玩的时候屏幕保持亮着', 'pp.wake.ok': '支持', 'pp.wake.no': '这台平板不支持',
+
+  // M4: classes, specials, blacksmith, cards, pet, five stages, demon king, combo
+  'boss.demon': '大魔王', 'mon.demon': '大魔王', 'map.smith': '铁匠铺',
+  'quest.round': '第 {r} 轮', 'quest.sealedFinal': '封印解开了！去红色石圈打败大魔王（要答对 3 道致命题）',
+  'sp.storm': '剑风暴', 'sp.arrows': '三连箭', 'sp.meteor': '流星魔法',
+  'battle.useSpecial': '绝招：{name}', 'battle.specialReady': '{name} 准备好了！', 'battle.armed': '绝招准备好了！下一题答对就发动！',
+  'battle.special': '{name}！打了 {d} 下！', 'battle.firstShot': '先发一箭！打了 {d} 下！', 'battle.hint': '提示（去掉 2 个错的）',
+  'battle.critMore': '打中了！大魔王还要 {n} 道致命题！', 'q.critOf': '致命一题 {a}/{b}！全部答对才能打败大魔王！',
+  'battle.teamCombo': '合体攻击！两个人一起答对，伤害 3 倍！', 'float.teamCombo': '合体攻击！',
+  'battle.petHeal': '小星帮你回了 1 颗心！', 'battle.newCard': '得到新卡片：{name}！', 'float.card': '新卡片：{name}',
+  'bag.cards': '卡册（{n}/{m}）', 'bag.pet': '小星跟着你，每打赢一场会帮你回 1 颗心。',
+  'cards.title': '怪物卡册', 'cards.lead': '已经收集 {n}/{m} 张。点名字可以听读音。', 'cards.unknown': '还没收集到',
+  'cards.petHow': '集齐 4 张怪物卡（不算魔王卡）就能得到宠物小星。现在 {n}/{m}。', 'cards.petHave': '宠物小星已经跟着你了！', 'cards.back': '回背包',
+  'pet.title': '得到宠物：小星！', 'pet.lead': '{name} 集齐了 4 张怪物卡！小星会一直跟着你，每打赢一场会帮你回 1 颗心。', 'pet.ok': '太好了！',
+  'smith.title': '铁匠铺', 'smith.lead': '付金币、答对一道数学题，就能把武器升级（最高 +5）。每升一级，攻击 +1，武器会更亮。',
+  'smith.noWeapon': '你还没有装备武器。先打开宝箱找一把武器吧！', 'smith.level': '等级 +{n}/+{m}', 'smith.max': '已经是最强的 +5 了！',
+  'smith.cost': '升级要 {n} 金币（你有 {g}）', 'smith.go': '升级到 +{n}', 'smith.needGold': '还差 {n} 金币，再去打怪物吧！',
+  'smith.done': '叮叮当当！武器升到 +{n} 了！', 'smith.retry': '答错了，答案是 {ans}。不用付钱，再试一次！', 'smith.leave': '离开',
+  'win.title': '打败大魔王了！', 'win.lead': '{a} 和 {b} 一起拯救了森林！你们是真正的小勇士！', 'win.next': '第 {n} 轮开始：又是 {m} 关，怪物更强了。等级、装备、卡片和宠物都会保留。', 'win.go': '继续冒险！',
+  'notice.card': '{name} 得到新卡片：{card}', 'notice.victory': '{name} 打败了大魔王（第 {n} 轮）！'
 };

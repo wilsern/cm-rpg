@@ -10,7 +10,7 @@ export default {
   'hint': 'Tap the ground to walk (hold to keep walking); arrow keys work on a computer. Touch a monster to get a question, and answer it right to attack. The camp is safe, heals you slowly and has the shop. Each stage: beat some monsters, pass the boss trial at the glowing stone in the forest (answer in a row; run out of time and it starts again), then fight the boss in the red stone circle and answer the final critical question.',
 
   'hud.level': 'Level {n}',
-  'quest.stage': 'Stage {n}',
+  'quest.stage': 'Stage {n}/{m}',
   'quest.sealed': 'The seal is open! Beat the boss in the red stone circle deep in the forest (finish with the critical question)',
   'quest.kill': 'Beat monsters {a}/{b}, then go to the stone in the forest',
   'quest.trial': 'Go to the glowing stone in the forest for the boss trial',
@@ -136,5 +136,25 @@ export default {
   'pp.family': 'Family code', 'pp.newCode': 'New code', 'pp.saveCode': 'Save code', 'pp.codeBad': 'The code must be 8 letters or digits', 'pp.codeOk': 'Saved',
   'pp.server': 'Connection server', 'pp.serverDefault': 'Free PeerJS server (default)', 'pp.serverTip': 'Usually leave this empty. Fill it in only if you run your own PeerServer, for example myserver.com:9000/',
   'pp.saveServer': 'Save server', 'pp.serverBad': 'Not a valid address', 'pp.netState': 'Connection',
-  'pp.wake': 'Screen stays on while playing', 'pp.wake.ok': 'Supported', 'pp.wake.no': 'Not supported on this tablet'
+  'pp.wake': 'Screen stays on while playing', 'pp.wake.ok': 'Supported', 'pp.wake.no': 'Not supported on this tablet',
+
+  // M4: classes, specials, blacksmith, cards, pet, five stages, demon king, combo
+  'boss.demon': 'Demon King', 'mon.demon': 'Demon King', 'map.smith': 'Blacksmith',
+  'quest.round': 'Round {r}', 'quest.sealedFinal': 'The seal is open! Beat the Demon King in the red stone circle (3 critical questions)',
+  'sp.storm': 'Sword Storm', 'sp.arrows': 'Triple Arrow', 'sp.meteor': 'Meteor Spell',
+  'battle.useSpecial': 'Special: {name}', 'battle.specialReady': '{name} ready!', 'battle.armed': 'Special ready! Answer the next question right to unleash it!',
+  'battle.special': '{name}! {d} hits!', 'battle.firstShot': 'First arrow! {d} hits!', 'battle.hint': 'Hint (remove 2 wrong answers)',
+  'battle.critMore': 'Hit! The Demon King needs {n} more critical questions!', 'q.critOf': 'Critical question {a}/{b}! Get them all right to win!',
+  'battle.teamCombo': 'Team combo! You both answered right: 3× damage!', 'float.teamCombo': 'Team combo!',
+  'battle.petHeal': 'Little Star gave back 1 heart!', 'battle.newCard': 'New card: {name}!', 'float.card': 'New card: {name}',
+  'bag.cards': 'Card album ({n}/{m})', 'bag.pet': 'Little Star follows you and gives back 1 heart after every battle you win.',
+  'cards.title': 'Monster card album', 'cards.lead': '{n}/{m} cards collected. Tap a name to hear it.', 'cards.unknown': 'Not collected yet',
+  'cards.petHow': 'Collect the 4 monster cards (not boss cards) to get the pet Little Star. Now {n}/{m}.', 'cards.petHave': 'Little Star is following you!', 'cards.back': 'Back to the bag',
+  'pet.title': 'New pet: Little Star!', 'pet.lead': '{name} collected all 4 monster cards! Little Star will follow you and give back 1 heart after every battle you win.', 'pet.ok': 'Hooray!',
+  'smith.title': 'Blacksmith', 'smith.lead': 'Pay gold and answer one maths question to level up your weapon (up to +5). Each level adds +1 attack and makes the weapon glow brighter.',
+  'smith.noWeapon': 'You have no weapon equipped. Open a treasure chest to find one first!', 'smith.level': 'Level +{n}/+{m}', 'smith.max': 'Already at the strongest, +5!',
+  'smith.cost': 'Level up costs {n} gold (you have {g})', 'smith.go': 'Level up to +{n}', 'smith.needGold': '{n} gold short. Go beat some monsters!',
+  'smith.done': 'Clang clang! Your weapon is now +{n}!', 'smith.retry': 'Not quite, the answer is {ans}. No charge, try again!', 'smith.leave': 'Leave',
+  'win.title': 'The Demon King is beaten!', 'win.lead': '{a} and {b} saved the forest! You are true little heroes!', 'win.next': 'Round {n} begins: {m} stages again with stronger monsters. Levels, gear, cards and pet are kept.', 'win.go': 'Keep adventuring!',
+  'notice.card': '{name} got a new card: {card}', 'notice.victory': '{name} beat the Demon King (round {n})!'
 };

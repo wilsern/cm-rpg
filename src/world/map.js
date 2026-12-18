@@ -5,6 +5,7 @@ import { clamp } from '../app/util.js';
 
 export const W = 2000, H = 1400, SPD = 170;
 export const TOWN = { x: 320, y: 330, r: 220 }, FIRE = { x: 340, y: 370 }, SHOP = { x: 245, y: 205 };
+export const SMITH = { x: 432, y: 248 };   // M4 blacksmith, inside the camp (placed without rnd(), so the map is unchanged)
 export const LAIR = { x: 1620, y: 1080 }, OBEL = { x: 1360, y: 960 }, FOR = { x: 1550, y: 1040, rx: 480, ry: 360 };
 
 let seed = 11;
@@ -35,5 +36,5 @@ for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; menhirs.push({ x: L
 
 export const solids = [
   ...trees.map(t => ({ x: t.x, y: t.y, r: 18 * t.s })), ...stakes.map(s => ({ x: s.x, y: s.y, r: 11 })),
-  ...menhirs.map(m => ({ x: m.x, y: m.y, r: 14 })), { x: FIRE.x, y: FIRE.y, r: 30 }, { x: SHOP.x, y: SHOP.y + 20, r: 52 }, { x: OBEL.x, y: OBEL.y, r: 18 }
+  ...menhirs.map(m => ({ x: m.x, y: m.y, r: 14 })), { x: FIRE.x, y: FIRE.y, r: 30 }, { x: SHOP.x, y: SHOP.y + 20, r: 52 }, { x: SMITH.x, y: SMITH.y, r: 34 }, { x: OBEL.x, y: OBEL.y, r: 18 }
 ];

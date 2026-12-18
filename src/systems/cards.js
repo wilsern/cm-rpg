@@ -1,0 +1,23 @@
+// Monster cards (M4). Each card shows a monster's name in Chinese, Malay and English and can be read aloud.
+// Beaten monsters sometimes drop a card the hero does not have yet; a stage boss always drops its card the first time.
+// Collecting the four monster cards unlocks the pet, which follows the hero and gives back 1 heart after each battle won.
+export const MONSTER_CARDS = ['slime', 'mush', 'bat', 'ghost'];
+export const BOSS_CARDS = ['boss-slime', 'boss-mush', 'boss-bat', 'boss-ghost', 'boss-demon'];
+export const ALL_CARDS = [...MONSTER_CARDS, ...BOSS_CARDS];
+export const CARD_CHANCE = 0.3;
+export const PET_ID = 'star';
+
+export const cardFor = info => (info.b ? 'boss-' + info.k : info.k);
+
+// Returns the new card id, or null. rand is injectable for tests.
+export function dropCard(p, info, rand = Math.random) {
+  const id = cardFor(info);
+  if (!ALL_CARDS.includes(id) || (p.cards || []).includes(id)) return null;
+  if (!info.b && rand() >= CARD_CHANCE) return null;
+  (p.cards || (p.cards = [])).push(id);
+  return id;
+}
+export const petReady = p => MONSTER_CARDS.every(k => (p.cards || []).includes(k));
+// Unlocks the pet when the set is complete. Returns true the first time.
+export function checkPet(p) { if (!p.pet && petReady(p)) { p.pet = PET_ID; return true; } return false; }
+export const cleanCards = list => (Array.isArray(list) ? [...new Set(list.filter(c => ALL_CARDS.includes(c)))] : []);

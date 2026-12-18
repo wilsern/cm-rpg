@@ -1,0 +1,40 @@
+// Rewards for a kill: XP, coins, chests, stage progress. Each monster id pays out once (G.rewarded).
+import { G, P, float, burst } from '../app/game-state.js';
+import { ri, clamp } from '../app/util.js';
+import { W, H } from '../world/map.js';
+import { t } from '../i18n/index.js';
+import { save } from '../systems/save-manager.js';
+import { fanfare } from '../systems/audio.js';
+import { maxHp, need, stageNeed } from './combat-rules.js';
+import { hud, questHud } from '../ui/hud.js';
+import { setMsg, later } from '../ui/quiz.js';
+import { closeModal } from '../ui/dialogs.js';
+import { stageClear } from '../ui/stage-dialogs.js';
+
+export function rewardKill(info, inBattle) {
+  if (G.rewarded.has(info.id)) return;
+  G.rewarded.add(info.id);
+  const p = P(), hero = G.hero, lvl = clamp(info.l | 0, 1, 99), boss = !!info.b, xp = boss ? 10 + lvl * 2 : 2 + lvl;
+  p.kills++; if (boss) p.bosses = (p.bosses || 0) + 1;
+  const x = clamp(+info.x || hero.x, 60, W - 60), y = clamp(+info.y || hero.y, 60, H - 60);
+  G.drops.push({ t: 'coin', x: x + ri(-25, 25), y: y + ri(-10, 10), amt: boss ? ri(10, 15) + lvl : ri(1, 3) + lvl });
+  if (boss) G.drops.push({ t: 'chest', x: x + 30, y: y + 34, lvl, minR: 2 });
+  else if (Math.random() < .7) G.drops.push({ t: 'chest', x: x + ri(-30, 30), y: y + ri(20, 40), lvl });
+  const clear = boss && p.seal;
+  if (!boss && !p.seal && p.skills < stageNeed(p)) { p.skills++; if (p.skills >= stageNeed(p)) float(hero.x, hero.y - 140, t('float.trialOpen'), '#9fd0ff'); }
+  gainXp(xp); save(); questHud();
+  if (inBattle) {
+    setMsg(t(boss ? 'battle.winBoss' : 'battle.win', { xp }), 'good'); fanfare();
+    document.querySelectorAll('.ans .a').forEach(b => { b.disabled = true; });
+    later(clear ? stageClear : closeModal, 1500);
+  } else if (clear) { if (G.mode === 'play') stageClear(); else G.pendingClear = true; }
+}
+
+export function gainXp(n) {
+  const p = P(), hero = G.hero; p.xp += n;
+  while (p.xp >= need(p)) {
+    p.xp -= need(p); p.lvl++; p.hp = maxHp(p);
+    float(hero.x, hero.y - 120, t('float.levelUp'), '#ffe066'); burst(hero.x, hero.y - 30, 50, '#ffe070', 160, 1, 3, 40); fanfare();
+  }
+  hud();
+}

@@ -1,0 +1,64 @@
+// One game step (V1's update): effects, monsters, then the hero's walking and what it touches.
+import { G, P, float, burst } from '../app/game-state.js';
+import { ri, clamp } from '../app/util.js';
+import { t } from '../i18n/index.js';
+import { W, H, SPD, FIRE, SHOP, LAIR, OBEL, solids, inTown, nearLair } from './map.js';
+import { simMons } from './monster-ai.js';
+import { maxHp, stageNeed } from '../combat/combat-rules.js';
+import { save } from '../systems/save-manager.js';
+import { beep } from '../systems/audio.js';
+import { hud } from '../ui/hud.js';
+import { startBattle } from '../ui/battle.js';
+import { openTrial } from '../ui/stage-dialogs.js';
+import { openShop } from '../ui/shop.js';
+import { openChest } from '../ui/inventory.js';
+
+export function update(dt) {
+  G.T += dt;
+  G.fx = G.fx.filter(f => (f.t += dt) < 1.4);
+  for (const m of G.mons) { m.ph += dt; if (m.flash > 0) m.flash -= dt; }
+  for (const q of G.parts) { q.t += dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vx *= .97; q.vy *= .97; }
+  G.parts = G.parts.filter(q => q.t < q.l);
+  if (Math.random() < dt * 16) burst(FIRE.x + ri(-10, 10), FIRE.y - 24, 1, '#ffb040', 20, 1.3, 2, 70);
+  if (G.mons.some(m => m.boss) && Math.random() < dt * 8) burst(LAIR.x + ri(-90, 90), LAIR.y + ri(-60, 60), 1, '#ff4a1a', 10, 1.5, 2, 40);
+  if (G.isHost) simMons(dt);
+  if (G.mode !== 'play' || !G.playing) return;
+
+  const p = P(), hero = G.hero, keys = G.keys;
+  hero.inv = Math.max(0, hero.inv - dt);
+  let dx = 0, dy = 0;
+  if (keys.arrowleft || keys.a) dx--; if (keys.arrowright || keys.d) dx++; if (keys.arrowup || keys.w) dy--; if (keys.arrowdown || keys.s) dy++;
+  if (dx || dy) hero.tx = null;
+  else if (hero.tx != null) { const ex = hero.tx - hero.x, ey = hero.ty - hero.y, d = Math.hypot(ex, ey); if (d < 6) hero.tx = null; else { dx = ex / d; dy = ey / d; } }
+  if (dx || dy) { const l = Math.hypot(dx, dy); hero.x += dx / l * SPD * dt; hero.y += dy / l * SPD * dt; if (Math.abs(dx) > .2) hero.face = dx > 0 ? 1 : -1; hero.walk += dt; } else hero.walk = 0;
+  hero.x = clamp(hero.x, 30, W - 30); hero.y = clamp(hero.y, 50, H - 20);
+  for (const o of solids) { const ex = hero.x - o.x, ey = hero.y - o.y, d = Math.hypot(ex, ey); if (d < o.r && d > 0) { hero.x = o.x + ex / d * o.r; hero.y = o.y + ey / d * o.r; } }
+
+  if (!p.seal && nearLair(hero.x, hero.y, 175)) {
+    const lx = hero.x - LAIR.x, ly = hero.y - LAIR.y, ld = Math.hypot(lx, ly) || 1;
+    hero.x = LAIR.x + lx / ld * 175; hero.y = LAIR.y + ly / ld * 175; hero.tx = null;
+    if (G.T - G.warnT > 3) { G.warnT = G.T; float(hero.x, hero.y - 90, t('float.barrier'), '#ff9a6a'); }
+  }
+  if (Math.hypot(hero.x - OBEL.x, hero.y - OBEL.y) < 46) {
+    if (!hero.atObel) {
+      hero.atObel = true;
+      if (p.seal) float(hero.x, hero.y - 90, t('float.sealOpen'), '#9fd0ff');
+      else if (p.skills < stageNeed(p)) float(hero.x, hero.y - 90, t('float.needKills', { n: stageNeed(p) - p.skills }), '#fff');
+      else { openTrial(); return; }
+    }
+  } else hero.atObel = false;
+
+  const town = inTown(hero.x, hero.y);
+  if (town && p.hp < maxHp(p)) { G.healT += dt; if (G.healT > 1.5) { G.healT = 0; p.hp++; float(hero.x, hero.y - 70, t('float.heal1'), '#ff8a7a'); hud(); save(); } }
+  if (Math.hypot(hero.x - SHOP.x, hero.y - (SHOP.y + 72)) < 34) { if (!hero.atShop) { hero.atShop = true; openShop(); return; } } else hero.atShop = false;
+  if (!town && hero.inv <= 0) for (const m of G.mons) { if (m.boss && !p.seal) continue; if (Math.hypot(hero.x - m.rx, hero.y - m.ry) < (m.boss ? 70 : 38)) { startBattle(m); return; } }
+  for (const d of G.drops) {
+    const dd = Math.hypot(hero.x - d.x, hero.y - d.y);
+    if (hero.ignore === d) { if (dd > 60) hero.ignore = null; continue; }
+    if (dd < 34) {
+      if (d.t === 'coin') { p.gold += d.amt; float(d.x, d.y - 30, t('float.gold', { n: d.amt }), '#ffd84a'); burst(d.x, d.y - 6, 10, '#ffe070', 70, .5, 2); G.drops = G.drops.filter(x => x !== d); beep(990, .08); hud(); save(); }
+      else { hero.ignore = d; openChest(d); }
+      return;
+    }
+  }
+}

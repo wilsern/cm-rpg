@@ -1,0 +1,98 @@
+// Parent Panel: V1's settings and answer records, plus (new in V2) a PIN lock, interface language,
+// save export/import, version, offline and install status. Notices, bedtime and Wake Lock come in M2.
+import { G } from '../app/game-state.js';
+import { $, esc, ri, shade } from '../app/util.js';
+import { t, setLang, LANG_NAMES } from '../i18n/index.js';
+import { BUILD } from '../app/build.js';
+import { SUBJECTS } from '../learning/questions.js';
+import { save, exportCode, importCode, persist } from '../systems/save-manager.js';
+import { pwa, install, applyUpdate, offlineReady, isStandalone } from '../systems/pwa.js';
+import { openModal, closeModal } from './dialogs.js';
+import { onAct } from './actions.js';
+import { hud, questHud } from './hud.js';
+
+// Not security: only keeps the 4 digits from being readable at a glance in storage.
+export function pinHash(pin) { let h = 0x811c9dc5; for (const ch of 'cm-rpg:' + pin) { h ^= ch.charCodeAt(0); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16); }
+
+let firstPin = null, adult = null;
+const pinBox = (title, act, extra = '') => `<h2>${esc(t('pp.title'))}</h2><p class="lead">${esc(title)}</p><div class="pin"><input id="pinIn" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-label="PIN"></div><p class="badmsg" id="pinMsg" style="text-align:center"></p><div class="row"><button type="button" class="btn" data-act="${act}">${esc(t('btn.ok'))}</button><button type="button" class="btn2" data-act="close">${esc(t('btn.cancel'))}</button>${extra}</div>`;
+const focusPin = () => setTimeout(() => $('pinIn')?.focus(), 50);
+const pinVal = () => ($('pinIn')?.value || '').replace(/\D/g, '');
+const pinMsg = m => { const el = $('pinMsg'); if (el) el.textContent = m; };
+
+export function openParent() {
+  firstPin = null;
+  if (!G.store.settings.pin) openModal(pinBox(t('pp.pinSet'), 'pin-set1'));
+  else openModal(pinBox(t('pp.pinEnter'), 'pin-enter', `<button type="button" class="btn2" data-act="pin-forgot">${esc(t('pp.forgot'))}</button>`));
+  focusPin();
+}
+onAct('pin-set1', () => { const v = pinVal(); if (v.length !== 4) return pinMsg('4 × 0–9'); firstPin = v; openModal(pinBox(t('pp.pinAgain'), 'pin-set2')); focusPin(); });
+onAct('pin-set2', () => {
+  const v = pinVal(); if (v !== firstPin) { firstPin = null; openModal(pinBox(t('pp.pinMismatch'), 'pin-set1')); focusPin(); return; }
+  G.store.settings.pin = pinHash(v); save(); showPanel();
+});
+onAct('pin-enter', () => { if (pinHash(pinVal()) === G.store.settings.pin) showPanel(); else { pinMsg(t('pp.pinWrong')); $('pinIn').value = ''; } });
+onAct('pin-forgot', () => { adult = [ri(13, 49), ri(6, 9)]; openModal(pinBox(t('pp.adultQ', { a: adult[0], b: adult[1] }), 'pin-adult')); $('pinIn').maxLength = 3; focusPin(); });
+onAct('pin-adult', () => {
+  if (+pinVal() === adult[0] * adult[1]) { G.store.settings.pin = null; save(); openModal(pinBox(t('pp.pinReset'), 'pin-set1')); focusPin(); }
+  else pinMsg(t('pp.adultWrong'));
+});
+onAct('pin-change', () => { G.store.settings.pin = null; save(); openModal(pinBox(t('pp.pinSet'), 'pin-set1')); focusPin(); });
+
+function showPanel() {
+  const s = G.store.settings;
+  const opt = (v, label, cur) => `<option value="${v}" ${String(v) === String(cur) ? 'selected' : ''}>${esc(label)}</option>`;
+  const stats = G.store.players.map(p => `<div class="li"><b style="color:${shade(p.color, .4)}">${esc(p.name)}</b><span style="font-weight:400">${esc(t('pp.statLine', { lvl: p.lvl, k: p.kills, b: p.bosses || 0 }))}</span></div><div class="bars">${SUBJECTS.map(k => { const [c, tot] = p.stats[k] || [0, 0], pc = tot ? Math.round(c / tot * 100) : 0; return `<div class="brow"><span>${esc(t('subj.' + k))}</span><i><b style="width:${pc}%"></b></i><em>${esc(t('pp.correct', { c, t: tot }))}</em></div>`; }).join('')}</div>`).join('');
+  openModal(`<div class="pp"><h2>${esc(t('pp.title'))}</h2><p class="tip">${esc(t('pp.note'))}</p>
+<h3>${esc(t('pp.sec.lang'))}</h3><label class="f">${esc(t('pp.lang'))} <select data-change="lang">${Object.entries(LANG_NAMES).map(([k, n]) => opt(k, n, s.lang)).join('')}</select></label>
+<h3>${esc(t('pp.sec.questions'))}</h3><div class="subj">${SUBJECTS.map(k => `<label class="chk"><input type="checkbox" data-change="subj" data-arg="${k}" ${s.subj[k] ? 'checked' : ''}> ${esc(t('subj.' + k))}</label>`).join('')}</div>
+<label class="chk"><input type="checkbox" data-change="rotate" ${s.rotate ? 'checked' : ''}> ${esc(t('pp.rotate'))}</label>
+<label class="f">${esc(t('pp.max'))} <select data-change="max">${[10, 20, 50, 100].map(v => opt(v, v, s.max)).join('')}</select></label>
+<label class="f">${esc(t('pp.time'))} <select data-change="time">${[0, 10, 15, 20, 30].map(v => opt(v, v ? t('pp.secs', { n: v }) : t('pp.noTimer'), s.time)).join('')}</select></label><p class="tip" style="margin-top:-4px">${esc(t('pp.timeTip'))}</p>
+<label class="chk"><input type="checkbox" data-change="read" ${s.read ? 'checked' : ''}> ${esc(t('pp.read'))}</label>
+<label class="f">${esc(t('pp.bright'))} <select data-change="bright">${['dark', 'mid', 'bright'].map(v => opt(v, t('bright.' + v), s.bright)).join('')}</select></label>
+<h3>${esc(t('pp.sec.stats'))}</h3>${stats}
+<h3>${esc(t('pp.sec.save'))}</h3><div class="row" style="justify-content:flex-start"><button type="button" class="btn2 small" data-act="export">${esc(t('pp.export'))}</button><button type="button" class="btn2 small" data-act="import">${esc(t('pp.import'))}</button></div><div id="saveBox"></div>
+<h3>${esc(t('pp.sec.app'))}</h3><div class="kv"><b>${esc(t('pp.version'))}</b><span id="ppVer"></span><b>${esc(t('pp.renderer'))}</b><span>${esc(t('pp.renderer.canvas'))}</span><b>${esc(t('pp.storage'))}</b><span id="ppStore">…</span><b>${esc(t('pp.offline'))}</b><span id="ppOff">…</span></div><div class="row" id="ppAppBtns" style="justify-content:flex-start"></div>
+<div class="row"><button type="button" class="btn2" data-act="pin-change">${esc(t('pp.changePin'))}</button><button type="button" class="btn" data-act="close">${esc(t('pp.done'))}</button></div></div>`);
+  $('ppVer').textContent = `${BUILD.version} (${BUILD.date})`;
+  persist().then(ok => { const el = $('ppStore'); if (el) el.textContent = t(ok ? 'pp.storage.ok' : 'pp.storage.no'); });
+  offlineReady().then(ok => { const el = $('ppOff'); if (el) el.textContent = t(ok ? 'pp.offline.ok' : 'pp.offline.no'); });
+  appButtons();
+}
+
+function appButtons() {
+  const box = $('ppAppBtns'); if (!box) return; box.textContent = '';
+  if (pwa.waiting) box.insertAdjacentHTML('beforeend', `<button type="button" class="btn small" data-act="update">${esc(t('pp.update'))}</button>`);
+  if (pwa.installPrompt) box.insertAdjacentHTML('beforeend', `<button type="button" class="btn2 small" data-act="install">${esc(t('pp.install'))}</button>`);
+  else if (!isStandalone()) { const p = document.createElement('p'); p.className = 'note'; p.textContent = t('pp.installHow'); box.append(p); }
+}
+
+onAct('export', () => {
+  $('saveBox').innerHTML = `<p class="note">${esc(t('pp.exportTip'))}</p><textarea id="exportTa" readonly></textarea><div class="row" style="justify-content:flex-start"><button type="button" class="btn2 small" data-act="copy">${esc(t('pp.copy'))}</button></div>`;
+  $('exportTa').value = exportCode();
+});
+onAct('copy', async (_, b) => {
+  const ta = $('exportTa'); ta.select();
+  try { await navigator.clipboard.writeText(ta.value); } catch (e) { try { document.execCommand('copy'); } catch (e2) { /* user can copy by hand */ } }
+  b.textContent = t('pp.copied');
+});
+onAct('import', () => {
+  $('saveBox').innerHTML = `<p class="note">${esc(t('pp.importTip'))}</p><textarea id="importTa"></textarea><div class="row" style="justify-content:flex-start"><button type="button" class="btn small" data-act="do-import">${esc(t('pp.importBtn'))}</button><span id="importMsg"></span></div>`;
+});
+onAct('do-import', () => {
+  const ok = importCode($('importTa').value), m = $('importMsg');
+  m.className = ok ? 'okmsg' : 'badmsg'; m.textContent = t(ok ? 'pp.importOk' : 'pp.importBad');
+  if (ok) { hud(); questHud(); }
+});
+onAct('install', async () => { await install(); appButtons(); });
+onAct('update', () => applyUpdate());
+
+onAct('change:lang', el => { G.store.settings.lang = el.value; save(); setLang(el.value); hud(); questHud(); showPanel(); });
+onAct('change:subj', el => { G.store.settings.subj[el.dataset.arg] = el.checked; save(); });
+onAct('change:rotate', el => { G.store.settings.rotate = el.checked; save(); });
+onAct('change:max', el => { G.store.settings.max = +el.value; save(); });
+onAct('change:time', el => { G.store.settings.time = +el.value; save(); });
+onAct('change:read', el => { G.store.settings.read = el.checked; save(); });
+onAct('change:bright', el => { G.store.settings.bright = el.value; save(); });
+export { closeModal };

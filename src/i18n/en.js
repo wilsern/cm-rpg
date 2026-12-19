@@ -165,5 +165,26 @@ export default {
   'pp.controls': 'Controls', 'pp.ctl.tap': 'Tap the ground to walk', 'pp.ctl.stick': 'Joystick + jump + camera turn',
   'pp.gfxTip': '2D and 3D can be switched at any time without losing progress. 3D runs at most 30 frames a second and lowers its resolution by itself when too slow. The real 3D models of Luna, Mimi and Coco are not made yet; temporary models are used for now.',
   'pp.meter2d': 'The game is in 2D now.', 'pp.meter3d': '{fps} fps · {calls} draw calls · {tris} triangles\n{geo} geometries · {tex} textures · scale {scale} · memory {heap} MB · measured recommendation: {rec}',
-  'pp.heroGlb': 'real model', 'pp.heroLoading': 'loading', 'pp.heroTemp': 'temporary model'
+  'pp.heroGlb': 'real model', 'pp.heroLoading': 'loading', 'pp.heroTemp': 'temporary model',
+  // Paradise Island, step I1
+  "place.island": "Paradise Island",
+  "place.beach": "Coconut Beach",
+  "place.village": "Island Village",
+  "place.lagoon": "Waterfall Lagoon",
+  "place.cliff": "Sky Cliff",
+  "place.ruins": "Ancient Ruins",
+  "place.cave": "Crystal Cave",
+  "place.bay": "Rainbow Bay",
+  "quest.island": "Explore the island! Walk to the boat at the pier to go back to the forest",
+  "float.boatLocked": "Beat the stage 1 boss and the boat can sail!",
+  "float.homeIsland": "Back at Island Village!",
+  "boat.toIsland": "To Paradise Island",
+  "boat.toIsland.lead": "The boat is ready! Sail to Paradise Island?",
+  "boat.toForest": "Back to the forest",
+  "boat.toForest.lead": "Take the boat back to the forest camp?",
+  "boat.go": "Let’s sail!",
+  "boat.stay": "Not now",
+  "boat.arrivedIsland": "Welcome to Paradise Island!",
+  "boat.arrivedForest": "Back in the forest!",
+  "map.boat": "Pier"
 };

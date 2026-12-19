@@ -1,7 +1,8 @@
 // Two-tablet protocol (plan section 4). Tablet A hosts and owns the world; tablet B joins and controls only its hero.
 // Every message from the other tablet goes through clean() before use: unknown types and bad fields are dropped.
 import { clamp } from '../app/util.js';
-import { W, H } from '../world/map.js';
+import { FW, FH } from '../world/map.js';
+const W = 2400, H = 1600;   // big enough for both areas (heroes); monsters use the forest size
 
 export const PROTO = 2;   // 2 = M4: demon king's critical count, pet and round in poses, combo message
 
@@ -29,20 +30,21 @@ export function cleanPose(h) {
   return {
     x: num(h.x, 0, W), y: num(h.y, 0, H), f: h.f < 0 ? -1 : 1, d: DIRS.includes(h.d) ? h.d : 'front', w: !!h.w,
     b: id(h.b), n: str(h.n, 12) || '?', c: /^#[0-9a-f]{6}$/i.test(h.c) ? h.c : '#888888',
-    ch: CHARS.includes(h.ch) ? h.ch : 'luna', l: int(h.l, 1, 99), s: int(h.s, 1, 99), p: !!h.p, pt: !!h.pt, r: int(h.r, 1, 99)
+    ch: CHARS.includes(h.ch) ? h.ch : 'luna', l: int(h.l, 1, 99), s: int(h.s, 1, 99), p: !!h.p, pt: !!h.pt, r: int(h.r, 1, 99),
+    a: h.a === 'island' ? 'island' : 'forest'   // island step I1: which area the hero is in
   };
 }
 function cleanMon(a) {
   if (!Array.isArray(a)) return null;
   const [mid, k, x, y, l, hp, mx, b, cr] = a;
   if (!id(mid) || !MON_KINDS.includes(k)) return null;
-  const o = { id: mid, k, x: num(x, 0, W), y: num(y, 0, H), lvl: int(l, 1, 99), hp: int(hp, 0, 999), max: int(mx, 1, 999), boss: !!b };
+  const o = { id: mid, k, x: num(x, 0, FW), y: num(y, 0, FH), lvl: int(l, 1, 99), hp: int(hp, 0, 999), max: int(mx, 1, 999), boss: !!b };
   if (k === 'demon') o.cr = int(cr, 0, 3);
   return o;
 }
 function cleanInfo(i) {
   if (!i || typeof i !== 'object' || !id(i.id)) return null;
-  return { id: i.id, l: int(i.l, 1, 99), x: num(i.x, 0, W), y: num(i.y, 0, H), b: i.b ? 1 : 0, k: MON_KINDS.includes(i.k) ? i.k : 'slime' };
+  return { id: i.id, l: int(i.l, 1, 99), x: num(i.x, 0, FW), y: num(i.y, 0, FH), b: i.b ? 1 : 0, k: MON_KINDS.includes(i.k) ? i.k : 'slime' };
 }
 const cleanBed = b => (b && typeof b === 'object' ? { a: !!b.a, ms: num(b.ms, -864e5, 864e5), end: num(b.end, 0, 864e5), wk: /^([01]\d|2[0-3]):[0-5]\d$/.test(b.wk) ? b.wk : '' } : null);
 

@@ -1,0 +1,70 @@
+// Paradise Island, step I1: the forest is unchanged, every island place can be reached on foot,
+// water and cliff edges block the way (bridges, the pier and the ladder do not), the boat opens after stage 1,
+// saves keep the area, and two-tablet poses carry it.
+import { test, ok, eq } from '../harness.js';
+import * as M from '../../src/world/map.js';
+import * as I from '../../src/world/island.js';
+import { boatOpen } from '../../src/world/areas.js';
+import { fix } from '../../src/systems/migrate-v1.js';
+import { cleanPose } from '../../src/net/protocol.js';
+import { newPlayer } from '../../src/characters/character-data.js';
+
+const fnv = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h; };
+test('island: the forest layout is exactly as before (trees, fence, stones, torches)', () => {
+  eq(fnv(JSON.stringify([M.trees.map(t => [t.x, t.y, t.s, t.v]), M.stakes, M.menhirs, M.torches])), 2907056308);
+  eq([M.FW, M.FH], [2000, 1400]);
+});
+test('island: the forest cove has no tree, fence post or stone in it', () => {
+  const inside = o => ((o.x - M.COVE.x) / M.COVE.rx) ** 2 + ((o.y - M.COVE.y) / M.COVE.ry) ** 2 < 1.2;
+  eq(M.solids.filter(inside).length, 0);
+  ok(!M.inCove(M.FDOCK.x, M.FDOCK.y) && !M.inCove(M.FARRIVE.x, M.FARRIVE.y), 'the pier is walkable');
+  ok(M.inCove(30, 850), 'the water is not');
+});
+
+// Grid walk (10-unit cells) from where the boat lands, through free ground only.
+function reach() {
+  const st = 10, gw = I.IW / st, gh = I.IH / st, seen = new Uint8Array(gw * gh), q = [];
+  const cell = (x, y) => Math.floor(y / st) * gw + Math.floor(x / st);
+  const s = cell(I.IARRIVE.x, I.IARRIVE.y); seen[s] = 1; q.push(s);
+  while (q.length) {
+    const c = q.pop(), i = c % gw, j = (c - i) / gw;
+    for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const ni = i + di, nj = j + dj, n = nj * gw + ni;
+      if (ni < 0 || nj < 0 || ni >= gw || nj >= gh || seen[n] || !I.iclear(ni * st + 5, nj * st + 5, 6)) continue;
+      seen[n] = 1; q.push(n);
+    }
+  }
+  return (x, y) => !!seen[cell(x, y)];
+}
+test('island: all seven places and the boat can be reached on foot from the beach', () => {
+  const r = reach();
+  eq(I.PLACES.map(p => p.id), ['beach', 'village', 'lagoon', 'cliff', 'ruins', 'cave', 'bay']);
+  eq(I.PLACES.filter(p => !r(p.x, p.y)).map(p => p.id), []);
+  ok(r(I.IDOCK.x, I.IDOCK.y), 'the dock');
+});
+test('island: sea, river, lagoon and cliff edge block the way; bridges, pier and ladder do not', () => {
+  ok(!I.walkable(60, 60), 'sea'); ok(!I.walkable(I.LAGOON.x, I.LAGOON.y), 'lagoon');
+  ok(!I.walkable(1240, 980), 'river'); ok(!I.walkable(I.BAYWATER.x, I.BAYWATER.y), 'bay water');
+  eq(I.BRIDGES.length, 2);
+  for (const b of I.BRIDGES) ok(I.walkable(b.x, b.y), 'bridge');
+  ok(I.walkable(I.IDOCK.x, I.IDOCK.y) && I.onPier(I.IDOCK.x, I.IDOCK.y), 'pier');
+  ok(!I.walkable(I.CLIFF.x - 60, I.CLIFF.y + I.CLIFF.ry), 'cliff edge');
+  ok(I.walkable(I.LADDER.x, I.CLIFF.y + I.CLIFF.ry), 'ladder');
+  const m = I.islandMove(I.IARRIVE.x, I.IARRIVE.y, -400, 400); ok(!m || I.walkable(m.x, m.y), 'moving never ends in the water');
+});
+test('island: the boat opens after the stage 1 boss, or in any later round', () => {
+  const p = newPlayer('a', '#e0453a');
+  ok(!boatOpen(p)); p.stage = 2; ok(boatOpen(p)); p.stage = 1; p.round = 2; ok(boatOpen(p));
+});
+test('island: saves keep the area; the island only when its boat is open', () => {
+  const mk = (area, stage) => fix({ ver: 2, players: [{ ...newPlayer('a', '#e0453a'), area, stage }, newPlayer('b', '#3a8ae0')], settings: {} });
+  eq(mk('island', 2).players[0].area, 'island');
+  eq(mk('island', 1).players[0].area, 'forest');
+  eq(mk(undefined, 3).players[0].area, 'forest');
+  eq(mk('moon', 3).players[0].area, 'forest');
+});
+test('island: two-tablet poses carry the area (anything else means the forest)', () => {
+  eq(cleanPose({ x: 2300, y: 1500, a: 'island' }).a, 'island');
+  eq(cleanPose({ x: 2300, y: 1500 }).x, 2300);
+  eq(cleanPose({ x: 10, y: 10, a: '<b>' }).a, 'forest');
+});

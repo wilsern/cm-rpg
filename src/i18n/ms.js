@@ -165,5 +165,26 @@ export default {
   'pp.controls': 'Kawalan', 'pp.ctl.tap': 'Ketik tanah untuk berjalan', 'pp.ctl.stick': 'Kayu bedik + lompat + pusing kamera',
   'pp.gfxTip': '2D dan 3D boleh ditukar bila-bila masa tanpa hilang kemajuan. 3D paling banyak 30 bingkai sesaat dan menurunkan resolusi sendiri jika terlalu perlahan. Model 3D sebenar Luna, Mimi dan Coco belum siap; kini model sementara digunakan.',
   'pp.meter2d': 'Paparan sekarang 2D.', 'pp.meter3d': '{fps} bingkai/saat · {calls} lukisan · {tris} segi tiga\n{geo} geometri · {tex} tekstur · skala {scale} · memori {heap} MB · cadangan: {rec}',
-  'pp.heroGlb': 'model sebenar', 'pp.heroLoading': 'memuatkan', 'pp.heroTemp': 'model sementara'
+  'pp.heroGlb': 'model sebenar', 'pp.heroLoading': 'memuatkan', 'pp.heroTemp': 'model sementara',
+  // Paradise Island, step I1
+  "place.island": "Pulau Syurga",
+  "place.beach": "Pantai Kelapa",
+  "place.village": "Kampung Pulau",
+  "place.lagoon": "Lagun Air Terjun",
+  "place.cliff": "Tebing Langit",
+  "place.ruins": "Runtuhan Purba",
+  "place.cave": "Gua Kristal",
+  "place.bay": "Teluk Pelangi",
+  "quest.island": "Terokai pulau ini! Jalan ke bot di jeti untuk kembali ke hutan",
+  "float.boatLocked": "Kalahkan bos peringkat 1, kemudian bot boleh belayar!",
+  "float.homeIsland": "Kembali ke Kampung Pulau!",
+  "boat.toIsland": "Ke Pulau Syurga",
+  "boat.toIsland.lead": "Bot sudah sedia! Mahu belayar ke Pulau Syurga?",
+  "boat.toForest": "Kembali ke hutan",
+  "boat.toForest.lead": "Mahu naik bot kembali ke kem hutan?",
+  "boat.go": "Jom belayar!",
+  "boat.stay": "Nanti dulu",
+  "boat.arrivedIsland": "Tiba di Pulau Syurga!",
+  "boat.arrivedForest": "Kembali ke hutan!",
+  "map.boat": "Jeti"
 };

@@ -3,7 +3,10 @@
 // so do not add rnd() calls here without expecting the 2D picture to change.
 import { clamp } from '../app/util.js';
 
-export const W = 2000, H = 1400, SPD = 170;
+export const FW = 2000, FH = 1400, SPD = 170;   // the forest's size
+// W and H are the size of the area the hero is in now (forest or Paradise Island); setWorldSize() changes them.
+export let W = FW, H = FH;
+export function setWorldSize(w, h) { W = w; H = h; }
 export const TOWN = { x: 320, y: 330, r: 220 }, FIRE = { x: 340, y: 370 }, SHOP = { x: 245, y: 205 };
 export const SMITH = { x: 432, y: 248 };
 // M3 Fairy Village: three mushroom cottages just outside the camp fence (placed without rnd(), so the map is unchanged).
@@ -27,7 +30,7 @@ export const nearLair = (x, y, r = 200) => Math.hypot(x - LAIR.x, y - LAIR.y) < 
 export const trees = [], stakes = [], menhirs = [];
 export const torches = [{ x: SHOP.x - 78, y: SHOP.y + 60 }, { x: SHOP.x + 82, y: SHOP.y + 60 }];
 for (let i = 0; i < 170; i++) {
-  const x = 40 + rnd() * (W - 80), y = 90 + rnd() * (H - 110), f = inForest(x, y);
+  const x = 40 + rnd() * (FW - 80), y = 90 + rnd() * (FH - 110), f = inForest(x, y);
   if (inTown(x, y, 70) || onPath(x, y, 62) || nearLair(x, y, 190) || Math.hypot(x - OBEL.x, y - OBEL.y) < 90) continue;
   if (!f && rnd() < .4) continue;
   trees.push({ x, y, s: .8 + rnd() * .45, v: (f ? 2 : 0) + (rnd() < .5 ? 1 : 0) });
@@ -35,6 +38,13 @@ for (let i = 0; i < 170; i++) {
 for (let a = 0; a < Math.PI * 2; a += .15) { if (a > .02 && a < .62) continue; stakes.push({ x: TOWN.x + Math.cos(a) * TOWN.r, y: TOWN.y + Math.sin(a) * TOWN.r, h: 30 + rnd() * 10 }); }
 for (const a of [.02, .62]) torches.push({ x: TOWN.x + Math.cos(a) * (TOWN.r + 8), y: TOWN.y + Math.sin(a) * (TOWN.r + 8) });
 for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; menhirs.push({ x: LAIR.x + Math.cos(a) * 135, y: LAIR.y + Math.sin(a) * 100, h: 40 + rnd() * 18 }); }
+
+// Island step I1: a little sea cove on the forest's west edge, with a pier and the boat to Paradise Island
+// (placed without rnd(), clear of every tree, so the forest is otherwise unchanged).
+export const COVE = { x: -20, y: 745, rx: 140, ry: 150 };
+export const FPIER = { x0: 175, y0: 735, x1: 70, y1: 760, hw: 24 };
+export const FDOCK = { x: 92, y: 756 }, FBOAT = { x: 40, y: 810 }, FARRIVE = { x: 200, y: 740 };
+export const inCove = (x, y) => ((x - COVE.x) / COVE.rx) ** 2 + ((y - COVE.y) / COVE.ry) ** 2 < 1 && segD(x, y, [FPIER.x0, FPIER.y0], [FPIER.x1, FPIER.y1]) > FPIER.hw;
 
 export const solids = [
   ...trees.map(t => ({ x: t.x, y: t.y, r: 18 * t.s })), ...stakes.map(s => ({ x: s.x, y: s.y, r: 11 })),

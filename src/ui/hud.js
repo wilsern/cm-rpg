@@ -21,7 +21,9 @@ export function hud() {
 export function questHud() {
   const p = P(), el = $('quest');
   if (!G.playing) { el.textContent = ''; el.hidden = true; return; }
-  el.hidden = false; const n = stageNeed(p);
+  el.hidden = false;
+  if (G.area === 'island') { el.innerHTML = `<b>${esc(t('place.island'))}</b> · ${esc(t('quest.island'))}`; return; }
+  const n = stageNeed(p);
   const line = p.seal ? t(isFinalStage(p.stage) ? 'quest.sealedFinal' : 'quest.sealed') : p.skills < n ? t('quest.kill', { a: p.skills, b: n }) : t('quest.trial');
   const stage = t('quest.stage', { n: p.stage, m: STAGE_COUNT }), round = (p.round || 1) > 1 ? t('quest.round', { r: p.round }) + ' · ' : '';
   el.innerHTML = `<b>${esc(round + stage)}</b> · ${esc(line)}`;
@@ -29,7 +31,7 @@ export function questHud() {
 
 export function bossHud() {
   const b = G.mons.find(m => m.boss);
-  const show = b && G.playing && Math.hypot(G.hero.x - b.rx, G.hero.y - b.ry) < 650;
+  const show = b && G.playing && G.area !== 'island' && Math.hypot(G.hero.x - b.rx, G.hero.y - b.ry) < 650;
   $('bossbar').hidden = !show;
   if (show) { $('bossname').textContent = t('boss.bar', { name: t('boss.' + b.k), n: b.lvl }); $('bossfill').style.width = (b.hp / b.max * 100) + '%'; }
 }

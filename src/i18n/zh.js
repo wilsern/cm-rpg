@@ -165,5 +165,26 @@ export default {
   'pp.controls': '操作方式', 'pp.ctl.tap': '点地面走路', 'pp.ctl.stick': '摇杆 + 跳 + 转镜头',
   'pp.gfxTip': '2D 和 3D 可以随时切换，进度不变。3D 最多每秒 30 帧，太慢时会自动降低清晰度。Luna、Mimi、Coco 的正式 3D 模型还没做好，现在是临时模型。',
   'pp.meter2d': '现在是 2D 画面。', 'pp.meter3d': '每秒 {fps} 帧 · 绘制 {calls} 次 · 三角形 {tris}\n几何体 {geo} · 贴图 {tex} · 清晰度 {scale} · 内存 {heap} MB · 测量推荐：{rec}',
-  'pp.heroGlb': '正式模型', 'pp.heroLoading': '载入中', 'pp.heroTemp': '临时模型'
+  'pp.heroGlb': '正式模型', 'pp.heroLoading': '载入中', 'pp.heroTemp': '临时模型',
+  // Paradise Island, step I1
+  "place.island": "天堂岛",
+  "place.beach": "椰子海滩",
+  "place.village": "海岛村",
+  "place.lagoon": "瀑布湖",
+  "place.cliff": "天空悬崖",
+  "place.ruins": "古代遗迹",
+  "place.cave": "水晶洞穴",
+  "place.bay": "彩虹湾",
+  "quest.island": "自由探索小岛！走到码头的船可以回森林",
+  "float.boatLocked": "打败第一关的魔王，船就可以出海了！",
+  "float.homeIsland": "回到海岛村！",
+  "boat.toIsland": "去天堂岛",
+  "boat.toIsland.lead": "小船准备好了！要出海去天堂岛吗？",
+  "boat.toForest": "回森林",
+  "boat.toForest.lead": "要坐船回森林营地吗？",
+  "boat.go": "出发！",
+  "boat.stay": "先不去",
+  "boat.arrivedIsland": "到达天堂岛！",
+  "boat.arrivedForest": "回到森林！",
+  "map.boat": "码头"
 };

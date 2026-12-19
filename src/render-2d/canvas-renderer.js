@@ -3,14 +3,16 @@
 import { G, P, burst } from '../app/game-state.js';
 import { $, clamp, shade } from '../app/util.js';
 import { t } from '../i18n/index.js';
-import { SMITH, HOUSES } from '../world/map.js';
+import { SMITH, HOUSES, COVE, FPIER, FBOAT, FDOCK } from '../world/map.js';
+import { drawIsland, disposeIsland } from './island-2d.js';
+import { boatOpen } from '../world/areas.js';
 import { W, H, TOWN, FIRE, SHOP, LAIR, OBEL, FOR, PATHS, rnd, pk, inTown, onPath, trees, stakes, menhirs, torches } from '../world/map.js';
 import { RAR_COLORS } from '../combat/loot.js';
 import { stageNeed } from '../combat/combat-rules.js';
 import { SPRITES, spritesReady, loadSprites } from './sprites.js';
 
 // The other tablet's hero, when one is connected and playing (set by the net session).
-const partnerShown = () => { const pt = G.partner; return pt && pt.p && performance.now() - pt.at < 3000 ? pt : null; };
+const partnerShown = () => { const pt = G.partner; return pt && pt.p && (pt.a || 'forest') === 'forest' && performance.now() - pt.at < 3000 ? pt : null; };
 
 export const HERO_H = 96;   // drawn height of a hero sprite in world units (ears included)
 // Draws Luna, Mimi or Coco from their sprites, facing the way they walk (dir: front | front45 | back45 | back | side).
@@ -56,7 +58,19 @@ function paintBg(){bgC=document.createElement('canvas');bgC.width=W;bgC.height=H
   c.strokeStyle='rgba(190,40,18,.6)';c.lineWidth=4;c.beginPath();c.ellipse(LAIR.x,LAIR.y,105,76,0,0,7);c.stroke();c.lineWidth=2;c.beginPath();c.ellipse(LAIR.x,LAIR.y,88,63,0,0,7);c.stroke();
   for(let i=0;i<12;i++){const a=i/12*Math.PI*2;c.fillStyle='rgba(220,60,30,.6)';c.font='bold 14px Georgia,serif';c.textAlign='center';c.fillText('ᚱᚢᚾᛖᛋᚦᚨ'[i%7],LAIR.x+Math.cos(a)*96,LAIR.y+Math.sin(a)*70+5)}
   for(let i=0;i<80;i++){const x=rnd()*W,y=rnd()*H;if(inTown(x,y,40)||onPath(x,y))continue;const r=5+rnd()*12;ell(c,x+3,y+3,r,r*.6,'rgba(0,0,0,.4)');c.beginPath();c.ellipse(x,y,r,r*.7,0,0,7);c.fillStyle=rgrad(c,x,y,r,'#a59e8e','#6e685c','#38342c');c.fill()}
+  paintCove(c);
 }
+// Island step I1: the sea cove with the pier on the forest's west edge (drawn without rnd()).
+function paintCove(c){const{x,y,rx,ry}=COVE;ell(c,x,y,rx+26,ry+24,'#8a7a52');ell(c,x,y,rx+12,ry+10,'#2a5a6a');
+  const g=c.createRadialGradient(x,y,10,x,y,rx);g.addColorStop(0,'#1e6a8a');g.addColorStop(1,'#184858');c.fillStyle=g;c.beginPath();c.ellipse(x,y,rx,ry,0,0,7);c.fill();
+  c.strokeStyle='rgba(180,230,255,.25)';c.lineWidth=2;for(const[wx,wy]of[[20,690],[60,800],[10,850],[80,700]]){c.beginPath();c.moveTo(wx,wy);c.quadraticCurveTo(wx+10,wy-4,wx+20,wy);c.stroke()}
+  const L=Math.hypot(FPIER.x1-FPIER.x0,FPIER.y1-FPIER.y0),a=Math.atan2(FPIER.y1-FPIER.y0,FPIER.x1-FPIER.x0);c.save();c.translate(FPIER.x0,FPIER.y0);c.rotate(a);
+  c.fillStyle='rgba(0,0,0,.35)';c.fillRect(4,-FPIER.hw+6,L,FPIER.hw*2);for(let d=0;d<L;d+=12){c.fillStyle=(d/12)%2?'#6a4a2a':'#7a5632';c.fillRect(d,-FPIER.hw,11,FPIER.hw*2)}
+  c.fillStyle='#3a2414';c.fillRect(0,-FPIER.hw-4,L,5);c.fillRect(0,FPIER.hw-1,L,5);c.restore()}
+function drawBoatF(c){const{x,y}=FBOAT,b=Math.sin(G.T*1.8)*2.5;ell(c,x,y+14,46,9,'rgba(0,0,0,.4)');c.save();c.translate(x,y+b);
+  c.beginPath();c.moveTo(-46,-5);c.lineTo(46,-5);c.lineTo(34,13);c.lineTo(-34,13);c.closePath();c.fillStyle='#6a4420';c.fill();c.strokeStyle='#1e1008';c.lineWidth=2;c.stroke();
+  c.fillStyle='#3a2414';c.fillRect(-2,-74,5,70);c.beginPath();c.moveTo(4,-70);c.lineTo(40,-12);c.lineTo(4,-12);c.closePath();c.fillStyle='#e8dcc0';c.fill();c.strokeStyle='#8a7a52';c.stroke();
+  c.beginPath();c.moveTo(3,-80);c.lineTo(20,-75);c.lineTo(3,-70);c.closePath();c.fillStyle='#8a5ac8';c.fill();c.restore()}
 
 function treeSprite(dark){const t=document.createElement('canvas');t.width=130;t.height=160;const c=t.getContext('2d');
   const g=c.createLinearGradient(56,0,76,0);g.addColorStop(0,'#5a3c22');g.addColorStop(1,'#1e1208');c.fillStyle=g;c.beginPath();c.moveTo(56,154);c.lineTo(60,92);c.lineTo(71,92);c.lineTo(76,154);c.closePath();c.fill();
@@ -121,7 +135,8 @@ let cv=null,ctx=null,lightC=null,lc=null,cw=800,ch=500,dpr=1,scale=1,ro=null;
 export function resize(){const r=cv.getBoundingClientRect();dpr=Math.min(2,window.devicePixelRatio||1);cw=r.width||800;ch=r.height||500;cv.width=Math.round(cw*dpr);cv.height=Math.round(ch*dpr);lightC.width=cv.width;lightC.height=cv.height;scale=cw<640?cw/520:cw/880}
 const DARK={dark:.62,mid:.45,bright:.18};
 function label(c,txt,x,y,col,size=14){c.font=`800 ${size}px system-ui,"PingFang SC",sans-serif`;c.textAlign='center';c.lineWidth=3.5;c.strokeStyle='#000';c.strokeText(txt,x,y);c.fillStyle=col;c.fillText(txt,x,y)}
-export function draw(){const c=ctx,vw=cw/scale,vh=ch/scale,p=P();G.camX=clamp(G.hero.x-vw/2,0,Math.max(0,W-vw));G.camY=clamp(G.hero.y-vh/2,0,Math.max(0,H-vh));
+export function draw(){if(G.area==='island')return drawIsland(ctx,cw,ch,dpr,scale);
+  const c=ctx,vw=cw/scale,vh=ch/scale,p=P();G.camX=clamp(G.hero.x-vw/2,0,Math.max(0,W-vw));G.camY=clamp(G.hero.y-vh/2,0,Math.max(0,H-vh));
   c.setTransform(dpr,0,0,dpr,0,0);c.fillStyle='#0b0908';c.fillRect(0,0,cw,ch);
   c.setTransform(dpr*scale,0,0,dpr*scale,-G.camX*dpr*scale,-G.camY*dpr*scale);
   c.drawImage(bgC,0,0);
@@ -137,6 +152,7 @@ export function draw(){const c=ctx,vw=cw/scale,vh=ch/scale,p=P();G.camX=clamp(G.
   if(inV(SHOP.x,SHOP.y,200))ents.push([SHOP.y+54,()=>drawShop(c)]);
   if(inV(SMITH.x,SMITH.y,160))ents.push([SMITH.y+20,()=>drawSmith(c)]);
   for(const h of HOUSES)if(inV(h.x,h.y,120))ents.push([h.y+10,()=>drawHouse(c,h)]);
+  if(inV(FBOAT.x,FBOAT.y,160))ents.push([FBOAT.y,()=>drawBoatF(c)]);
   if(G.playing&&p.pet){petFollow(G.hero.x,G.hero.y,G.hero.face);ents.push([PET.y,()=>drawPet(c,PET.x,PET.y,G.T,1)])}
   for(const m of G.mons)if(inV(m.rx,m.ry,200))ents.push([m.ry,()=>{if(m.boss){c.globalCompositeOperation='lighter';ell(c,m.rx,m.ry,60+Math.sin(G.T*4)*6,22,'rgba(255,60,20,.25)');c.globalCompositeOperation='source-over'}drawMon(c,m,m.rx,m.ry,m.boss?2.2:1)}]);
   if(G.playing)ents.push([G.hero.y,()=>{c.globalAlpha=G.hero.inv>0&&Math.floor(G.T*10)%2?.55:1;drawHero(c,G.hero.x,G.hero.y-(G.hero.jz||0),p,G.hero.walk,G.hero.face,1,G.hero.dir||'front');c.globalAlpha=1}]);
@@ -158,6 +174,7 @@ export function draw(){const c=ctx,vw=cw/scale,vh=ch/scale,p=P();G.camX=clamp(G.
   if(pt&&inV(pt.rx,pt.ry))label(c,`${pt.n} Lv${pt.l}`,pt.rx,pt.ry-(spritesReady(pt.ch)?HERO_H+12:82),shade(pt.c,.5),14);
   if(G.playing)label(c,`${p.name}`,G.hero.x,G.hero.y-(spritesReady(p.char)?HERO_H+12:82),shade(p.color,.5),14);
   if(inV(SMITH.x,SMITH.y,160))label(c,t('map.smith'),SMITH.x,SMITH.y-92,'#ffcf8a',14);
+  if(inV(FDOCK.x,FDOCK.y,160))label(c,(boatOpen(p)?'⛵ ':'🔒 ')+t('map.boat'),FDOCK.x+20,FDOCK.y-74,'#bfeaff',14);
   if(inV(OBEL.x,OBEL.y))label(c,t(ost==='ready'?'map.obelReady':ost==='done'?'map.obelDone':'map.obel'),OBEL.x,OBEL.y-96,ost==='ready'?'#9fd0ff':'#cbbf9f',14);
   c.font='900 22px "Noto Serif CJK SC",Georgia,serif';for(const f of G.fx){c.globalAlpha=Math.max(0,1-f.t/1.4);label(c,f.txt,f.x,f.y-f.t*40,f.c,20)}c.globalAlpha=1;
   c.setTransform(dpr,0,0,dpr,0,0);const vg=c.createRadialGradient(cw/2,ch/2,Math.min(cw,ch)*.35,cw/2,ch/2,Math.max(cw,ch)*.75);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.55)');c.fillStyle=vg;c.fillRect(0,0,cw,ch)}
@@ -175,7 +192,7 @@ export function screenToWorld(clientX, clientY) {
   const r = cv.getBoundingClientRect();
   return { x: clamp(G.camX + (clientX - r.left) / scale, 30, W - 30), y: clamp(G.camY + (clientY - r.top) / scale, 50, H - 20) };
 }
-export function dispose() { ro?.disconnect(); ro = null; cv = null; ctx = null; lightC = null; lc = null; bgC = null; TS = []; }
+export function dispose() { disposeIsland(); ro?.disconnect(); ro = null; cv = null; ctx = null; lightC = null; lc = null; bgC = null; TS = []; }
 
 // ---- M4 drawings: demon king, blacksmith, pet, special attacks ----
 // The demon king: a horned shadow lord in a red cape, with a crown and glowing eyes (stage 5 boss).
@@ -195,8 +212,8 @@ function drawSmith(c){const{x,y}=SMITH;ell(c,x+6,y+18,52,12,'rgba(0,0,0,.5)');
   c.save();c.translate(x+30,y-26);c.rotate(-.5+Math.sin(G.T*3)*.15);c.fillStyle='#6a4a2a';c.fillRect(-2,0,4,20);c.fillStyle='#8a8a92';c.fillRect(-8,-4,16,7);c.strokeRect(-8,-4,16,7);c.restore();
   if(Math.random()<.2)burst(x-10,y-20,1,'#ffb040',30,.6,2,40)}
 // The pet: "Little Star", a small winged star sprite that bobs beside the hero.
-const PET={x:0,y:0,on:false};
-function petFollow(hx,hy,face){const tx=hx-40*face,ty=hy-8;if(!PET.on){PET.x=tx;PET.y=ty;PET.on=true}PET.x+=(tx-PET.x)*.08;PET.y+=(ty-PET.y)*.08}
+export const PET={x:0,y:0,on:false};
+export function petFollow(hx,hy,face){const tx=hx-40*face,ty=hy-8;if(!PET.on){PET.x=tx;PET.y=ty;PET.on=true}PET.x+=(tx-PET.x)*.08;PET.y+=(ty-PET.y)*.08}
 export function drawPet(c,x,y,t,s=1){c.save();c.translate(x,y);c.scale(s,s);const b=Math.sin(t*4)*4,f=Math.sin(t*18)*.5;
   ell(c,0,0,12,4,'rgba(0,0,0,.4)');c.translate(0,-30+b);
   c.globalCompositeOperation='lighter';ell(c,0,0,22,22,'rgba(255,230,140,.25)');c.globalCompositeOperation='source-over';

@@ -3,6 +3,7 @@ import { G, P, float, burst } from '../app/game-state.js';
 import { $ } from '../app/util.js';
 import { t } from '../i18n/index.js';
 import { TOWN } from '../world/map.js';
+import { VILLAGE } from '../world/island.js';
 import { maxHp } from '../combat/combat-rules.js';
 import { save } from '../systems/save-manager.js';
 import { audio, beep } from '../systems/audio.js';
@@ -40,8 +41,9 @@ export function wireControls() {
   $('btown').addEventListener('click', () => {
     audio(); if (G.mode !== 'play') return; const hero = G.hero;
     burst(hero.x, hero.y - 30, 40, '#6aaaff', 120, .8, 3);
-    hero.x = TOWN.x + 40; hero.y = TOWN.y + 120; hero.tx = null; hero.inv = 1.5;
-    burst(hero.x, hero.y - 30, 40, '#6aaaff', 120, .8, 3); float(hero.x, hero.y - 80, t('float.home'), '#9fd0ff'); beep(500, .1); beep(750, .15, .1);
+    const isl = G.area === 'island', home = isl ? VILLAGE : { x: TOWN.x + 40, y: TOWN.y + 120 };   // on the island: the village
+    hero.x = home.x; hero.y = home.y + (isl ? 30 : 0); hero.tx = null; hero.inv = 1.5;
+    burst(hero.x, hero.y - 30, 40, '#6aaaff', 120, .8, 3); float(hero.x, hero.y - 80, t(isl ? 'float.homeIsland' : 'float.home'), '#9fd0ff'); beep(500, .1); beep(750, .15, .1);
   });
   $('bswap').addEventListener('click', () => { audio(); if (G.mode === 'play') openMenu(); });
   $('bset').addEventListener('click', () => { audio(); if (G.mode === 'play') openParent(); });

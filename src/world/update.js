@@ -2,7 +2,10 @@
 import { G, P, float, burst } from '../app/game-state.js';
 import { ri, clamp } from '../app/util.js';
 import { t } from '../i18n/index.js';
-import { W, H, SPD, FIRE, SHOP, SMITH, LAIR, OBEL, solids, inTown, nearLair } from './map.js';
+import { W, H, SPD, FIRE, SHOP, SMITH, LAIR, OBEL, solids, inTown, nearLair, inCove, FDOCK } from './map.js';
+import { isolids, islandMove, IDOCK, placeOf } from './island.js';
+import { onIsland, boatOpen } from './areas.js';
+import { openBoat } from '../ui/boat.js';
 import { openSmith } from '../ui/smith.js';
 import { stickToWorld } from '../render/renderer.js';
 import { simMons } from './monster-ai.js';
@@ -21,8 +24,9 @@ export function update(dt) {
   for (const m of G.mons) { m.ph += dt; if (m.flash > 0) m.flash -= dt; }
   for (const q of G.parts) { q.t += dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vx *= .97; q.vy *= .97; }
   G.parts = G.parts.filter(q => q.t < q.l);
-  if (Math.random() < dt * 16) burst(FIRE.x + ri(-10, 10), FIRE.y - 24, 1, '#ffb040', 20, 1.3, 2, 70);
-  if (G.mons.some(m => m.boss) && Math.random() < dt * 8) burst(LAIR.x + ri(-90, 90), LAIR.y + ri(-60, 60), 1, '#ff4a1a', 10, 1.5, 2, 40);
+  const isl = onIsland();
+  if (!isl && Math.random() < dt * 16) burst(FIRE.x + ri(-10, 10), FIRE.y - 24, 1, '#ffb040', 20, 1.3, 2, 70);
+  if (!isl && G.mons.some(m => m.boss) && Math.random() < dt * 8) burst(LAIR.x + ri(-90, 90), LAIR.y + ri(-60, 60), 1, '#ff4a1a', 10, 1.5, 2, 40);
   if (G.isHost) simMons(dt);
   else { const k = Math.min(1, dt * 10); for (const m of G.mons) { if (G.foe === m) continue; m.rx += (m.x - m.rx) * k; m.ry += (m.y - m.ry) * k; } }
   if (G.mode !== 'play' || !G.playing) return;
@@ -36,13 +40,33 @@ export function update(dt) {
   if (dx || dy) hero.tx = null;
   else if (hero.tx != null) { const ex = hero.tx - hero.x, ey = hero.ty - hero.y, d = Math.hypot(ex, ey); if (d < 6) hero.tx = null; else { dx = ex / d; dy = ey / d; } }
   if (dx || dy) {
-    const l = Math.hypot(dx, dy), ax = Math.abs(dx), ay = Math.abs(dy);
-    hero.x += dx / l * SPD * dt; hero.y += dy / l * SPD * dt; if (ax > .2) hero.face = dx > 0 ? 1 : -1; hero.walk += dt;
+    const l = Math.hypot(dx, dy), ax = Math.abs(dx), ay = Math.abs(dy), mx = dx / l * SPD * dt, my = dy / l * SPD * dt;
+    if (isl) { const n = islandMove(hero.x, hero.y, mx, my); if (n) { hero.x = n.x; hero.y = n.y; } else hero.tx = null; }   // water and cliff edges stop the hero
+    else {
+      const ox = hero.x, oy = hero.y; hero.x += mx; hero.y += my;
+      if (inCove(hero.x, hero.y)) { if (!inCove(ox + mx, oy)) hero.y = oy; else if (!inCove(ox, oy + my)) hero.x = ox; else { hero.x = ox; hero.y = oy; hero.tx = null; } }   // the sea cove
+    }
+    if (ax > .2) hero.face = dx > 0 ? 1 : -1; hero.walk += dt;
     hero.dir = ay > ax * 1.6 ? (dy > 0 ? 'front' : 'back') : ax > ay * 1.6 ? 'side' : (dy > 0 ? 'front45' : 'back45');   // which sprite view to show
   } else hero.walk = 0;
   hero.x = clamp(hero.x, 30, W - 30); hero.y = clamp(hero.y, 50, H - 20);
-  for (const o of solids) { const ex = hero.x - o.x, ey = hero.y - o.y, d = Math.hypot(ex, ey); if (d < o.r && d > 0) { hero.x = o.x + ex / d * o.r; hero.y = o.y + ey / d * o.r; } }
+  for (const o of isl ? isolids : solids) { const ex = hero.x - o.x, ey = hero.y - o.y, d = Math.hypot(ex, ey); if (d < o.r && d > 0) { hero.x = o.x + ex / d * o.r; hero.y = o.y + ey / d * o.r; } }
 
+  // the boat: walk to the end of the pier
+  const dock = isl ? IDOCK : FDOCK;
+  if (Math.hypot(hero.x - dock.x, hero.y - dock.y) < 34) {
+    if (!hero.atDock) {
+      hero.atDock = true;
+      if (isl || boatOpen(p)) { openBoat(); return; }
+      if (G.T - G.warnT > 2) { G.warnT = G.T; float(hero.x, hero.y - 90, t('float.boatLocked'), '#9fd0ff'); }
+    }
+  } else hero.atDock = false;
+  if (isl) {   // Paradise Island: no monsters yet (they come with the mission); a banner names each place on arrival
+    const pl = placeOf(hero.x, hero.y);
+    if (pl && pl.id !== hero.place && G.T - (hero.placeT || -9) > 1.5) { hero.placeT = G.T; float(hero.x, hero.y - 110, t('place.' + pl.id), '#ffe9a0'); }
+    hero.place = pl ? pl.id : null;
+    return;
+  }
   if (!p.seal && nearLair(hero.x, hero.y, 175)) {
     const lx = hero.x - LAIR.x, ly = hero.y - LAIR.y, ld = Math.hypot(lx, ly) || 1;
     hero.x = LAIR.x + lx / ld * 175; hero.y = LAIR.y + ly / ld * 175; hero.tx = null;

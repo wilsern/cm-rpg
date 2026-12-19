@@ -12,7 +12,10 @@ import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { G, P } from '../app/game-state.js';
 import { t } from '../i18n/index.js';
 import { shade } from '../app/util.js';
-import { W, H, TOWN, FIRE, SHOP, SMITH, HOUSES, LAIR, OBEL, trees, stakes, menhirs, torches } from '../world/map.js';
+import { W, H, TOWN, FIRE, SHOP, SMITH, HOUSES, LAIR, OBEL, trees, stakes, menhirs, torches, FBOAT, FDOCK } from '../world/map.js';
+import { PLACES, IDOCK } from '../world/island.js';
+import { buildIsland, boatModel } from './island-3d.js';
+import { boatOpen } from '../world/areas.js';
 import { groundCanvas, overlay, label, obelState } from '../render-2d/canvas-renderer.js';
 import { S, GEO, mat, monster, tempHero, pet, coin, chest, tent, forge, house, campfire, torch, obelisk, blobTexture, disposeShared } from './models.js';
 import { profileFor, AdaptiveScale, Benchmark, FRAME_MS } from './quality.js';
@@ -95,13 +98,24 @@ function setScale() { R.renderer.setPixelRatio(Math.min(2, window.devicePixelRat
 
 const DARK = { dark: .55, mid: .8, bright: 1.15 };
 function rebuildLights() {
-  const { scene } = R;
+  const { scene } = R, isl = G.area === 'island'; R.litFor = G.area || 'forest';
   for (const l of R.lights || []) { scene.remove(l); l.dispose?.(); if (l.shadow?.map) l.shadow.map.dispose(); }
   const k = DARK[G.store.settings.bright] ?? .8;
+  if (isl) {   // Paradise Island: sunny daytime
+    const hemi = new THREE.HemisphereLight('#ffffff', '#6a8a4a', 1.5 * (.6 + k * .5)), sun = new THREE.DirectionalLight('#fff2d8', 1.6 * (.6 + k * .5));
+    sun.position.set(-8, 20, 10);
+    if (R.prof.shadows) { sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 60 }); }
+    R.moon = sun; R.lights = [hemi, sun, sun.target]; R.fireLight = null;
+    if (R.prof.lights >= 2) { const h = new THREE.PointLight('#ffe0b0', 3, 8, 1.8); R.heroLight = h; R.lights.push(h); } else R.heroLight = null;
+    for (const l of R.lights) scene.add(l);
+    scene.fog = new THREE.FogExp2('#9ad8f0', .012); scene.background = new THREE.Color('#7ac4ec');
+    return;
+  }
   const hemi = new THREE.HemisphereLight('#8a9ac8', '#3a2a18', 1.6 * k), moon = new THREE.DirectionalLight('#c8d4ff', 1.1 * k);
   moon.position.set(-8, 20, 10);
   if (R.prof.shadows) { moon.castShadow = true; moon.shadow.mapSize.set(1024, 1024); Object.assign(moon.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 60 }); }
   R.moon = moon; R.lights = [hemi, moon, moon.target];
+  R.fireLight = null;
   if (R.prof.lights >= 1) { const f = new THREE.PointLight('#ff9a40', 18, 14, 1.6); f.position.set(FIRE.x * S, 1.2, FIRE.y * S); R.fireLight = f; R.lights.push(f); }
   if (R.prof.lights >= 2) { const h = new THREE.PointLight('#ffe0b0', 6, 8, 1.8); R.heroLight = h; R.lights.push(h); } else R.heroLight = null;
   for (const l of R.lights) scene.add(l);
@@ -116,7 +130,7 @@ function instanced(geo, material, items, setter) {
 }
 
 function buildWorld() {
-  const { scene } = R;
+  const scene = R.forestG = new THREE.Group(); R.scene.add(scene);   // the forest; Paradise Island is built on its first visit
   rebuildLights();
   // ground: the 2D map's painted ground, scaled to the profile's texture size
   const src = groundCanvas(), gw = R.prof.ground, gc = document.createElement('canvas'); gc.width = gw; gc.height = Math.round(gw * H / W);
@@ -145,13 +159,22 @@ function buildWorld() {
   // lair ring, boss barrier, tap target
   const ring = (r1, r2, color, op) => { const m = new THREE.Mesh(new THREE.RingGeometry(r1, r2, 48), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: op, side: THREE.DoubleSide, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.y = .03; scene.add(m); return m; };
   R.barrier = ring(175 * S - .08, 175 * S + .08, '#ff3214', .5); R.barrier.position.set(LAIR.x * S, .04, LAIR.y * S);
-  R.target = ring(.25, .38, '#ecd38e', .8);
+  R.target = ring(.25, .38, '#ecd38e', .8); R.scene.add(R.target);   // the tap marker works in every area
+  { const b = boatModel(); b.position.set(FBOAT.x * S, 0, FBOAT.y * S); b.rotation.y = -.4; b.scale.setScalar(.85); scene.add(b); }
   // blob shadows (one draw for all characters)
   R.blobs = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: blobTexture(), transparent: true, depthWrite: false }), 64);
-  R.blobs.frustumCulled = false; scene.add(R.blobs);
+  R.blobs.frustumCulled = false; R.scene.add(R.blobs);
 }
 
 // ---- per-frame ----
+// Shows the forest or Paradise Island (built the first time the boat arrives there).
+function syncArea() {
+  const isl = G.area === 'island';
+  if (isl && !R.islandG) { R.islandG = buildIsland(R.prof); R.scene.add(R.islandG); }
+  R.forestG.visible = !isl; if (R.islandG) R.islandG.visible = isl;
+  if (R.litFor !== (G.area || 'forest')) rebuildLights();
+  if (isl) { const ft = R.islandG.userData.falls; ft.offset.y = (ft.offset.y + .02) % 1; }
+}
 function project(x, h, y) {
   const v = R.v.set(x * S, h, y * S).project(R.camera);
   if (v.z > 1 || v.z < -1) return null;
@@ -160,7 +183,7 @@ function project(x, h, y) {
 
 function syncMonsters(dt) {
   const seen = new Set();
-  for (const m of G.mons) {
+  for (const m of G.area === 'island' ? [] : G.mons) {   // monsters live in the forest
     let g = R.mons.get(m.id);
     if (!g || g.userData.kind !== m.k || g.userData.boss !== !!m.boss) {
       if (g) release(g);
@@ -185,7 +208,7 @@ function release(g) { R.scene.remove(g); const key = g.userData.kind + (g.userDa
 
 function syncDrops() {
   const seen = new Set();
-  for (const d of G.drops) {
+  for (const d of G.area === 'island' ? [] : G.drops) {
     let o = R.drops.get(d); if (!o) { o = d.t === 'coin' ? coin() : chest(); R.scene.add(o); R.drops.set(d, o); }
     seen.add(d); o.position.set(d.x * S, d.t === 'coin' ? Math.sin(G.T * 5 + d.x) * .06 : 0, d.y * S);
     if (d.t === 'coin') o.rotation.y = G.T * 3 + d.x;
@@ -216,7 +239,7 @@ function syncHeroes(dt) {
     const hero = placeHero('hero', G.hero.x, G.hero.y, p.char, !!G.hero.walk, (G.hero.jz || 0) * S, dt);
     hero.visible = !(G.hero.inv > 0 && Math.floor(G.T * 10) % 2);
   } else if (R.hero) R.hero.visible = false;
-  const pt = G.partner && G.partner.p && performance.now() - G.partner.at < 3000 ? G.partner : null;
+  const pt = G.partner && G.partner.p && (G.partner.a || 'forest') === (G.area || 'forest') && performance.now() - G.partner.at < 3000 ? G.partner : null;
   if (pt) placeHero('partner', pt.rx, pt.ry, pt.ch, !!pt.walk, 0, dt).visible = true; else if (R.partner) R.partner.visible = false;
   // pet
   const wantPet = G.playing && p.pet;
@@ -240,12 +263,16 @@ function syncBlobs() {
   if (!R.prof.shadows) {
     if (G.playing) put(G.hero.x, G.hero.y, 1.1);
     if (R.partner?.visible) put(G.partner.rx, G.partner.ry, 1.1);
-    for (const m of G.mons) put(m.rx, m.ry, m.k === 'demon' ? 2.2 : m.boss ? 2.4 : 1.1);
+    if (G.area !== 'island') for (const m of G.mons) put(m.rx, m.ry, m.k === 'demon' ? 2.2 : m.boss ? 2.4 : 1.1);
   }
   R.blobs.count = n; R.blobs.instanceMatrix.needsUpdate = true;
 }
 
 function syncProps() {
+  R.target.visible = G.playing && G.hero.tx != null;
+  if (R.target.visible) { R.target.position.set(G.hero.tx * S, .05, G.hero.ty * S); R.target.scale.setScalar(1 + Math.sin(G.T * 8) * .15); }
+  if (R.heroLight && G.playing) R.heroLight.position.set(G.hero.x * S, 2.2, G.hero.y * S);
+  if (G.area === 'island') return;
   const fl = .8 + Math.sin(G.T * 9) * .15 + Math.sin(G.T * 23) * .07;
   R.fire.userData.flame.scale.set(.3 * fl, .8 * (1.6 - fl * .6), .3 * fl);
   if (R.fireLight) R.fireLight.intensity = 16 * fl;
@@ -254,10 +281,7 @@ function syncProps() {
   const st = obelState(); R.obel.userData.rune.visible = st !== 'locked'; R.obel.userData.rune.material.color.set(st === 'done' ? '#9fe8ff' : '#5a8aff');
   R.barrier.visible = G.playing && !P().seal && Math.hypot(G.hero.x - LAIR.x, G.hero.y - LAIR.y) < 420;
   R.barrier.material.opacity = .35 + Math.sin(G.T * 3) * .15;
-  R.target.visible = G.playing && G.hero.tx != null;
-  if (R.target.visible) { R.target.position.set(G.hero.tx * S, .05, G.hero.ty * S); R.target.scale.setScalar(1 + Math.sin(G.T * 8) * .15); }
   R.fairy.material.color.setScalar(.8 + Math.sin(G.T * 2) * .2);
-  if (R.heroLight && G.playing) R.heroLight.position.set(G.hero.x * S, 2.2, G.hero.y * S);
 }
 
 function placeCamera(dt) {
@@ -285,7 +309,7 @@ function drawOverlay() {
   for (let i = 0; i < parts.length; i += step) { const q = parts[i], s = project(q.x, .6, q.y); if (!s) continue; const a = 1 - q.t / q.l; c.globalAlpha = Math.max(0, a); c.fillStyle = q.c; c.beginPath(); c.arc(s[0], s[1], Math.max(.8, q.s * a), 0, 7); c.fill(); }
   c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
   // monster names and life bars
-  for (const m of G.mons) {
+  for (const m of G.area === 'island' ? [] : G.mons) {
     const hgt = m.k === 'demon' ? 3.4 : m.boss ? 2.6 : m.k === 'bat' ? 1.6 : 1.4, s = project(m.rx, hgt, m.ry); if (!s) continue;
     const w = m.boss ? 90 : 40;
     label(c, t((m.boss ? 'boss.' : 'mon.') + m.k) + ' Lv' + m.lvl, s[0], s[1] - 8, m.boss ? '#ffcf6a' : '#f2eadb', m.boss ? 16 : 12);
@@ -301,11 +325,17 @@ function drawOverlay() {
   if (R.partner?.visible) tag(G.partner.rx, G.partner.ry, `${G.partner.n} Lv${G.partner.l}`, shade(G.partner.c, .5), G.partner.ch);
   // places
   const place = (x, y, h, txt, col) => { const s = project(x, h, y); if (s) label(c, txt, s[0], s[1], col, 13); };
+  if (G.area === 'island') {
+    for (const pl of PLACES) place(pl.x, pl.y - pl.r * .8, 2.2, t('place.' + pl.id), '#fff2c0');
+    place(IDOCK.x, IDOCK.y, 2.6, '⛵ ' + t('map.boat'), '#bfeaff');
+  } else {
+  place(FDOCK.x, FDOCK.y, 2.6, (boatOpen() ? '⛵ ' : '🔒 ') + t('map.boat'), '#bfeaff');
   const st = obelState();
   place(OBEL.x, OBEL.y, 2.8, t(st === 'ready' ? 'map.obelReady' : st === 'done' ? 'map.obelDone' : 'map.obel'), st === 'ready' ? '#9fd0ff' : '#cbbf9f');
   place(SMITH.x, SMITH.y, 3.0, t('map.smith'), '#ffcf8a');
   place(SHOP.x, SHOP.y + 20, 3.6, t('map.shop'), '#ffe0a0');
   place(HOUSES[0].x, HOUSES[0].y, 3.2, t('map.village'), '#ffd0f0');
+  }
   // floating text
   c.font = '900 20px system-ui,sans-serif';
   for (const f of G.fx) { const s = project(f.x, 1.5, f.y + 60); if (!s) continue; c.globalAlpha = Math.max(0, 1 - f.t / 1.4); label(c, f.txt, s[0], s[1] - f.t * 40, f.c, 18); }
@@ -325,6 +355,7 @@ export function draw() {
   if (R.adaptive.frame(since)) setScale();
   R.rendered.push(now); while (R.rendered.length && now - R.rendered[0] > 1000) R.rendered.shift();
   resizeIfNeeded();
+  syncArea();
   syncMonsters(dt); syncDrops(); syncHeroes(dt); syncBlobs(); syncProps(); placeCamera(dt);
   R.renderer.render(R.scene, R.camera);
   drawOverlay();
@@ -386,5 +417,5 @@ export const running = () => !!R;
 export function seen() {
   if (!R) return null;
   const info = h => h ? { char: h.userData.char, temporary: !!h.userData.temporary, visible: h.visible, clips: Object.keys(h.userData.actions || {}) } : null;
-  return { hero: info(R.hero), partner: info(R.partner), monsters: R.mons.size, drops: R.drops.size, yaw: R.yawTarget, scale: R.adaptive.scale, shadows: R.renderer.shadowMap.enabled, pixelRatio: R.renderer.getPixelRatio() };
+  return { area: G.area, island: !!R.islandG?.visible, forest: !!R.forestG?.visible, hero: info(R.hero), partner: info(R.partner), monsters: R.mons.size, drops: R.drops.size, yaw: R.yawTarget, scale: R.adaptive.scale, shadows: R.renderer.shadowMap.enabled, pixelRatio: R.renderer.getPixelRatio() };
 }

@@ -4,6 +4,7 @@ import { G, P } from '../app/game-state.js';
 import { esc, ri } from '../app/util.js';
 import { t } from '../i18n/index.js';
 import { TOWN } from '../world/map.js';
+import { setArea, boatOpen, arrival } from '../world/areas.js';
 import { CHARACTERS, CHAR_IDS } from '../characters/character-data.js';
 import { maxHp } from '../combat/combat-rules.js';
 import { heroesList, spawn } from '../world/spawner.js';
@@ -69,7 +70,9 @@ export const previewYaw = yaw;
 export function play(i) {
   if (isSleeping()) return;   // bedtime: the sleep screen stays
   G.store.cur = i === 1 ? 1 : 0; const p = P(); if (p.hp <= 0) p.hp = maxHp(p);
-  Object.assign(G.hero, { x: TOWN.x + 40 + ri(-20, 20), y: TOWN.y + 120, tx: null, ty: null, face: 1, dir: 'front', walk: 0, inv: 1, atShop: false, atObel: false, ignore: null });
+  const area = setArea(p.area === 'island' && boatOpen(p) ? 'island' : 'forest'); p.area = area;   // resume where this hero was
+  const start = area === 'island' ? arrival('island') : { x: TOWN.x + 40 + ri(-20, 20), y: TOWN.y + 120 };
+  Object.assign(G.hero, { x: start.x, y: start.y, tx: null, ty: null, face: 1, dir: 'front', walk: 0, inv: 1, atShop: false, atObel: false, atDock: false, place: null, ignore: null });
   G.drops = []; G.playing = true;
   if (G.isHost && G.mons.filter(m => !m.boss).length < 6) { const hs = heroesList(); for (let k = 0; k < 10; k++) spawn(hs); }
   save(); closeModal();

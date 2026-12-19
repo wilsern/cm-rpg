@@ -19,6 +19,7 @@ export function newPlayer(name, color, char = 'luna') {
     eq: { weapon: null, helm: null, armor: null, shield: null },
     stats: { math: [0, 0], zh: [0, 0], ms: [0, 0], en: [0, 0] },
     streak: 0, kills: 0, bosses: 0, stage: 1, skills: 0, seal: false,
-    round: 1, power: 0, cards: [], pet: null   // M4: round after the demon king, special power bar, monster cards, pet
+    round: 1, power: 0, cards: [], pet: null,   // M4: round after the demon king, special power bar, monster cards, pet
+    area: 'forest'                               // island step I1: 'forest' or 'island', where this hero last was
   };
 }

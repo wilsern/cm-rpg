@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { netChecks } from './net.mjs';
 import { m4Checks } from './m4.mjs';
 import { m3Checks } from './m3.mjs';
+import { islandChecks } from './island.mjs';
 
 const CHROME = process.env.CHROME_PATH || '/usr/bin/google-chrome';
 const PORT = 8790, BASE = `http://localhost:${PORT}/`;
@@ -229,7 +230,9 @@ try {
   await m4Checks({ newPage, BASE, check, waitQ, answerRight, answerWrong, hook });
   // 10. 3D renderer (M3)
   await m3Checks({ browser, newPage, BASE, check, waitQ, hook });
-  // 11. Two tablets (M2, plus the M4 combo)
+  // 11. Paradise Island, step I1
+  await islandChecks({ newPage, BASE, check, hook });
+  // 12. Two tablets (M2, plus the M4 combo)
   await netChecks({ newPage, BASE, check, waitQ, answerRight, hook, DAYTIME });
 } catch (e) {
   check('Test run crashed', false, e.stack);

@@ -4,7 +4,7 @@
 import { G } from '../app/game-state.js';
 import { BUILD } from '../app/build.js';
 import { clamp } from '../app/util.js';
-import { W, H } from '../world/map.js';
+import { FW as W, FH as H } from '../world/map.js';   // monsters live in the forest
 import { PROTO, versionsMatch } from './protocol.js';
 import { netLink } from '../combat/combat-rules.js';
 import { rewardKill } from '../combat/rewards.js';

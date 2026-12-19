@@ -17,7 +17,7 @@ export const hostId = code => `cmrpg-${code.toLowerCase()}-host`;
 export const guestId = code => `cmrpg-${code.toLowerCase()}-guest-${Math.random().toString(36).slice(2, 8)}`;
 
 const MON_KINDS = ['slime', 'mush', 'bat', 'ghost', 'demon'];
-const DIRS = ['front', 'front45', 'back', 'side'];
+const DIRS = ['front', 'front45', 'back', 'side', 'back45'];
 const CHARS = ['luna', 'mimi', 'coco'];
 const str = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
 const id = v => (typeof v === 'string' && /^[A-Za-z0-9:_-]{1,40}$/.test(v) ? v : null);

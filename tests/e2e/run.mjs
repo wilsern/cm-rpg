@@ -88,6 +88,13 @@ try {
     const dirs = [];
     for (const k of ['ArrowRight', 'ArrowUp', 'ArrowLeft', 'ArrowDown']) { await page.keyboard.down(k); await page.waitForTimeout(250); dirs.push(await page.evaluate(() => [window.__cmrpg.G.hero.dir, window.__cmrpg.G.hero.face])); await page.keyboard.up(k); }
     check('The hero turns to face the walking direction', JSON.stringify(dirs) === JSON.stringify([['side', 1], ['back', 1], ['side', -1], ['front', -1]]), JSON.stringify(dirs));
+    const diag = [];
+    for (const ks of [['ArrowUp', 'ArrowRight'], ['ArrowUp', 'ArrowLeft']]) {
+      for (const k of ks) await page.keyboard.down(k);
+      await page.waitForTimeout(250); diag.push(await page.evaluate(() => [window.__cmrpg.G.hero.dir, window.__cmrpg.G.hero.face]));
+      for (const k of ks) await page.keyboard.up(k);
+    }
+    check('Walking up on a diagonal shows the back-diagonal view from the sheet', JSON.stringify(diag) === JSON.stringify([['back45', 1], ['back45', -1]]), JSON.stringify(diag));
     check('No page errors with the hero sprites', !page.errors.length, page.errors.join(' | '));
     await ctx.close();
   }

@@ -25,7 +25,7 @@ test('first-10-seconds measurement recommends Medium only with plenty of spare f
   const slow = new Benchmark(); r = null; for (let i = 0; i < 400 && !r; i++) r = slow.tick(33.4); eq(r, 'low');
 });
 test('hero preview: turning picks the matching 2D view', () => {
-  eq([0, 45, 90, 180, 270, 315, 360, -90].map(d => viewForYaw(d).v + (viewForYaw(d).mirror ? '-m' : '')), ['front', 'front45', 'sideR', 'back', 'sideL', 'front45-m', 'front', 'sideL']);
+  eq([0, 45, 90, 135, 180, 225, 270, 315, 360, -90].map(d => viewForYaw(d).v + (viewForYaw(d).mirror ? '-m' : '')), ['front', 'front45', 'sideR', 'back45', 'back', 'back45-m', 'sideL', 'front45-m', 'front', 'sideL']);
 });
 test('save: graphics settings default to 2D, auto quality and tap-to-walk; bad values reset', () => {
   const s = fix(structuredClone(V1_SAMPLE)).settings;

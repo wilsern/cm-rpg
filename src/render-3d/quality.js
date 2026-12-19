@@ -46,7 +46,9 @@ export function viewForYaw(deg) {
   if (a < 22.5 || a >= 337.5) return { v: 'front', mirror: false };
   if (a < 67.5) return { v: 'front45', mirror: false };
   if (a < 112.5) return { v: 'sideR', mirror: false };
-  if (a < 247.5) return { v: 'back', mirror: false };
+  if (a < 157.5) return { v: 'back45', mirror: false };
+  if (a < 202.5) return { v: 'back', mirror: false };
+  if (a < 247.5) return { v: 'back45', mirror: true };
   if (a < 292.5) return { v: 'sideL', mirror: false };
   return { v: 'front45', mirror: true };
 }

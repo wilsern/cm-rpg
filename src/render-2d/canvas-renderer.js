@@ -13,7 +13,7 @@ import { SPRITES, spritesReady, loadSprites } from './sprites.js';
 const partnerShown = () => { const pt = G.partner; return pt && pt.p && performance.now() - pt.at < 3000 ? pt : null; };
 
 export const HERO_H = 96;   // drawn height of a hero sprite in world units (ears included)
-// Draws Luna, Mimi or Coco from their sprites, facing the way they walk (dir: front | front45 | back | side).
+// Draws Luna, Mimi or Coco from their sprites, facing the way they walk (dir: front | front45 | back45 | back | side).
 // Falls back to V1's drawn hero until the sprites have loaded.
 export function drawHero(c,x,y,p,walk,face,s=1,dir='front'){
   if(!spritesReady(p.char)) return drawHeroV1(c,x,y,p,walk,face,s);
@@ -26,7 +26,7 @@ export function drawHero(c,x,y,p,walk,face,s=1,dir='front'){
   const wpn=p.eq&&p.eq.weapon;
   const wl=wpn?Math.max(1,wpn.lv|0):1;   // M4: an upgraded weapon glows brighter with each level
   if(wpn&&(wpn.r>0||wl>1)){c.globalCompositeOperation='lighter';const a=Math.min(255,0x55+(wl-1)*0x22).toString(16).padStart(2,'0');ell(c,0,-1,(26+wl*2)*s,(8+wl)*s,(wl>1?'#ffb040':RAR_COLORS[wpn.r])+a);c.globalCompositeOperation='source-over'}
-  const mirror=dir==='front45'&&face<0;
+  const mirror=(dir==='front45'||dir==='back45')&&face<0;
   c.translate(0,-bob*s);c.scale(mirror?-1:1,sq);
   c.drawImage(img,-w/2,-h+2*s,w,h);
   c.restore()}

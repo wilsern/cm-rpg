@@ -1,7 +1,8 @@
-// Loads the 2D hero sprites (5 views per hero; left/right views are separate images).
+// Loads the 2D hero sprites (6 views per hero, all cut from the official turnaround sheet;
+// left/right views are separate images, the two diagonal views are mirrored for the other side).
 // Until they load, the renderer falls back to V1's drawn hero.
 import { CHAR_IDS } from '../characters/character-data.js';
-const VIEWS = ['front', 'front45', 'back', 'sideL', 'sideR'];
+const VIEWS = ['front', 'front45', 'back45', 'back', 'sideL', 'sideR'];
 export const SPRITES = {};   // SPRITES.luna.front -> HTMLImageElement (only once loaded)
 let started = false;
 export function loadSprites() {

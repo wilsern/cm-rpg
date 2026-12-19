@@ -3,7 +3,7 @@
 import { G, P, burst } from '../app/game-state.js';
 import { $, clamp, shade } from '../app/util.js';
 import { t } from '../i18n/index.js';
-import { SMITH } from '../world/map.js';
+import { SMITH, HOUSES } from '../world/map.js';
 import { W, H, TOWN, FIRE, SHOP, LAIR, OBEL, FOR, PATHS, rnd, pk, inTown, onPath, trees, stakes, menhirs, torches } from '../world/map.js';
 import { RAR_COLORS } from '../combat/loot.js';
 import { stageNeed } from '../combat/combat-rules.js';
@@ -136,9 +136,10 @@ export function draw(){const c=ctx,vw=cw/scale,vh=ch/scale,p=P();G.camX=clamp(G.
   if(inV(OBEL.x,OBEL.y))ents.push([OBEL.y,()=>drawObel(c)]);
   if(inV(SHOP.x,SHOP.y,200))ents.push([SHOP.y+54,()=>drawShop(c)]);
   if(inV(SMITH.x,SMITH.y,160))ents.push([SMITH.y+20,()=>drawSmith(c)]);
+  for(const h of HOUSES)if(inV(h.x,h.y,120))ents.push([h.y+10,()=>drawHouse(c,h)]);
   if(G.playing&&p.pet){petFollow(G.hero.x,G.hero.y,G.hero.face);ents.push([PET.y,()=>drawPet(c,PET.x,PET.y,G.T,1)])}
   for(const m of G.mons)if(inV(m.rx,m.ry,200))ents.push([m.ry,()=>{if(m.boss){c.globalCompositeOperation='lighter';ell(c,m.rx,m.ry,60+Math.sin(G.T*4)*6,22,'rgba(255,60,20,.25)');c.globalCompositeOperation='source-over'}drawMon(c,m,m.rx,m.ry,m.boss?2.2:1)}]);
-  if(G.playing)ents.push([G.hero.y,()=>{c.globalAlpha=G.hero.inv>0&&Math.floor(G.T*10)%2?.55:1;drawHero(c,G.hero.x,G.hero.y,p,G.hero.walk,G.hero.face,1,G.hero.dir||'front');c.globalAlpha=1}]);
+  if(G.playing)ents.push([G.hero.y,()=>{c.globalAlpha=G.hero.inv>0&&Math.floor(G.T*10)%2?.55:1;drawHero(c,G.hero.x,G.hero.y-(G.hero.jz||0),p,G.hero.walk,G.hero.face,1,G.hero.dir||'front');c.globalAlpha=1}]);
   const pt=partnerShown();if(pt&&inV(pt.rx,pt.ry)){ents.push([pt.ry,()=>drawHero(c,pt.rx,pt.ry,{char:pt.ch,color:pt.c},pt.walk,pt.f,1,pt.d)]);if(pt.pt)ents.push([pt.ry-1,()=>drawPet(c,pt.rx-38*pt.f,pt.ry-6,G.T+1.3,1)])}
   ents.sort((a,b)=>a[0]-b[0]).forEach(e=>e[1]());
   // lighting
@@ -210,3 +211,15 @@ function drawSpFx(c){const f=G.spFx;if(!f)return;const s=(performance.now()-f.t)
   else if(f.k==='meteor'){const x=200-s*90,y=-20+s*150;const g=c.createRadialGradient(x,y,2,x,y,34);g.addColorStop(0,`rgba(255,250,220,${a})`);g.addColorStop(.4,`rgba(255,140,40,${a})`);g.addColorStop(1,'rgba(120,20,200,0)');c.fillStyle=g;c.beginPath();c.arc(x,y,34,0,7);c.fill();c.strokeStyle=`rgba(200,120,255,${a*.7})`;c.lineWidth=8;c.beginPath();c.moveTo(x+20,y-30);c.lineTo(x+70,y-90);c.stroke()}
   else{c.strokeStyle=`rgba(120,220,255,${a})`;c.lineWidth=6;for(let i=0;i<2;i++){c.beginPath();c.arc(125,110,20+s*120+i*18,0,7);c.stroke()}c.font='900 28px system-ui,sans-serif';c.textAlign='center';c.fillStyle=`rgba(255,255,255,${a})`;c.fillText('×3',125,40)}
   c.restore()}
+
+// Fairy Village cottage (M3): a mushroom house with a round door and a lit window.
+function drawHouse(c,h){const{x,y,s}=h;c.save();c.translate(x,y);c.scale(s,s);ell(c,6,6,46,12,'rgba(0,0,0,.5)');
+  rr(c,-26,-50,52,54,10);let g=c.createLinearGradient(-26,0,26,0);g.addColorStop(0,'#f2e2c2');g.addColorStop(1,'#a8906a');c.fillStyle=g;c.fill();c.strokeStyle='#0a0604';c.lineWidth=1.5;c.stroke();
+  c.beginPath();c.arc(-6,4,11,Math.PI,0);c.lineTo(5,4);c.closePath();c.fillStyle='#6a3e1a';c.fill();c.stroke();
+  circ(c,14,-24,6,`rgba(255,210,110,${.75+Math.sin(G.T*2+x)*.15})`);
+  c.beginPath();c.ellipse(0,-50,46,32,0,Math.PI,0);c.closePath();c.fillStyle=rgrad(c,0,-64,46,'#ff8a6a','#c8281a','#4a0806');c.fill();c.stroke();
+  circ(c,-22,-62,6,'#f2ead8');circ(c,4,-72,7,'#f2ead8');circ(c,24,-58,5,'#f2ead8');c.restore()}
+// For the 3D renderer: the painted ground (used as its ground texture) and this canvas as its label overlay.
+export const groundCanvas = () => bgC;
+export function overlay() { return { c: ctx, cw, ch, dpr }; }
+export { label };

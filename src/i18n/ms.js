@@ -156,5 +156,14 @@ export default {
   'smith.cost': 'Naik tahap perlu {n} emas (kamu ada {g})', 'smith.go': 'Naik ke +{n}', 'smith.needGold': 'Kurang {n} emas. Pergi lawan raksasa lagi!',
   'smith.done': 'Ting ting tang! Senjata naik ke +{n}!', 'smith.retry': 'Salah, jawapannya {ans}. Tiada bayaran, cuba lagi!', 'smith.leave': 'Keluar',
   'win.title': 'Raja Kegelapan sudah tewas!', 'win.lead': '{a} dan {b} sudah selamatkan hutan! Kamu wira kecil sebenar!', 'win.next': 'Pusingan {n} bermula: {m} peringkat lagi, raksasa lebih kuat. Tahap, kelengkapan, kad dan haiwan peliharaan kekal.', 'win.go': 'Teruskan berkembara!',
-  'notice.card': '{name} dapat kad baharu: {card}', 'notice.victory': '{name} kalahkan Raja Kegelapan (pusingan {n})!'
+  'notice.card': '{name} dapat kad baharu: {card}', 'notice.victory': '{name} kalahkan Raja Kegelapan (pusingan {n})!',
+
+  // M3: 3D renderer, quality, controls
+  'r3.temp': 'Model sementara', 'map.village': 'Kampung Pari-pari', 'ctl.jump': 'Lompat', 'ctl.rotL': 'Pusing kamera ke kiri', 'ctl.rotR': 'Pusing kamera ke kanan',
+  'pp.sec.gfx': 'Paparan dan kawalan', 'pp.renderer.three': '3D (Three.js)', 'pp.noWebgl': 'Tablet ini tidak menyokong 3D (WebGL); hanya 2D.',
+  'pp.quality': 'Kualiti 3D', 'pp.q.auto': 'Automatik (mula rendah, kemudian ikut ukuran)', 'pp.q.low': 'Rendah (disyorkan untuk realme Pad X)', 'pp.q.medium': 'Sederhana', 'pp.q.high': 'Tinggi',
+  'pp.controls': 'Kawalan', 'pp.ctl.tap': 'Ketik tanah untuk berjalan', 'pp.ctl.stick': 'Kayu bedik + lompat + pusing kamera',
+  'pp.gfxTip': '2D dan 3D boleh ditukar bila-bila masa tanpa hilang kemajuan. 3D paling banyak 30 bingkai sesaat dan menurunkan resolusi sendiri jika terlalu perlahan. Model 3D sebenar Luna, Mimi dan Coco belum siap; kini model sementara digunakan.',
+  'pp.meter2d': 'Paparan sekarang 2D.', 'pp.meter3d': '{fps} bingkai/saat · {calls} lukisan · {tris} segi tiga\n{geo} geometri · {tex} tekstur · skala {scale} · memori {heap} MB · cadangan: {rec}',
+  'pp.heroGlb': 'model sebenar', 'pp.heroLoading': 'memuatkan', 'pp.heroTemp': 'model sementara'
 };

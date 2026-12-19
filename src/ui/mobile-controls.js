@@ -6,7 +6,7 @@ import { TOWN } from '../world/map.js';
 import { maxHp } from '../combat/combat-rules.js';
 import { save } from '../systems/save-manager.js';
 import { audio, beep } from '../systems/audio.js';
-import { screenToWorld } from '../render-2d/canvas-renderer.js';
+import { screenToWorld, rotateCamera } from '../render/renderer.js';
 import { hud } from './hud.js';
 import { openBag } from './inventory.js';
 import { openMenu } from './hero-select.js';
@@ -45,4 +45,31 @@ export function wireControls() {
   });
   $('bswap').addEventListener('click', () => { audio(); if (G.mode === 'play') openMenu(); });
   $('bset').addEventListener('click', () => { audio(); if (G.mode === 'play') openParent(); });
+  wirePad();
+  addEventListener('keydown', e => {
+    if (G.mode !== 'play' || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+    const k = e.key.toLowerCase();
+    if (k === ' ') { jump(); e.preventDefault(); } else if (k === 'q') rotateCamera(-45); else if (k === 'e') rotateCamera(45);
+  });
+}
+
+// Optional joystick controls (Parent Panel → Controls): a stick for walking, a jump button and, in 3D,
+// buttons to turn the camera. Tap-to-walk keeps working alongside.
+export function jump() { if (G.mode === 'play' && G.playing && !(G.hero.jz > 0)) { G.hero.vz = 520; beep(520, .06); } }
+export function showPad() { const on = G.store.settings.controls === 'stick'; $('pad').hidden = !on; if (!on) G.stick = null; }
+function wirePad() {
+  const st = $('stick'), knob = $('knob'); let id = null;
+  const move = e => {
+    const r = st.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, R = r.width / 2;
+    let x = (e.clientX - cx) / R, y = (e.clientY - cy) / R; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; }
+    G.stick = l < .15 ? null : { x, y }; knob.style.transform = `translate(${x * 35}px,${y * 35}px)`;
+  };
+  st.addEventListener('pointerdown', e => { audio(); id = e.pointerId; try { st.setPointerCapture(id); } catch (_) { /* ignore */ } G.hero.tx = null; move(e); });
+  st.addEventListener('pointermove', e => { if (e.pointerId === id) move(e); });
+  const end = e => { if (e.pointerId !== id) return; id = null; G.stick = null; knob.style.transform = ''; };
+  st.addEventListener('pointerup', end); st.addEventListener('pointercancel', end);
+  $('bjump').addEventListener('click', () => { audio(); jump(); });
+  $('brotL').addEventListener('click', () => rotateCamera(-45));
+  $('brotR').addEventListener('click', () => rotateCamera(45));
+  showPad();
 }

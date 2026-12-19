@@ -2,7 +2,7 @@
 // Also runs the two-tablet connection every frame, and bedtime and the screen wake lock twice a second.
 import { G } from './game-state.js';
 import { update } from '../world/update.js';
-import { draw, drawPortrait } from '../render-2d/canvas-renderer.js';
+import { draw, drawPortrait } from '../render/renderer.js';
 import { tickTimer } from '../ui/quiz.js';
 import { bossHud } from '../ui/hud.js';
 import { bhud } from '../ui/battle.js';

@@ -49,6 +49,10 @@ self.CM_PRECACHE = [
   "src/net/session.js",
   "src/render-2d/canvas-renderer.js",
   "src/render-2d/sprites.js",
+  "src/render-3d/models.js",
+  "src/render-3d/quality.js",
+  "src/render-3d/three-renderer.js",
+  "src/render/renderer.js",
   "src/systems/audio.js",
   "src/systems/bedtime-rules.js",
   "src/systems/bedtime.js",
@@ -78,5 +82,13 @@ self.CM_PRECACHE = [
   "src/world/spawner.js",
   "src/world/stages.js",
   "src/world/update.js",
-  "vendor/peerjs.min.js"
+  "vendor/peerjs.min.js",
+  "vendor/three/addons/libs/meshopt_decoder.module.js",
+  "vendor/three/addons/loaders/GLTFLoader.js",
+  "vendor/three/addons/utils/BufferGeometryUtils.js",
+  "vendor/three/addons/utils/SkeletonUtils.js",
+  "vendor/three/LICENSE",
+  "vendor/three/three.core.js",
+  "vendor/three/three.module.js",
+  "vendor/three/VERSION"
 ];

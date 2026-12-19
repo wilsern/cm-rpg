@@ -41,6 +41,11 @@ export async function netChecks({ newPage, BASE, check, waitQ, answerRight, hook
     check('The guest shows the host’s monsters in the same places', same && worlds[0].mons.length === worlds[1].mons.length, `${worlds[0].mons.length} vs ${worlds[1].mons.length} monsters`);
     check('Each tablet shows the other’s hero', worlds[0].partner === 'Ben' && worlds[1].partner === 'Ana', JSON.stringify([worlds[0].partner, worlds[1].partner]));
     const header = await A.page.textContent('#online');
+    // M3: in 3D the host shows the guest's hero as a model
+    await A.page.evaluate(() => window.__cmrpg.render.useRenderer('three')); await A.page.waitForTimeout(1800);
+    const p3 = await A.page.evaluate(() => window.__cmrpg.render.active().seen?.().partner);
+    check('In 3D, the other tablet’s hero is shown as a model', p3 && p3.visible && p3.char === 'luna', JSON.stringify(p3));
+    await A.page.evaluate(() => window.__cmrpg.render.useRenderer('canvas'));
 
     // 3. Guest kill: the host applies the hit and pays the guest once
     const pickMon = async () => {

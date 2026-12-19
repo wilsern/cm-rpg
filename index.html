@@ -11,6 +11,7 @@
 <link rel="icon" href="assets/icons/icon-192.png">
 <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
 <link rel="stylesheet" href="src/ui/styles.css">
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
 <script src="build-info.js"></script>
 </head>
 <body>
@@ -24,6 +25,7 @@
   <div class="box">
     <div class="stage">
       <canvas id="cv" data-i18n-aria="canvas.aria"></canvas>
+      <div class="pad" id="pad" hidden><div class="stick" id="stick"><i id="knob"></i></div><div class="padr"><button type="button" id="brotL" class="rot" data-i18n-aria="ctl.rotL">⟲</button><button type="button" id="bjump" data-i18n="ctl.jump">跳</button><button type="button" id="brotR" class="rot" data-i18n-aria="ctl.rotR">⟳</button></div></div>
       <div class="quest" id="quest" hidden></div>
       <div class="bossbar" id="bossbar" hidden><b id="bossname"></b><div><i id="bossfill"></i></div></div>
       <div class="toast" id="toast" hidden></div>

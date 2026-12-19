@@ -4,13 +4,13 @@ A learning RPG for two children on two Android tablets. Fight monsters by answer
 
 This repository is the standalone version of the game that started as a Claude artifact (V1). You own all of it: plain HTML, CSS and JavaScript ES modules, with no build step and no outside services at runtime.
 
-## Status: Milestone 4 gameplay, in 2D (build 2.0.0-m4)
+## Status: Milestones 1–4 built (build 2.1.0-m3); real 3D heroes pending
 
 | Milestone | What it brings | Status |
 | --- | --- | --- |
 | M1 | V1's 2D game as a standalone, installable, offline app; Luna, Mimi and Coco as 2D heroes; Chinese, Malay and English interface; Parent Panel with PIN; save export/import | **Built; desktop tests pass; tablet tests pending** |
 | M2 | Two tablets together over PeerJS (host and guest, 5 × 3 s reconnect), Parent Panel notices, bedtime, Wake Lock | **Built; desktop tests pass (two browser profiles, local PeerServer); tablet tests pending** |
-| M3 | Three.js renderer, Fairy Village, Luna, Mimi and Coco as rigged GLB characters | Not started; needs the GLB files (moved after M4 on 19 Dec) |
+| M3 | Three.js renderer, Fairy Village, Luna, Mimi and Coco as rigged GLB characters | **3D renderer built; desktop tests pass. Heroes are temporary models until `luna/mimi/coco.glb` arrive (see `assets/characters/3d/README.md`); tablet FPS not measured** |
 | M4 | Class attacks and specials, weapon level-up, monster cards and pet, combo attack, five stages with the demon king | **Built in 2D; desktop tests pass; tablet tests pending** |
 | M5 | Tablet acceptance: FPS, battery, heat | Not started |
 

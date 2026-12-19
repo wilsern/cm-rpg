@@ -1,6 +1,6 @@
-// Feature flags. In M1 only the 2D Canvas renderer exists; the Three.js renderer arrives in M3.
-// ?renderer=canvas|three in the address overrides the saved choice (three is ignored until it exists).
-const AVAILABLE = ['canvas'];
+// Feature flags. The 2D Canvas renderer (V1's look) and, from M3, the Three.js 3D renderer.
+// ?renderer=canvas|three in the address overrides the saved choice (for testing).
+const AVAILABLE = ['canvas', 'three'];
 export function rendererFlag(saved) {
   let r = saved || 'canvas';
   try { const q = new URLSearchParams(location.search).get('renderer'); if (q) r = q; } catch (e) { /* ignore */ }

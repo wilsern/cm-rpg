@@ -156,5 +156,14 @@ export default {
   'smith.cost': 'Level up costs {n} gold (you have {g})', 'smith.go': 'Level up to +{n}', 'smith.needGold': '{n} gold short. Go beat some monsters!',
   'smith.done': 'Clang clang! Your weapon is now +{n}!', 'smith.retry': 'Not quite, the answer is {ans}. No charge, try again!', 'smith.leave': 'Leave',
   'win.title': 'The Demon King is beaten!', 'win.lead': '{a} and {b} saved the forest! You are true little heroes!', 'win.next': 'Round {n} begins: {m} stages again with stronger monsters. Levels, gear, cards and pet are kept.', 'win.go': 'Keep adventuring!',
-  'notice.card': '{name} got a new card: {card}', 'notice.victory': '{name} beat the Demon King (round {n})!'
+  'notice.card': '{name} got a new card: {card}', 'notice.victory': '{name} beat the Demon King (round {n})!',
+
+  // M3: 3D renderer, quality, controls
+  'r3.temp': 'Temporary model', 'map.village': 'Fairy Village', 'ctl.jump': 'Jump', 'ctl.rotL': 'Turn camera left', 'ctl.rotR': 'Turn camera right',
+  'pp.sec.gfx': 'Graphics and controls', 'pp.renderer.three': '3D (Three.js)', 'pp.noWebgl': 'This tablet does not support 3D (WebGL); 2D only.',
+  'pp.quality': '3D quality', 'pp.q.auto': 'Automatic (starts Low, then follows the measurement)', 'pp.q.low': 'Low (recommended for the realme Pad X)', 'pp.q.medium': 'Medium', 'pp.q.high': 'High',
+  'pp.controls': 'Controls', 'pp.ctl.tap': 'Tap the ground to walk', 'pp.ctl.stick': 'Joystick + jump + camera turn',
+  'pp.gfxTip': '2D and 3D can be switched at any time without losing progress. 3D runs at most 30 frames a second and lowers its resolution by itself when too slow. The real 3D models of Luna, Mimi and Coco are not made yet; temporary models are used for now.',
+  'pp.meter2d': 'The game is in 2D now.', 'pp.meter3d': '{fps} fps · {calls} draw calls · {tris} triangles\n{geo} geometries · {tex} textures · scale {scale} · memory {heap} MB · measured recommendation: {rec}',
+  'pp.heroGlb': 'real model', 'pp.heroLoading': 'loading', 'pp.heroTemp': 'temporary model'
 };

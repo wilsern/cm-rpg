@@ -1,5 +1,46 @@
 # Changelog
 
+## 2.1.0-m3 — 2026-12-19 — Milestone 3: 3D renderer (heroes still temporary)
+
+You reported M1, M2 and M4 as "all good" on 19 Dec. The tablet measurements in the plan (FPS, battery, heat) have not been recorded yet.
+
+### New
+
+- **3D renderer** (Three.js r187, stored in `vendor/three/`, minified, cached for offline play):
+  - the same map, rules and save as 2D
+  - the 2D painted ground becomes the 3D ground texture
+  - instanced trees, fence posts and standing stones
+  - the camp tent, blacksmith forge, campfire and torches, and the trial stone
+  - monsters, stage bosses and the Demon King as low-poly models
+  - coins, chests and the pet Little Star
+  - names, life bars, floating text and sparks drawn over the 3D view
+- **Switch 2D ⇄ 3D** in Parent Panel → Graphics and controls. No restart, same save. 2D stays the default.
+- **Fairy Village:** three mushroom cottages outside the camp fence (in 2D too), with fairy lights on the fence in 3D.
+- **Camera:** a tilted camera follows the hero, and Q/E or the ⟲ ⟳ buttons turn it 45°.
+- **Controls:** tap-to-walk stays the default. A new joystick option adds a stick, a jump button and camera turning. Jump is a hop with no effect on the game.
+- **Hero select:** a finger turns each hero 360°, through the sprite views in 2D or the model in 3D.
+- **Quality profiles:** Low (default), Medium and High, with render scale 0.6 / 0.8 / 1.0, particle limits 60 / 150 / 300, and blob shadows on Low and Medium or real shadows on High.
+  - "Automatic" starts on Low and measures the first 10 seconds of 3D play to recommend Low or Medium. The parent can choose any profile.
+- **Frame pacing:** capped at 30 FPS. If frames take over 36 ms for 3 s, the resolution drops 0.1 (down to 0.5), and it rises again after 10 smooth seconds.
+- **Meter** in the Parent Panel: FPS, draw calls, triangles, geometries, textures, render scale, JavaScript memory (where the browser reports it), and each hero's model state.
+- **Without WebGL** the game stays in 2D and the Parent Panel says why.
+- **GLB loading:** `assets/characters/3d/luna.glb`, `mimi.glb` and `coco.glb` load automatically when present, scaled to 2.4 m with their 8 clips (idle, walk, run, attack, special, hit, victory, defeat). The requirements are in `assets/characters/3d/README.md`.
+
+### Still missing (honestly)
+
+- **The real Luna, Mimi and Coco 3D models.** All three heroes are simple **temporary models**, labelled "temporary model" on screen and in the Parent Panel. They are not a substitute for the real characters, which come from outside this work (a 3D artist or an image-to-3D service plus rig cleanup).
+- **Tablet acceptance for 3D:** Low profile at 30 FPS average and never below 24, over 10 minutes with 2 players and 10 monsters, measured on the realme Pad X. Only desktop software-rendering runs exist so far.
+- **Texture budget:** the Low ground texture is 1024 px wide (the plan's Low budget says 512 px), because 512 looked too blurry on the 50 m map. It counts as one texture.
+- **Combat animations:** attacks and specials still play in the 2D battle picture, in both modes.
+
+### Tests
+
+- 58 unit tests in the browser; 75 of 75 checks pass in total.
+- End-to-end checks, all in headless Chrome with software WebGL:
+  - 16 new 3D checks: the switch and save, 30 FPS, ≤ 60 draw calls on Low, tap-to-walk, battle, quality profiles, joystick/jump/camera, hero turning in 2D and 3D, the no-WebGL fallback, and GLB loading with a **test** model and 8 clips
+  - one two-tablet 3D check
+  - all earlier checks
+
 ## 2.0.0-m4 — 2026-12-19 — Milestone 4 gameplay, in 2D (before M3)
 
 Order change approved on 19 Dec: M4's gameplay comes before M3's 3D, so the twins get new play while the GLB models are made. Everything here is in the 2D renderer; M3 later adds 3D on top of the same rules.

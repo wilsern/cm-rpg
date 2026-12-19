@@ -12,7 +12,8 @@ import { WEAPON_MAX } from '../combat/weapons.js';
 
 export const SAVE_VERSION = 2;
 export const DEFSET = { max: 20, subj: { math: true, zh: true, ms: true, en: true }, rotate: false, read: true, bright: 'mid', time: 20, lang: 'zh', pin: null, renderer: 'canvas',
-  family: null, peer: null, netRole: 'solo', bed: { ...BED_DEF }, bedExtra: 0, notify: false };   // M2: two tablets, bedtime, notifications
+  family: null, peer: null, netRole: 'solo', bed: { ...BED_DEF }, bedExtra: 0, notify: false,   // M2: two tablets, bedtime, notifications
+  gfx: 'auto', gfxRec: null, controls: 'tap' };   // M3: 3D quality profile (and the measured recommendation), joystick
 const BASES = { weapon: zh['item.weapon'], helm: zh['item.helm'], armor: zh['item.armor'], shield: zh['item.shield'] };
 const PRE = zh['rar.pre'];
 
@@ -43,6 +44,10 @@ export function fix(d) {
   s.peer = typeof s.peer === 'string' && /^[\w.:/-]{3,80}$/.test(s.peer) ? s.peer : null;
   if (!['solo', 'host', 'guest'].includes(s.netRole)) s.netRole = 'solo';
   s.bed = cleanBed(s.bed); s.bedExtra = Math.max(0, +s.bedExtra || 0); s.notify = !!s.notify;
+  if (!['canvas', 'three'].includes(s.renderer)) s.renderer = 'canvas';
+  if (!['auto', 'low', 'medium', 'high'].includes(s.gfx)) s.gfx = 'auto';
+  if (!['low', 'medium', 'high'].includes(s.gfxRec)) s.gfxRec = null;
+  if (!['tap', 'stick'].includes(s.controls)) s.controls = 'tap';
   const players = d.players.slice(0, 2).map((p, i) => {
     const hadChar = !!(p && CHARACTERS[p.char]);
     const n = Object.assign(newPlayer('小勇士 ' + (i + 1), COLORS[i], defaultChar(i)), p && typeof p === 'object' ? p : {});

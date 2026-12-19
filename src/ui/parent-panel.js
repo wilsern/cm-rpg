@@ -15,6 +15,8 @@ import { BED_TIMES, WAKE_TIMES, cleanBed, bedPlus, bedSkip, bedSummary, askNotif
 import { wakeSupported } from '../systems/wake-lock.js';
 import { net, startNet, statusText } from '../net/session.js';
 import { newFamilyCode, normCode, validCode } from '../net/protocol.js';
+import { useRenderer, rendererKind, webglOk, stats, active } from '../render/renderer.js';
+import { showPad } from './mobile-controls.js';
 
 // Not security: only keeps the 4 digits from being readable at a glance in storage.
 export function pinHash(pin) { let h = 0x811c9dc5; for (const ch of 'cm-rpg:' + pin) { h ^= ch.charCodeAt(0); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16); }
@@ -74,12 +76,17 @@ function showPanel() {
 <label class="f">${esc(t('pp.server'))} <input id="srvIn" autocomplete="off" spellcheck="false" placeholder="${esc(t('pp.serverDefault'))}" value="${esc(s.peer || '')}"></label><p class="tip" style="margin-top:-4px">${esc(t('pp.serverTip'))}</p>
 <div class="row" style="justify-content:flex-start"><button type="button" class="btn2 small" data-act="srv-save">${esc(t('pp.saveServer'))}</button><span id="srvMsg"></span></div>
 <div class="kv"><b>${esc(t('pp.netState'))}</b><span id="netSt"></span></div>
+<h3>${esc(t('pp.sec.gfx'))}</h3>
+<label class="f">${esc(t('pp.renderer'))} <select data-change="renderer">${opt('canvas', t('pp.renderer.canvas'), s.renderer)}${opt('three', t('pp.renderer.three'), s.renderer)}</select></label>${webglOk() ? '' : `<p class="badmsg">${esc(t('pp.noWebgl'))}</p>`}
+<label class="f">${esc(t('pp.quality'))} <select data-change="gfx">${['auto', 'low', 'medium', 'high'].map(v => opt(v, t('pp.q.' + v), s.gfx)).join('')}</select></label>
+<label class="f">${esc(t('pp.controls'))} <select data-change="controls">${opt('tap', t('pp.ctl.tap'), s.controls)}${opt('stick', t('pp.ctl.stick'), s.controls)}</select></label>
+<p class="tip">${esc(t('pp.gfxTip'))}</p><div class="meter" id="ppMeter"></div>
 <h3>${esc(t('pp.sec.stats'))}</h3>${stats}
 <h3>${esc(t('pp.sec.save'))}</h3><div class="row" style="justify-content:flex-start"><button type="button" class="btn2 small" data-act="export">${esc(t('pp.export'))}</button><button type="button" class="btn2 small" data-act="import">${esc(t('pp.import'))}</button></div><div id="saveBox"></div>
-<h3>${esc(t('pp.sec.app'))}</h3><div class="kv"><b>${esc(t('pp.version'))}</b><span id="ppVer"></span><b>${esc(t('pp.renderer'))}</b><span>${esc(t('pp.renderer.canvas'))}</span><b>${esc(t('pp.storage'))}</b><span id="ppStore">…</span><b>${esc(t('pp.offline'))}</b><span id="ppOff">…</span><b>${esc(t('pp.wake'))}</b><span>${esc(t(wakeSupported() ? 'pp.wake.ok' : 'pp.wake.no'))}</span></div><div class="row" id="ppAppBtns" style="justify-content:flex-start"></div>
+<h3>${esc(t('pp.sec.app'))}</h3><div class="kv"><b>${esc(t('pp.version'))}</b><span id="ppVer"></span><b>${esc(t('pp.renderer'))}</b><span id="ppRend"></span><b>${esc(t('pp.storage'))}</b><span id="ppStore">…</span><b>${esc(t('pp.offline'))}</b><span id="ppOff">…</span><b>${esc(t('pp.wake'))}</b><span>${esc(t(wakeSupported() ? 'pp.wake.ok' : 'pp.wake.no'))}</span></div><div class="row" id="ppAppBtns" style="justify-content:flex-start"></div>
 <div class="row"><button type="button" class="btn2" data-act="pin-change">${esc(t('pp.changePin'))}</button><button type="button" class="btn" data-act="close">${esc(t('pp.done'))}</button></div></div>`);
   $('ppVer').textContent = `${BUILD.version} (${BUILD.date})`;
-  fillNotices($('ppNotices')); $('bedSum').textContent = bedSummary(); $('netSt').textContent = statusText();
+  fillNotices($('ppNotices')); meter(); $('bedSum').textContent = bedSummary(); $('netSt').textContent = statusText();
   persist().then(ok => { const el = $('ppStore'); if (el) el.textContent = t(ok ? 'pp.storage.ok' : 'pp.storage.no'); });
   offlineReady().then(ok => { const el = $('ppOff'); if (el) el.textContent = t(ok ? 'pp.offline.ok' : 'pp.offline.no'); });
   appButtons();
@@ -110,6 +117,28 @@ onAct('do-import', () => {
   if (ok) { hud(); questHud(); }
 });
 onAct('install', async () => { await install(); appButtons(); });
+// Graphics: 2D/3D switch (same save, no restart), 3D quality profile, controls, and the performance meter.
+let meterT = 0;
+function meter() {
+  clearTimeout(meterT);
+  const el = $('ppMeter'), rk = $('ppRend'); if (!el) return;
+  if (rk) rk.textContent = t(rendererKind() === 'three' ? 'pp.renderer.three' : 'pp.renderer.canvas');
+  const st = stats();
+  if (!st) el.textContent = t('pp.meter2d');
+  else {
+    const hero = Object.entries(st.heroes).map(([k, v]) => `${k}: ${t(v === 'glb' ? 'pp.heroGlb' : v === 'loading' ? 'pp.heroLoading' : 'pp.heroTemp')}`).join(', ');
+    el.textContent = t('pp.meter3d', { fps: st.fps, calls: st.calls, tris: st.triangles, geo: st.geometries, tex: st.textures, scale: st.scale.toFixed(1), heap: st.heapMB ?? '—', rec: st.rec ? t('pp.q.' + st.rec) : '…' }) + '\n' + hero;
+  }
+  meterT = setTimeout(meter, 1000);
+}
+onAct('change:renderer', async el => {
+  G.store.settings.renderer = el.value; save();
+  const got = await useRenderer(el.value);
+  if (got !== el.value) { G.store.settings.renderer = got; save(); el.value = got; }
+  meter();
+});
+onAct('change:gfx', el => { G.store.settings.gfx = el.value; save(); active().setQuality?.(); meter(); });
+onAct('change:controls', el => { G.store.settings.controls = el.value; save(); showPad(); });
 onAct('nt-read', () => { markRead(); fillNotices($('ppNotices')); });
 onAct('nt-clear', () => { clearNotices(); fillNotices($('ppNotices')); });
 onAct('change:bed', el => {

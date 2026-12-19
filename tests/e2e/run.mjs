@@ -5,6 +5,7 @@ import { startServer } from '../../tools/serve.mjs';
 import { readFileSync } from 'node:fs';
 import { netChecks } from './net.mjs';
 import { m4Checks } from './m4.mjs';
+import { m3Checks } from './m3.mjs';
 
 const CHROME = process.env.CHROME_PATH || '/usr/bin/google-chrome';
 const PORT = 8790, BASE = `http://localhost:${PORT}/`;
@@ -219,7 +220,9 @@ try {
   }
   // 9. M4 gameplay on one tablet
   await m4Checks({ newPage, BASE, check, waitQ, answerRight, answerWrong, hook });
-  // 10. Two tablets (M2, plus the M4 combo)
+  // 10. 3D renderer (M3)
+  await m3Checks({ browser, newPage, BASE, check, waitQ, hook });
+  // 11. Two tablets (M2, plus the M4 combo)
   await netChecks({ newPage, BASE, check, waitQ, answerRight, hook, DAYTIME });
 } catch (e) {
   check('Test run crashed', false, e.stack);

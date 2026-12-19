@@ -187,3 +187,15 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 .mcard .nm{display:flex;justify-content:space-between;align-items:baseline;gap:6px;background:#211a14;border:1px solid #3a2e22;border-radius:6px;padding:4px 8px;color:var(--text);font-size:15px;text-align:left}
 .mcard .nm small{color:#9a8a6a;font-size:11px}
 .petcv,.wincv{display:block;margin:8px auto;max-width:100%;border-radius:10px}
+/* M3: 3D view under the label canvas; joystick, jump and camera buttons */
+.gl3d{position:absolute;left:0;top:0;width:100%;height:clamp(340px,66vh,720px);display:block;pointer-events:none}
+body[data-renderer=three] #cv{background:transparent;position:relative;z-index:1}
+.pad{position:absolute;left:0;right:0;bottom:12px;display:flex;justify-content:space-between;align-items:flex-end;padding:0 14px;pointer-events:none;z-index:2}
+.stick{width:120px;height:120px;border-radius:50%;background:radial-gradient(#0008,#0004);border:2px solid #c9a35688;position:relative;pointer-events:auto;touch-action:none}
+.stick i{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:radial-gradient(#ecd38e,#8a6a2a);box-shadow:0 2px 6px #000a}
+.padr{display:flex;gap:10px;pointer-events:auto}
+.padr button{min-width:64px;min-height:64px;border-radius:50%;border:2px solid var(--edge);background:#1c1713d8;color:var(--gold2);font-size:22px;font-weight:800}
+body[data-renderer=canvas] .padr .rot{display:none}
+canvas.pv{touch-action:none;cursor:grab}
+.meter{font:13px/1.5 ui-monospace,monospace;color:#cbbf9f;background:#120e0b;border:1px solid #3a2e22;border-radius:6px;padding:6px 10px;white-space:pre-wrap}
+.pad[hidden]{display:none}

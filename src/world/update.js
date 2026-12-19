@@ -4,6 +4,7 @@ import { ri, clamp } from '../app/util.js';
 import { t } from '../i18n/index.js';
 import { W, H, SPD, FIRE, SHOP, SMITH, LAIR, OBEL, solids, inTown, nearLair } from './map.js';
 import { openSmith } from '../ui/smith.js';
+import { stickToWorld } from '../render/renderer.js';
 import { simMons } from './monster-ai.js';
 import { maxHp, stageNeed } from '../combat/combat-rules.js';
 import { save } from '../systems/save-manager.js';
@@ -28,8 +29,10 @@ export function update(dt) {
 
   const p = P(), hero = G.hero, keys = G.keys;
   hero.inv = Math.max(0, hero.inv - dt);
+  if (hero.vz || hero.jz) { hero.jz = Math.max(0, (hero.jz || 0) + (hero.vz || 0) * dt); hero.vz = hero.jz > 0 ? (hero.vz || 0) - 1800 * dt : 0; if (!hero.jz) hero.vz = 0; }   // jump: a hop, no effect on the game
   let dx = 0, dy = 0;
   if (keys.arrowleft || keys.a) dx--; if (keys.arrowright || keys.d) dx++; if (keys.arrowup || keys.w) dy--; if (keys.arrowdown || keys.s) dy++;
+  if (G.stick) { const w = stickToWorld(G.stick.x, G.stick.y); dx += w.x; dy += w.y; }   // joystick (M3)
   if (dx || dy) hero.tx = null;
   else if (hero.tx != null) { const ex = hero.tx - hero.x, ey = hero.ty - hero.y, d = Math.hypot(ex, ey); if (d < 6) hero.tx = null; else { dx = ex / d; dy = ey / d; } }
   if (dx || dy) {

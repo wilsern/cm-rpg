@@ -6,6 +6,7 @@ import { setLang, t } from '../i18n/index.js';
 import { load, persist } from '../systems/save-manager.js';
 import { registerSW, pwa } from '../systems/pwa.js';
 import { initCanvas } from '../render-2d/canvas-renderer.js';
+import { useRenderer } from '../render/renderer.js';
 import { wireDialogs } from '../ui/dialogs.js';
 import { wireControls } from '../ui/mobile-controls.js';
 import { hud, toast } from '../ui/hud.js';
@@ -16,8 +17,9 @@ import { badge, notice } from '../systems/notices.js';
 
 load();
 setLang(G.store.settings.lang);
-G.renderer = rendererFlag(G.store.settings.renderer);   // 'canvas' in M1
-initCanvas($('cv'));
+initCanvas($('cv'));             // the 2D renderer always starts: it also paints the ground the 3D view uses
+useRenderer(rendererFlag(G.store.settings.renderer))    // 3D loads in the background when chosen
+  .then(k => { if (k === 'three' && !G.playing && document.querySelector('[data-pv]')) openMenu(); });   // 3D hero previews
 wireDialogs();
 wireControls();
 hud();
@@ -33,6 +35,6 @@ persist();
 
 // Test hooks for the automated end-to-end tests only (?test=1). Not used in normal play.
 if (new URLSearchParams(location.search).has('test')) {
-  Promise.all([import('../ui/battle.js'), import('../ui/stage-dialogs.js'), import('../ui/quiz.js'), import('../ui/shop.js'), import('../ui/inventory.js'), import('../systems/save-manager.js'), import('../i18n/index.js'), import('../ui/parent-panel.js'), import('../net/session.js'), import('../systems/bedtime.js'), import('../systems/notices.js'), import('../systems/wake-lock.js'), import('../ui/hero-select.js')])
-    .then(([battle, stage, quiz, shop, inv, saveMgr, i18n, pp, session, bedtime, notices, wake, menu]) => { window.__cmrpg = { G, battle, stage, quiz, shop, inv, saveMgr, i18n, pp, session, bedtime, notices, wake, menu }; });
+  Promise.all([import('../ui/battle.js'), import('../ui/stage-dialogs.js'), import('../ui/quiz.js'), import('../ui/shop.js'), import('../ui/inventory.js'), import('../systems/save-manager.js'), import('../i18n/index.js'), import('../ui/parent-panel.js'), import('../net/session.js'), import('../systems/bedtime.js'), import('../systems/notices.js'), import('../systems/wake-lock.js'), import('../ui/hero-select.js'), import('../render/renderer.js')])
+    .then(([battle, stage, quiz, shop, inv, saveMgr, i18n, pp, session, bedtime, notices, wake, menu, render]) => { window.__cmrpg = { G, battle, stage, quiz, shop, inv, saveMgr, i18n, pp, session, bedtime, notices, wake, menu, render }; });
 }

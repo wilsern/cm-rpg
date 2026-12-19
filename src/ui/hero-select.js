@@ -15,6 +15,8 @@ import { onAct } from './actions.js';
 import { questHud } from './hud.js';
 import { net, startNet, familyCode, statusText, failedDialog } from '../net/session.js';
 import { isSleeping } from '../systems/bedtime.js';
+import { rendererKind, active } from '../render/renderer.js';
+import { viewForYaw } from '../render-3d/quality.js';
 
 // Two-tablet choice: play alone, host (tablet A) or join (tablet B). Needs the family code from the Parent Panel.
 function netRow() {
@@ -29,19 +31,40 @@ export function openMenu() {
   G.playing = false; questHud();
   const cards = G.store.players.map((p, i) => `<div class="pc"><canvas class="pv" data-pv="${i}" width="200" height="200" aria-label="${esc(charLabel(p.char))}"></canvas><div class="chname">${esc(charLabel(p.char))}</div><div class="chars" role="group" aria-label="${esc(t('menu.pickHero'))}">${CHAR_IDS.map(id => `<button type="button" class="ch${p.char === id ? ' on' : ''}" data-act="char" data-arg="${i},${id}" aria-pressed="${p.char === id}"><img src="assets/characters/2d/${id}-front.webp" alt=""><span>${esc(t('char.' + id))}</span></button>`).join('')}</div><input id="pn${i}" data-input="name" data-arg="${i}" value="${esc(p.name)}" maxlength="10" aria-label="${esc(t('menu.name'))}"><div class="sm">${esc(t('menu.stats', { lvl: p.lvl, gold: p.gold }))}</div><button type="button" class="btn" data-act="play" data-arg="${i}">${esc(t('menu.start'))}</button></div>`).join('');
   openModal(`<h2 class="big">${esc(t('app.title'))}</h2><p class="lead">${esc(t('menu.lead'))}</p><div class="pick">${cards}</div>${netRow()}<p class="tip">${esc(t('menu.tip'))}</p>`);
-  drawPreviews();
+  drawPreviews(); wireTurning();
 }
 
+// Each hero preview turns 360° with a finger (M3). 2D: the five sprite views; 3D: the hero's model
+// (the GLB when it exists, otherwise the temporary model, which is labelled).
+const yaw = [0, 0];
+function drawPreview(cn) {
+  const i = +cn.dataset.pv, c = cn.getContext('2d'), p = G.store.players[i], g = c.createRadialGradient(100, 110, 10, 100, 100, 140);
+  c.setTransform(1, 0, 0, 1, 0, 0); g.addColorStop(0, '#5a4a6a'); g.addColorStop(1, '#0c0907'); c.fillStyle = g; c.fillRect(0, 0, 200, 200);
+  if (rendererKind() === 'three' && active().renderPreview) {
+    const temp = active().renderPreview(c, p.char, yaw[i]);
+    if (temp) { c.font = '800 12px system-ui,sans-serif'; c.textAlign = 'center'; c.fillStyle = '#ffb0a0'; c.fillText(t('r3.temp'), 100, 194); }
+    cn.dataset.view = 'model'; return true;
+  }
+  const v = viewForYaw(yaw[i]), dir = v.v === 'sideR' || v.v === 'sideL' ? 'side' : v.v, face = v.v === 'sideL' || v.mirror ? -1 : 1;
+  drawHero(c, 100, 182, p, 0, face, 1.65, dir);
+  cn.dataset.view = v.v + (v.mirror ? '-m' : '');
+  return spritesReady(p.char);
+}
 function drawPreviews(tries = 0) {
   let missing = false;
-  document.querySelectorAll('[data-pv]').forEach(cn => {
-    const c = cn.getContext('2d'), p = G.store.players[+cn.dataset.pv], g = c.createRadialGradient(100, 110, 10, 100, 100, 140);
-    g.addColorStop(0, '#5a4a6a'); g.addColorStop(1, '#0c0907'); c.fillStyle = g; c.fillRect(0, 0, 200, 200);
-    drawHero(c, 100, 182, p, 0, 1, 1.65, 'front');
-    if (!spritesReady(p.char)) missing = true;
-  });
+  document.querySelectorAll('[data-pv]').forEach(cn => { if (!drawPreview(cn)) missing = true; });
   if (missing && tries < 20 && G.mode === 'modal') setTimeout(() => drawPreviews(tries + 1), 150);
 }
+function wireTurning() {
+  document.querySelectorAll('[data-pv]').forEach(cn => {
+    let x0 = null, id = null;
+    cn.addEventListener('pointerdown', e => { id = e.pointerId; x0 = e.clientX; try { cn.setPointerCapture(id); } catch (_) { /* ignore */ } });
+    cn.addEventListener('pointermove', e => { if (e.pointerId !== id || x0 == null) return; const i = +cn.dataset.pv; yaw[i] = (yaw[i] + (e.clientX - x0) * 1.4) % 360; x0 = e.clientX; drawPreview(cn); });
+    const end = e => { if (e.pointerId === id) { x0 = null; id = null; } };
+    cn.addEventListener('pointerup', end); cn.addEventListener('pointercancel', end);
+  });
+}
+export const previewYaw = yaw;
 
 export function play(i) {
   if (isSleeping()) return;   // bedtime: the sleep screen stays

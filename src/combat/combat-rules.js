@@ -24,7 +24,7 @@ export const netLink = { hit: null, heal: null, killed: null, combo: null };
 // A boss cannot drop below 1 life except from a critical question; the demon king needs three of those.
 export function hitResult(m, dmg, crit) {
   if (crit) {
-    if (m.k === 'demon' && (m.cr ?? DEMON_CRITS) > 1) { m.cr = (m.cr ?? DEMON_CRITS) - 1; m.hp = 1; return 'crit-more'; }
+    if ((m.k === 'demon' || m.k === 'cguard') && (m.cr ?? DEMON_CRITS) > 1) { m.cr = (m.cr ?? DEMON_CRITS) - 1; m.hp = 1; return 'crit-more'; }   // the demon king and the Crystal Guardian need three
     m.cr = 0; m.hp = 0; return 'dead';
   }
   m.hp = m.boss ? Math.max(1, m.hp - dmg) : Math.max(0, m.hp - dmg);
@@ -35,31 +35,39 @@ export function hitResult(m, dmg, crit) {
 export function strike(m, d, crit) {
   if (G.isHost || !netLink.hit) return applyHit(m.id, d, 'me', crit);
   const dmg = clamp(d | 0, 1, 72);
-  hitResult(m, dmg, crit); m.pending = m.hp; m.flash = .3; if (m.k === 'demon') m.pendingCr = m.cr;
+  hitResult(m, crit ? dmg : armour(m, dmg), crit); m.pending = m.hp; m.flash = .3; if (m.k === 'demon') m.pendingCr = m.cr;
   netLink.hit(m.id, dmg, crit);
 }
 // Critical-question time-out: the boss gets all its life back (on the host too), and the demon king its three questions.
-export function refillBoss(m) { m.hp = m.max; m.pending = null; if (m.k === 'demon') m.cr = DEMON_CRITS; if (!G.isHost) netLink.heal?.(m.id); }
+export function refillBoss(m) { m.hp = m.max; m.pending = null; if (m.k === 'demon' || m.k === 'cguard') m.cr = DEMON_CRITS; if (!G.isHost) netLink.heal?.(m.id); }
+// Island step I3: some enemies have defence (each hit does that much less, never below 1).
+export const armour = (m, dmg) => Math.max(1, dmg - (m.def | 0));
+// Monsters of both areas: the forest's (G.mons) and Paradise Island's (G.imons).
+export const findMon = id => G.mons.find(x => x.id === id) || (G.imons || []).find(x => x.id === id);
+const dropMon = id => { G.mons = G.mons.filter(x => x.id !== id); if (G.imons) G.imons = G.imons.filter(x => x.id !== id); };
+// Called after any monster is beaten (the island mission listens here).
+export const killHooks = [];
 
 export function applyHit(id, d, by, crit) {
-  const m = G.mons.find(x => x.id === id); if (!m) return;
-  let dmg = clamp(d | 0, 1, 72);
+  const m = findMon(id); if (!m) return;
+  let dmg = clamp(d | 0, 1, 72); if (!crit) dmg = armour(m, dmg);
   if (!crit && netLink.combo) dmg += netLink.combo(m, by, dmg);
   (m.hitters || (m.hitters = new Set())).add(by); m.flash = .3;
   if (hitResult(m, dmg, crit) === 'dead') kill(m);
 }
 
 export function kill(m) {
-  G.mons = G.mons.filter(x => x !== m);
-  if (m.boss) G.bossT = 40;
-  const info = { id: m.id, l: m.lvl, x: Math.round(m.x), y: Math.round(m.y), b: m.boss ? 1 : 0, k: m.k, by: [...(m.hitters || [])] };
+  dropMon(m.id);
+  if (m.boss && m.a !== 'island') G.bossT = 40;
+  const info = { id: m.id, l: m.lvl, x: Math.round(m.x), y: Math.round(m.y), b: m.boss ? 1 : 0, k: m.k, by: [...(m.hitters || [])], ...(m.a ? { a: m.a, g: m.grp || '' } : {}) };
   netLink.killed?.(info);
   onDead(info);
 }
 
 export function onDead(info) {
   if (!info || typeof info.id !== 'string') return;
-  G.mons = G.mons.filter(x => x.id !== info.id);
+  dropMon(info.id);
+  for (const f of killHooks) f(info);
   burst(+info.x || 0, (+info.y || 0) - 20, info.b ? 60 : 24, info.b ? '#ff8a3a' : '#c8a0ff', info.b ? 180 : 90, .9, 3);
   if (G.foe && G.foe.id === info.id) rewardKill(info, true);
   else if (Array.isArray(info.by) && info.by.includes('me')) rewardKill(info, false);

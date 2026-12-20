@@ -3,8 +3,10 @@ import { G, P, float, burst } from '../app/game-state.js';
 import { ri, clamp } from '../app/util.js';
 import { t } from '../i18n/index.js';
 import { W, H, SPD, FIRE, SHOP, SMITH, LAIR, OBEL, solids, inTown, nearLair, inCove, FDOCK } from './map.js';
-import { isolids, islandMove, IDOCK } from './island.js';
+import { isolids, islandMove, IDOCK, inSky, onStone, walkable, dynSolids } from './island.js';
 import { islandTick } from './island-play.js';
+import { simIsland, touching } from './island-mons.js';
+import { tickCompanions } from './companions.js';
 const RAINBOW = ['#ff5a5a', '#ffa040', '#ffe040', '#60d060', '#40a8ff', '#a070ff'];
 import { onIsland, boatOpen } from './areas.js';
 import { openBoat } from '../ui/boat.js';
@@ -29,7 +31,7 @@ export function update(dt) {
   const isl = onIsland();
   if (!isl && Math.random() < dt * 16) burst(FIRE.x + ri(-10, 10), FIRE.y - 24, 1, '#ffb040', 20, 1.3, 2, 70);
   if (!isl && G.mons.some(m => m.boss) && Math.random() < dt * 8) burst(LAIR.x + ri(-90, 90), LAIR.y + ri(-60, 60), 1, '#ff4a1a', 10, 1.5, 2, 40);
-  if (G.isHost) simMons(dt);
+  if (G.isHost) { simMons(dt); simIsland(dt); }
   else { const k = Math.min(1, dt * 10); for (const m of G.mons) { if (G.foe === m) continue; m.rx += (m.x - m.rx) * k; m.ry += (m.y - m.ry) * k; } }
   if (G.mode !== 'play' || !G.playing) return;
 
@@ -43,7 +45,7 @@ export function update(dt) {
   else if (hero.tx != null) { const ex = hero.tx - hero.x, ey = hero.ty - hero.y, d = Math.hypot(ex, ey); if (d < 6) hero.tx = null; else { dx = ex / d; dy = ey / d; } }
   if (dx || dy) {
     const l = Math.hypot(dx, dy), ax = Math.abs(dx), ay = Math.abs(dy), mx = dx / l * SPD * dt, my = dy / l * SPD * dt;
-    if (isl) { const n = islandMove(hero.x, hero.y, mx, my); if (n) { hero.x = n.x; hero.y = n.y; } else hero.tx = null; }   // water and cliff edges stop the hero
+    if (isl) { const n = islandMove(hero.x, hero.y, mx, my, hero.jz > 0); if (n) { hero.x = n.x; hero.y = n.y; } else hero.tx = null; }   // water and cliff edges stop the hero; a jump can cross Sky Cliff's gap
     else {
       const ox = hero.x, oy = hero.y; hero.x += mx; hero.y += my;
       if (inCove(hero.x, hero.y)) { if (!inCove(ox + mx, oy)) hero.y = oy; else if (!inCove(ox, oy + my)) hero.x = ox; else { hero.x = ox; hero.y = oy; hero.tx = null; } }   // the sea cove
@@ -54,7 +56,12 @@ export function update(dt) {
   // Rainbow Bay's treasure: the hero's weapon leaves rainbow sparkles while walking
   if (hero.walk && p.isl && p.isl.claimed.includes('treasure') && Math.random() < dt * 12) burst(hero.x + (Math.random() - .5) * 26, hero.y - 30 - Math.random() * 30, 1, RAINBOW[Math.floor(Math.random() * 6)], 25, .7, 3);
   hero.x = clamp(hero.x, 30, W - 30); hero.y = clamp(hero.y, 50, H - 20);
-  for (const o of isl ? isolids : solids) { const ex = hero.x - o.x, ey = hero.y - o.y, d = Math.hypot(ex, ey); if (d < o.r && d > 0) { hero.x = o.x + ex / d * o.r; hero.y = o.y + ey / d * o.r; } }
+  if (isl && !(hero.jz > 0)) {   // Sky Cliff: landing in the gap puts the hero back on the last stone or ledge, no harm done
+    if (inSky(hero.x, hero.y) && !onStone(hero.x, hero.y)) { const s = hero.safe || { x: 450, y: 520 }; hero.x = s.x; hero.y = s.y; hero.tx = null; float(hero.x, hero.y - 100, t('isl.whoops'), '#bfeaff'); burst(hero.x, hero.y - 20, 20, '#ffffff', 90, .6, 3); beep(330, .12); }
+    else if (walkable(hero.x, hero.y)) hero.safe = { x: hero.x, y: hero.y };
+  }
+  for (const o of isl ? [...isolids, ...dynSolids()] : solids) { const ex = hero.x - o.x, ey = hero.y - o.y, d = Math.hypot(ex, ey); if (d < o.r && d > 0) { hero.x = o.x + ex / d * o.r; hero.y = o.y + ey / d * o.r; } }
+  tickCompanions();
 
   // the boat: walk to the end of the pier
   const dock = isl ? IDOCK : FDOCK;
@@ -65,7 +72,11 @@ export function update(dt) {
       if (G.T - G.warnT > 2) { G.warnT = G.T; float(hero.x, hero.y - 90, t('float.boatLocked'), '#9fd0ff'); }
     }
   } else hero.atDock = false;
-  if (isl) { islandTick(dt); return; }   // Paradise Island: the mission (island monsters come in step I3)
+  if (isl) {   // Paradise Island: the mission, its enemies and their loot
+    if (islandTick(dt)) return;
+    const m = touching(); if (m) { startBattle(m); return; }
+    pickDrops(p, 'island'); return;
+  }
   if (!p.seal && nearLair(hero.x, hero.y, 175)) {
     const lx = hero.x - LAIR.x, ly = hero.y - LAIR.y, ld = Math.hypot(lx, ly) || 1;
     hero.x = LAIR.x + lx / ld * 175; hero.y = LAIR.y + ly / ld * 175; hero.tx = null;
@@ -85,11 +96,19 @@ export function update(dt) {
   if (Math.hypot(hero.x - SHOP.x, hero.y - (SHOP.y + 72)) < 34) { if (!hero.atShop) { hero.atShop = true; openShop(); return; } } else hero.atShop = false;
   if (Math.hypot(hero.x - SMITH.x, hero.y - (SMITH.y + 50)) < 30) { if (!hero.atSmith) { hero.atSmith = true; openSmith(); return; } } else hero.atSmith = false;
   if (!town && hero.inv <= 0) for (const m of G.mons) { if (m.boss && !p.seal) continue; if (Math.hypot(hero.x - m.rx, hero.y - m.ry) < (m.boss ? 70 : 38)) { startBattle(m); return; } }
+  pickDrops(p, 'forest');
+}
+
+// Coins, gems, potions and chests on the ground in this area.
+function pickDrops(p, area) {
+  const hero = G.hero;
   for (const d of G.drops) {
+    if ((d.a || 'forest') !== area) continue;
     const dd = Math.hypot(hero.x - d.x, hero.y - d.y);
     if (hero.ignore === d) { if (dd > 60) hero.ignore = null; continue; }
     if (dd < 34) {
-      if (d.t === 'coin') { p.gold += d.amt; float(d.x, d.y - 30, t('float.gold', { n: d.amt }), '#ffd84a'); burst(d.x, d.y - 6, 10, '#ffe070', 70, .5, 2); G.drops = G.drops.filter(x => x !== d); beep(990, .08); hud(); save(); }
+      if (d.t === 'coin' || d.t === 'gem') { p.gold += d.amt; float(d.x, d.y - 30, t('float.gold', { n: d.amt }), '#ffd84a'); burst(d.x, d.y - 6, 10, d.t === 'gem' ? '#d8b8ff' : '#ffe070', 70, .5, 2); G.drops = G.drops.filter(x => x !== d); beep(990, .08); hud(); save(); }
+      else if (d.t === 'potion') { p.potions++; float(d.x, d.y - 30, t('float.potion'), '#ff8a7a'); G.drops = G.drops.filter(x => x !== d); beep(880, .08); hud(); save(); }
       else { hero.ignore = d; openChest(d); }
       return;
     }

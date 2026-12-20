@@ -14,7 +14,8 @@ import { cleanIsl } from '../world/mission.js';
 export const SAVE_VERSION = 2;
 export const DEFSET = { max: 20, subj: { math: true, zh: true, ms: true, en: true }, rotate: false, read: true, bright: 'mid', time: 20, lang: 'zh', pin: null, renderer: 'canvas',
   family: null, peer: null, netRole: 'solo', bed: { ...BED_DEF }, bedExtra: 0, notify: false,   // M2: two tablets, bedtime, notifications
-  gfx: 'auto', gfxRec: null, controls: 'tap' };   // M3: 3D quality profile (and the measured recommendation), joystick
+  gfx: 'auto', gfxRec: null, controls: 'tap',   // M3: 3D quality profile (and the measured recommendation), joystick
+  comp: true };   // island step I3: companions in single-player
 const BASES = { weapon: zh['item.weapon'], helm: zh['item.helm'], armor: zh['item.armor'], shield: zh['item.shield'] };
 const PRE = zh['rar.pre'];
 
@@ -38,6 +39,7 @@ export function fix(d) {
   const s = Object.assign(structuredClone(DEFSET), d.settings || {});
   s.subj = Object.assign({ math: true, zh: true, ms: true, en: true }, s.subj || {});
   if (!['zh', 'ms', 'en'].includes(s.lang)) s.lang = 'zh';
+  s.comp = s.comp !== false;
   if (![10, 20, 50, 100].includes(+s.max)) s.max = 20;
   if (![0, 10, 15, 20, 30].includes(+s.time)) s.time = 20;
   if (!['dark', 'mid', 'bright'].includes(s.bright)) s.bright = 'mid';

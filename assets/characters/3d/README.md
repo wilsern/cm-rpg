@@ -6,7 +6,7 @@ Put the three rigged character models here. The game loads them by itself and re
 | --- | --- |
 | `luna.glb` | Luna, the bunny fighter (sword and shield) |
 | `mimi.glb` | Mimi, the cat archer (bow) |
-| `coco.glb` | Coco, the puppy magician (staff, spell book, hat) |
+| `coco.glb` | Coco, the lop-eared bunny magician (staff, spell book, hat) |
 
 The look follows the turnaround sheet in `docs/reference/luna-mimi-coco-turnaround.png`.
 

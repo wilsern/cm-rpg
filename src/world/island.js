@@ -16,7 +16,7 @@ export const PLACES = [
   { id: 'beach', x: 430, y: 1250, r: 200 },
   { id: 'village', x: 830, y: 1050, r: 200 },
   { id: 'lagoon', x: 1060, y: 760, r: 190 },
-  { id: 'cliff', x: 520, y: 400, r: 210 },
+  { id: 'cliff', x: 480, y: 515, r: 230 },          // the ladder side of the sky gap
   { id: 'ruins', x: 1880, y: 380, r: 210 },
   { id: 'cave', x: 2010, y: 860, r: 170 },
   { id: 'bay', x: 1880, y: 1230, r: 200 }
@@ -48,8 +48,17 @@ export const LADDER = { x: 560, y: 563, w: 34 };
 export const cliffE = (x, y) => eIn(CLIFF, x, y);
 export const onLadder = (x, y) => Math.abs(x - LADDER.x) < LADDER.w && y > CLIFF.y + 80 && y < CLIFF.y + CLIFF.ry + 70;
 // The ladder grows once Crystal Fragment 1 is found (plan step I2); world/island-play.js sets this for the hero in play.
-export const gate = { ladder: false };
+// ruins: the stone door in the arch is shut until the floor-tile puzzle is solved (step I3).
+export const gate = { ladder: false, ruins: false };
 const onCliffEdge = (x, y) => { const e = cliffE(x, y); return e > .8 && e < 1.2 && !(gate.ladder && onLadder(x, y)); };
+// Sky Cliff's gap (step I3): a band of open sky across the plateau, crossed by jumping from stone to stone.
+// u runs across the band; it is between 330 and 470 inside the gap. A hop covers about 98 units, the gap is about 125 wide.
+export const SKY = { u0: 330, u1: 470 };
+export const skyU = (x, y) => y + .5 * (x - CLIFF.x);
+export const STONES = [{ x: 470, y: 480 }, { x: 500, y: 430 }, { x: 530, y: 380 }, { x: 560, y: 330 }];
+export const STONE_R = 24;
+export const inSky = (x, y) => cliffE(x, y) < .8 && skyU(x, y) > SKY.u0 && skyU(x, y) < SKY.u1;
+export const onStone = (x, y) => STONES.some(s => Math.hypot(x - s.x, y - s.y) < STONE_R);
 
 // Paths (sandy roads) between the places.
 export const IPATHS = [
@@ -59,7 +68,7 @@ export const IPATHS = [
   [[1060, 760], [1460, 760], [1700, 570], [1880, 380]],
   [[1700, 570], [1900, 700], [2010, 860]],
   [[1880, 1230], [2020, 1040], [2010, 860]],
-  [[830, 1050], [700, 760], [LADDER.x, 620], [LADDER.x, 470], [520, 400]]
+  [[830, 1050], [700, 760], [LADDER.x, 620], [LADDER.x, 515]]   // up the ladder to the edge of the sky gap
 ];
 export const onIPath = (x, y, w = 44) => IPATHS.some(pl => pl.some((pt, i) => i && segD(x, y, pl[i - 1], pt) < w));
 
@@ -96,8 +105,11 @@ export function walkable(x, y) {
   if (!onLand(x, y)) return false;
   if (inLagoon(x, y) || inBayWater(x, y) || riverD(x, y) < RIVER_HW) return false;
   if (onCliffEdge(x, y)) return false;
+  if (inSky(x, y) && !onStone(x, y)) return false;
   return true;
 }
+// While jumping, the hero can fly over the sky gap (but not over the sea, water or cliff edge).
+export const walkableAir = (x, y) => walkable(x, y) || (inSky(x, y) && onLand(x, y));
 
 // ---- decorations, placed once from the island's own random sequence ----
 export const VILLAGE = { x: 830, y: 1050 };
@@ -151,8 +163,8 @@ export const NPCS = [
 // Crystal shrines: fragment 1 behind the waterfall, 2 on the Sky Cliff peak, 3 at the ruins' stone door.
 export const SHRINES = [
   { id: 'frag1', x: 1300, y: 520, place: 'lagoon' },
-  { id: 'frag2', x: 620, y: 330, place: 'cliff' },
-  { id: 'frag3', x: 1900, y: 320, place: 'ruins' }
+  { id: 'frag2', x: 590, y: 285, place: 'cliff' },     // across the sky gap
+  { id: 'frag3', x: 1900, y: 205, place: 'ruins' }      // inside the courtyard behind the stone door
 ];
 export const CAVEDOOR = { x: 2005, y: 830 };               // the crystal door at the cave mouth
 export const GUARDIAN = { x: 2072, y: 822 };               // where the Crystal Guardian appears once the door is open
@@ -160,6 +172,20 @@ export const WELL = { x: 765, y: 1085 };                   // the healing well
 export const ISHOP = { x: 900, y: 1045 };                  // the blue stall is a shop
 export const SHELLS = [{ id: 's1', x: 1700, y: 1270 }, { id: 's2', x: 1820, y: 1330 }, { id: 's3', x: 1950, y: 1200 }, { id: 's4', x: 2080, y: 1250 }, { id: 's5', x: 1990, y: 1110 }];
 export const DIG = { x: 2200, y: 1150 };                   // Rainbow Bay's buried treasure
+// The ruins (step I3): a walled courtyard behind the arch, the word tablet and three floor tiles in front of it.
+export const COURT = { x0: 1840, x1: 1960, y0: 150, y1: 270 };
+export const TABLET = { x: 1900, y: 345 };
+export const TILES = [{ x: 1835, y: 410 }, { x: 1900, y: 420 }, { x: 1965, y: 410 }];
+export const TILE_R = 26;
+const wall = [];
+for (let y = COURT.y0; y < COURT.y1; y += 18) wall.push({ x: COURT.x0, y, r: 13 }, { x: COURT.x1, y, r: 13 });
+for (let x = COURT.x0; x <= COURT.x1; x += 18) wall.push({ x, y: COURT.y0, r: 13 });
+export const WALL = wall;
+export const SLAB = { x: 1900, y: 270, r: 40 };            // the stone door, solid while shut
+// Rock Guardians' posts, the lagoon crabs' posts (around fragment 1) and the cave's arena.
+export const ROCK_POSTS = [{ x: 1830, y: 470 }, { x: 1970, y: 470 }];
+export const CRAB_POSTS = [{ x: 1380, y: 510 }, { x: 1390, y: 590 }, { x: 1320, y: 450 }];
+export const ARENA = { x: 1960, y: 860, r: 150 };
 
 // Round obstacles the hero walks around.
 export const isolids = [
@@ -168,15 +194,17 @@ export const isolids = [
   ...PILLARS.map(p => ({ x: p.x, y: p.y, r: 20 })), { x: ARCH.x - ARCH.w / 2, y: ARCH.y, r: 22 }, { x: ARCH.x + ARCH.w / 2, y: ARCH.y, r: 22 },
   { x: CAVE.x, y: CAVE.y, r: CAVE.r }, { x: BLOSSOM.x, y: BLOSSOM.y, r: 34 },
   ...CRYSTALS.map(c => ({ x: c.x, y: c.y, r: 18 * c.s })), ...UMBRELLAS.map(u => ({ x: u.x, y: u.y, r: 10 })),
-  ...NPCS.map(n => ({ x: n.x, y: n.y - 4, r: 16 })), { x: WELL.x, y: WELL.y, r: 24 }
+  ...NPCS.map(n => ({ x: n.x, y: n.y - 4, r: 16 })), { x: WELL.x, y: WELL.y, r: 24 }, ...WALL
 ];
+// Obstacles that come and go: the stone door while it is shut.
+export const dynSolids = () => (gate.ruins ? [] : [SLAB]);
 
 // Free ground (walkable and outside every obstacle), used by movement, the tap-to-walk target and the tests.
-export const iclear = (x, y, pad = 0) => walkable(x, y) && !isolids.some(o => Math.hypot(x - o.x, y - o.y) < o.r + pad);
+export const iclear = (x, y, pad = 0) => walkable(x, y) && ![...isolids, ...dynSolids()].some(o => Math.hypot(x - o.x, y - o.y) < o.r + pad);
 
 // Moves a hero from (x, y) by (dx, dy) on the island: slides along water and cliff edges instead of stopping dead.
-export function islandMove(x, y, dx, dy) {
-  const tryAt = (nx, ny) => walkable(nx, ny) ? { x: nx, y: ny } : null;
+export function islandMove(x, y, dx, dy, air = false) {
+  const ok = air ? walkableAir : walkable, tryAt = (nx, ny) => ok(nx, ny) ? { x: nx, y: ny } : null;
   return tryAt(x + dx, y + dy) || (dx && tryAt(x + dx, y)) || (dy && tryAt(x, y + dy)) || null;
 }
 export const clampI = (x, y) => ({ x: clamp(x, 30, IW - 30), y: clamp(y, 50, IH - 20) });

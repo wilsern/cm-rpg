@@ -12,7 +12,9 @@ export const PAY = {
 };
 const PLACE_IDS = ['beach', 'village', 'lagoon', 'cliff', 'ruins', 'cave', 'bay'];
 
-export const newIsl = () => ({ step: 0, claimed: [], seen: [], shells: [], talked: [], last: null });
+export const newIsl = () => ({ step: 0, claimed: [], seen: [], shells: [], talked: [], gates: [], last: null });
+// gates (step I3): 'crab' talked to Captain Crab; 'lagoon' cleared the three crabs; 'rockg' beat the Rock Guardians; 'ruins' solved the tile puzzle
+export const GATES = ['crab', 'lagoon', 'rockg', 'ruins'];
 // Repairs whatever was saved (old saves have no island progress and start at step 1).
 export function cleanIsl(x) {
   const n = newIsl(); if (!x || typeof x !== 'object') return n;
@@ -21,6 +23,7 @@ export function cleanIsl(x) {
   n.seen = ids(x.seen, v => PLACE_IDS.includes(v));
   n.shells = ids(x.shells, v => /^s[1-5]$/.test(v));
   n.talked = ids(x.talked, v => /^[a-z]{2,12}$/.test(v));
+  n.gates = ids(x.gates, v => GATES.includes(v));
   n.last = PLACE_IDS.includes(x.last) ? x.last : null;
   // the step can never be ahead of what was actually achieved: it is the first required objective not yet claimed
   let s = 0; while (s < REQUIRED.length && n.claimed.includes(REQUIRED[s])) s++;

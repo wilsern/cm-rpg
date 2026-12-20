@@ -4,8 +4,10 @@ import { G, P, burst } from '../app/game-state.js';
 import { $, clamp, shade } from '../app/util.js';
 import { t } from '../i18n/index.js';
 import { SMITH, HOUSES, COVE, FPIER, FBOAT, FDOCK } from '../world/map.js';
-import { drawIsland, disposeIsland } from './island-2d.js';
+import { drawIsland, disposeIsland, drawIslandMon, IMON_KINDS, drawGemDrop } from './island-2d.js';
 import { boatOpen } from '../world/areas.js';
+import { followers } from '../world/companions.js';
+import { compColor } from '../combat/abilities.js';
 import { W, H, TOWN, FIRE, SHOP, LAIR, OBEL, FOR, PATHS, rnd, pk, inTown, onPath, trees, stakes, menhirs, torches } from '../world/map.js';
 import { RAR_COLORS } from '../combat/loot.js';
 import { stageNeed } from '../combat/combat-rules.js';
@@ -103,7 +105,7 @@ function drawHeroV1(c,x,y,p,walk,face,s=1){c.save();c.translate(x,y);c.scale(fac
   c.restore()}
 function crown(c,y){const g=c.createLinearGradient(0,y-14,0,y);g.addColorStop(0,'#fff2a0');g.addColorStop(1,'#a8740a');c.beginPath();c.moveTo(-12,y);c.lineTo(-13,y-12);c.lineTo(-6,y-6);c.lineTo(0,y-15);c.lineTo(6,y-6);c.lineTo(13,y-12);c.lineTo(12,y);c.closePath();c.fillStyle=g;c.fill();c.stroke();circ(c,0,y-4,2.5,'#e0302a')}
 function eyes(c,x,y,g,r,glow){if(glow){c.shadowColor=glow;c.shadowBlur=8}circ(c,x-g,y,r,glow?'#ffe9a0':'#fff');circ(c,x+g,y,r,glow?'#ffe9a0':'#fff');c.shadowBlur=0;circ(c,x-g+1,y+1,r*.5,'#120a06');circ(c,x+g+1,y+1,r*.5,'#120a06')}
-export function drawMon(c,m,x,y,s=1){const t=m.ph;c.save();c.translate(x,y);c.scale(s,s);c.lineWidth=1.6;c.strokeStyle='#0a0604';
+export function drawMon(c,m,x,y,s=1){if(IMON_KINDS.includes(m.k))return drawIslandMon(c,m,x,y,s);const t=m.ph;c.save();c.translate(x,y);c.scale(s,s);c.lineWidth=1.6;c.strokeStyle='#0a0604';
   ell(c,0,0,22,7,'rgba(0,0,0,.5)');const glow=m.boss?'#ff4a1a':null;
   if(m.k==='slime'){const q=Math.sin(t*5)*3;c.beginPath();c.moveTo(-25-q,0);c.quadraticCurveTo(-27-q,-36+q,0,-37+q);c.quadraticCurveTo(27+q,-36+q,25+q,0);c.closePath();c.fillStyle=rgrad(c,0,-18+q,30,'#c8ffa0','#3fae30','#0e3a0a');c.globalAlpha=.94;c.fill();c.globalAlpha=1;c.stroke();ell(c,-9,-27+q,6,3.5,'rgba(255,255,255,.55)');eyes(c,2,-16+q,8,5,glow);c.beginPath();c.arc(2,-8+q,4,0,Math.PI);c.stroke();if(m.boss)crown(c,-36+q)}
   else if(m.k==='mush'){const b=Math.abs(Math.sin(t*5))*3;c.translate(0,-b);rr(c,-11,-25,22,25,7);let g=c.createLinearGradient(-11,0,11,0);g.addColorStop(0,'#f2e2c2');g.addColorStop(1,'#8a7458');c.fillStyle=g;c.fill();c.stroke();c.beginPath();c.ellipse(0,-25,27,20,0,Math.PI,0);c.closePath();c.fillStyle=rgrad(c,0,-34,28,'#ff8a6a','#b8281a','#4a0806');c.fill();c.stroke();circ(c,-10,-34,4,'#f2ead8');circ(c,7,-39,5,'#f2ead8');circ(c,16,-29,3,'#f2ead8');eyes(c,0,-14,5,3.5,glow);if(m.boss)crown(c,-44)}
@@ -140,8 +142,7 @@ export function draw(){if(G.area==='island')return drawIsland(ctx,cw,ch,dpr,scal
   c.setTransform(dpr,0,0,dpr,0,0);c.fillStyle='#0b0908';c.fillRect(0,0,cw,ch);
   c.setTransform(dpr*scale,0,0,dpr*scale,-G.camX*dpr*scale,-G.camY*dpr*scale);
   c.drawImage(bgC,0,0);
-  for(const d of G.drops){if(d.t==='coin'){const b=Math.sin(G.T*5+d.x)*2;ell(c,d.x,d.y+4,10,4,'rgba(0,0,0,.5)');c.beginPath();c.arc(d.x,d.y-6+b,8,0,7);c.fillStyle=rgrad(c,d.x,d.y-6+b,9,'#fff4b0','#e8b030','#7a5008');c.fill()}
-    else{const b=Math.abs(Math.sin(G.T*3+d.x))*3;ell(c,d.x,d.y+2,24,8,'rgba(0,0,0,.55)');c.lineWidth=1.5;c.strokeStyle='#0a0604';rr(c,d.x-20,d.y-24-b,40,24,3);let g=c.createLinearGradient(d.x-20,0,d.x+20,0);g.addColorStop(0,'#8a5226');g.addColorStop(1,'#3a1e0a');c.fillStyle=g;c.fill();c.stroke();c.beginPath();c.ellipse(d.x,d.y-24-b,20,10,0,Math.PI,0);c.closePath();c.fillStyle='#9a6030';c.fill();c.stroke();c.fillStyle='#c9a356';c.fillRect(d.x-20,d.y-16-b,40,3);c.fillRect(d.x-4,d.y-27-b,8,10)}}
+  drawDrops(c,'forest');
   const ents=[],inV=(x,y,m=120)=>x>G.camX-m&&x<G.camX+vw+m&&y>G.camY-40&&y<G.camY+vh+180;
   for(const t of trees)if(inV(t.x,t.y))ents.push([t.y,()=>drawTree(c,t)]);
   for(const s of stakes)if(inV(s.x,s.y))ents.push([s.y,()=>drawStake(c,s)]);
@@ -155,6 +156,7 @@ export function draw(){if(G.area==='island')return drawIsland(ctx,cw,ch,dpr,scal
   if(inV(FBOAT.x,FBOAT.y,160))ents.push([FBOAT.y,()=>drawBoatF(c)]);
   if(G.playing&&p.pet){petFollow(G.hero.x,G.hero.y,G.hero.face);ents.push([PET.y,()=>drawPet(c,PET.x,PET.y,G.T,1)])}
   for(const m of G.mons)if(inV(m.rx,m.ry,200))ents.push([m.ry,()=>{if(m.boss){c.globalCompositeOperation='lighter';ell(c,m.rx,m.ry,60+Math.sin(G.T*4)*6,22,'rgba(255,60,20,.25)');c.globalCompositeOperation='source-over'}drawMon(c,m,m.rx,m.ry,m.boss?2.2:1)}]);
+  if(G.playing)for(const f of followers)if(inV(f.x,f.y))ents.push([f.y,()=>drawHero(c,f.x,f.y,{char:f.c,color:compColor(f.c)},f.walk,f.face,1,f.dir)]);   // companions (step I3)
   if(G.playing)ents.push([G.hero.y,()=>{c.globalAlpha=G.hero.inv>0&&Math.floor(G.T*10)%2?.55:1;drawHero(c,G.hero.x,G.hero.y-(G.hero.jz||0),p,G.hero.walk,G.hero.face,1,G.hero.dir||'front');c.globalAlpha=1}]);
   const pt=partnerShown();if(pt&&inV(pt.rx,pt.ry)){ents.push([pt.ry,()=>drawHero(c,pt.rx,pt.ry,{char:pt.ch,color:pt.c},pt.walk,pt.f,1,pt.d)]);if(pt.pt)ents.push([pt.ry-1,()=>drawPet(c,pt.rx-38*pt.f,pt.ry-6,G.T+1.3,1)])}
   ents.sort((a,b)=>a[0]-b[0]).forEach(e=>e[1]());
@@ -178,7 +180,7 @@ export function draw(){if(G.area==='island')return drawIsland(ctx,cw,ch,dpr,scal
   if(inV(OBEL.x,OBEL.y))label(c,t(ost==='ready'?'map.obelReady':ost==='done'?'map.obelDone':'map.obel'),OBEL.x,OBEL.y-96,ost==='ready'?'#9fd0ff':'#cbbf9f',14);
   c.font='900 22px "Noto Serif CJK SC",Georgia,serif';for(const f of G.fx){c.globalAlpha=Math.max(0,1-f.t/1.4);label(c,f.txt,f.x,f.y-f.t*40,f.c,20)}c.globalAlpha=1;
   c.setTransform(dpr,0,0,dpr,0,0);const vg=c.createRadialGradient(cw/2,ch/2,Math.min(cw,ch)*.35,cw/2,ch/2,Math.max(cw,ch)*.75);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.55)');c.fillStyle=vg;c.fillRect(0,0,cw,ch)}
-export function drawPortrait(){const c=$('fcv')?.getContext('2d');if(!c||!G.foe)return;c.setTransform(1,0,0,1,0,0);const g=c.createRadialGradient(125,120,10,125,110,170);g.addColorStop(0,G.foe.boss?'#4a2216':'#3e4a26');g.addColorStop(1,'#080604');c.fillStyle=g;c.fillRect(0,0,250,190);ell(c,125,160,90,20,'rgba(0,0,0,.35)');drawMon(c,G.foe,125,160,G.foe.k==='demon'?1.5:G.foe.boss?2.1:2.6);drawSpFx(c)}
+export function drawPortrait(){const c=$('fcv')?.getContext('2d');if(!c||!G.foe)return;c.setTransform(1,0,0,1,0,0);const g=c.createRadialGradient(125,120,10,125,110,170);g.addColorStop(0,G.foe.boss?'#4a2216':'#3e4a26');g.addColorStop(1,'#080604');c.fillStyle=g;c.fillRect(0,0,250,190);ell(c,125,160,90,20,'rgba(0,0,0,.35)');drawMon(c,G.foe,125,160,G.foe.k==='demon'?1.5:G.foe.k==='cguard'?1.3:G.foe.boss?2.1:2.6);drawSpFx(c)}
 
 export function initCanvas(el) {
   if (cv) return;
@@ -226,8 +228,22 @@ function drawSpFx(c){const f=G.spFx;if(!f)return;const s=(performance.now()-f.t)
   if(f.k==='storm'){for(let i=0;i<6;i++){const ang=s*9+i*Math.PI/3,r=30+s*60;c.save();c.translate(125+Math.cos(ang)*r,110+Math.sin(ang)*r*.6);c.rotate(ang+Math.PI/2);c.fillStyle=`rgba(220,235,255,${a})`;c.fillRect(-3,-22,6,34);c.fillStyle=`rgba(255,210,120,${a})`;c.fillRect(-8,10,16,4);c.restore()}}
   else if(f.k==='arrows'){for(let i=0;i<3;i++){const x=-40+s*1.6*260-i*30,y=60+i*30;c.strokeStyle=`rgba(180,255,190,${a})`;c.lineWidth=3;c.beginPath();c.moveTo(x-40,y);c.lineTo(x,y);c.stroke();c.fillStyle=`rgba(230,255,200,${a})`;c.beginPath();c.moveTo(x+10,y);c.lineTo(x-4,y-6);c.lineTo(x-4,y+6);c.closePath();c.fill()}}
   else if(f.k==='meteor'){const x=200-s*90,y=-20+s*150;const g=c.createRadialGradient(x,y,2,x,y,34);g.addColorStop(0,`rgba(255,250,220,${a})`);g.addColorStop(.4,`rgba(255,140,40,${a})`);g.addColorStop(1,'rgba(120,20,200,0)');c.fillStyle=g;c.beginPath();c.arc(x,y,34,0,7);c.fill();c.strokeStyle=`rgba(200,120,255,${a*.7})`;c.lineWidth=8;c.beginPath();c.moveTo(x+20,y-30);c.lineTo(x+70,y-90);c.stroke()}
+  else if(ABFX[f.k])ABFX[f.k](c,s,a);
   else{c.strokeStyle=`rgba(120,220,255,${a})`;c.lineWidth=6;for(let i=0;i<2;i++){c.beginPath();c.arc(125,110,20+s*120+i*18,0,7);c.stroke()}c.font='900 28px system-ui,sans-serif';c.textAlign='center';c.fillStyle=`rgba(255,255,255,${a})`;c.fillText('×3',125,40)}
   c.restore()}
+
+export function drawDrops(c,area){for(const d of G.drops){if((d.a||'forest')!==area)continue;if(d.t==='gem'||d.t==='potion'){drawGemDrop(c,d);continue}if(d.t==='coin'){const b=Math.sin(G.T*5+d.x)*2;ell(c,d.x,d.y+4,10,4,'rgba(0,0,0,.5)');c.beginPath();c.arc(d.x,d.y-6+b,8,0,7);c.fillStyle=rgrad(c,d.x,d.y-6+b,9,'#fff4b0','#e8b030','#7a5008');c.fill()}
+    else{const b=Math.abs(Math.sin(G.T*3+d.x))*3;ell(c,d.x,d.y+2,24,8,'rgba(0,0,0,.55)');c.lineWidth=1.5;c.strokeStyle='#0a0604';rr(c,d.x-20,d.y-24-b,40,24,3);let g=c.createLinearGradient(d.x-20,0,d.x+20,0);g.addColorStop(0,'#8a5226');g.addColorStop(1,'#3a1e0a');c.fillStyle=g;c.fill();c.stroke();c.beginPath();c.ellipse(d.x,d.y-24-b,20,10,0,Math.PI,0);c.closePath();c.fillStyle='#9a6030';c.fill();c.stroke();c.fillStyle='#c9a356';c.fillRect(d.x-20,d.y-16-b,40,3);c.fillRect(d.x-4,d.y-27-b,8,10)}}}
+// Island step I3: each ability has its own colour and effect in the battle picture.
+const arc=(c,col,w,r0,r1,a0,a1)=>{c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.arc(125,120,r0,a0,a1);c.stroke()};
+const ABFX={
+  shield:(c,s,a)=>{c.fillStyle=`rgba(120,170,255,${a*.35})`;c.beginPath();c.arc(125,140,40+s*40,Math.PI,0);c.fill();arc(c,`rgba(180,210,255,${a})`,4,40+s*40,0,Math.PI,0)},
+  heavy:(c,s,a)=>{arc(c,`rgba(255,150,60,${a})`,12,30+s*70,0,-2.6+s*3,-.4+s*3);c.font='900 30px system-ui,sans-serif';c.textAlign='center';c.fillStyle=`rgba(255,230,180,${a})`;c.fillText('×2',125,46)},
+  multi:(c,s,a)=>{for(let i=0;i<3;i++){const x=-30+s*300,y=80+(i-1)*28+(i-1)*s*30;c.strokeStyle=`rgba(170,240,150,${a})`;c.lineWidth=3;c.beginPath();c.moveTo(x-34,y);c.lineTo(x,y);c.stroke();c.fillStyle=`rgba(220,255,200,${a})`;c.beginPath();c.moveTo(x+9,y);c.lineTo(x-4,y-6);c.lineTo(x-4,y+6);c.closePath();c.fill()}},
+  critshot:(c,s,a)=>{const x=-20+s*240,y=100;c.strokeStyle=`rgba(255,220,80,${a})`;c.lineWidth=5;c.beginPath();c.moveTo(x-50,y);c.lineTo(x,y);c.stroke();c.fillStyle=`rgba(255,250,200,${a})`;c.font='900 30px system-ui,sans-serif';c.textAlign='center';c.fillText('★',125,50+s*10)},
+  heal:(c,s,a)=>{c.fillStyle=`rgba(140,240,140,${a})`;c.font='900 26px system-ui,sans-serif';c.textAlign='center';for(let i=0;i<5;i++)c.fillText('+',50+i*38,160-s*110-(i%2)*20)},
+  boom:(c,s,a)=>{for(let i=0;i<10;i++){const ang=i/10*6.28,r=10+s*110;c.save();c.translate(125+Math.cos(ang)*r,115+Math.sin(ang)*r*.7);c.rotate(ang);c.fillStyle=`rgba(220,170,255,${a})`;c.beginPath();c.moveTo(0,-10);c.lineTo(5,0);c.lineTo(0,10);c.lineTo(-5,0);c.closePath();c.fill();c.restore()}}
+};
 
 // Fairy Village cottage (M3): a mushroom house with a round door and a lit window.
 function drawHouse(c,h){const{x,y,s}=h;c.save();c.translate(x,y);c.scale(s,s);ell(c,6,6,46,12,'rgba(0,0,0,.5)');

@@ -7,10 +7,13 @@ import { t } from '../i18n/index.js';
 import {
   IW, IH, irnd, ipk, PLACES, LAND, LAGOON, FALLS, RIVER, RIVER_HW, BAYWATER, CLIFF, LADDER, IPATHS, BRIDGES, IPIER, IBOAT, IDOCK,
   CAVE, HUTS, STALLS, PILLARS, ARCH, CRYSTALS, UMBRELLAS, BLOSSOM, VILLAGE, palms, rocks, flowers, rim,
-  NPCS, SHRINES, CAVEDOOR, GUARDIAN, WELL, SHELLS, DIG, gate
+  NPCS, SHRINES, CAVEDOOR, GUARDIAN, WELL, SHELLS, DIG, gate, STONES, STONE_R, SKY, WALL, TABLET, TILES, TILE_R
 } from '../world/island.js';
+import { puzzle } from '../world/ruins-puzzle.js';
 import { objective, done, isl, bayOpen, fragCount } from '../world/mission.js';
-import { ell, circ, rr, rgrad, label, drawHero, drawPet, HERO_H, petFollow, PET } from './canvas-renderer.js';
+import { ell, circ, rr, rgrad, label, drawHero, drawPet, HERO_H, petFollow, PET, drawDrops, drawMon } from './canvas-renderer.js';
+import { followers } from '../world/companions.js';
+import { compColor } from '../combat/abilities.js';
 import { spritesReady } from './sprites.js';
 
 let ground = null;
@@ -48,6 +51,12 @@ export function islandGround() {
   ell(c, CLIFF.x, CLIFF.y, CLIFF.rx, CLIFF.ry, '#7ec85a');
   for (let i = 0; i < 120; i++) { const a = irnd() * 6.28, d = Math.sqrt(irnd()) * .9; c.globalAlpha = .35; ell(c, CLIFF.x + Math.cos(a) * CLIFF.rx * d, CLIFF.y + Math.sin(a) * CLIFF.ry * d, 8 + irnd() * 20, 5 + irnd() * 10, ipk(['#94d86e', '#6ab448'])); }
   c.globalAlpha = 1;
+  // Sky Cliff's gap (step I3): open sky with clouds between the two halves of the plateau
+  c.save(); c.beginPath(); c.ellipse(CLIFF.x, CLIFF.y, CLIFF.rx * Math.sqrt(.8), CLIFF.ry * Math.sqrt(.8), 0, 0, 7); c.clip();
+  c.beginPath(); c.moveTo(CLIFF.x - 400, SKY.u0 + 200); c.lineTo(CLIFF.x + 400, SKY.u0 - 200); c.lineTo(CLIFF.x + 400, SKY.u1 - 200); c.lineTo(CLIFF.x - 400, SKY.u1 + 200); c.closePath();
+  const sg = c.createLinearGradient(0, SKY.u0 - 150, 0, SKY.u1 + 150); sg.addColorStop(0, '#9ad8ff'); sg.addColorStop(1, '#5aa8f0'); c.fillStyle = sg; c.fill();
+  c.clip(); for (let i = 0; i < 14; i++) { c.globalAlpha = .85; ell(c, CLIFF.x - 260 + i * 40, SKY.u0 + 160 - i * 20 + (i % 3) * 30, 34, 12, '#ffffff'); }
+  c.globalAlpha = 1; c.restore();
   // paths
   c.lineCap = 'round'; c.lineJoin = 'round';
   for (const [w, col] of [[66, '#c8a874'], [54, '#e2c890'], [38, '#eed8a8']]) for (const pl of IPATHS) { line(c, pl); c.lineWidth = w; c.strokeStyle = col; c.stroke(); }
@@ -284,6 +293,29 @@ function bubble(c, x, y) {
   const b = Math.sin(G.T * 4) * 3; circ(c, x, y + b, 13, '#ffd84a'); c.strokeStyle = '#8a5a10'; c.lineWidth = 2; c.beginPath(); c.arc(x, y + b, 13, 0, 7); c.stroke();
   c.fillStyle = '#5a3a08'; c.font = 'bold 18px sans-serif'; c.textAlign = 'center'; c.fillText('!', x, y + b + 6);
 }
+function stone(c, s, i) {
+  const b = Math.sin(G.T * 1.6 + i) * 3, x = s.x, y = s.y + b;
+  ell(c, x + 3, y + 10, STONE_R * .9, 6, 'rgba(40,80,140,.35)');
+  c.beginPath(); c.ellipse(x, y, STONE_R, STONE_R * .55, 0, 0, 7); c.fillStyle = rgrad(c, x - 6, y - 6, STONE_R, '#d8d0c0', '#9a9284', '#6a6458'); c.fill();
+  ell(c, x, y - 3, STONE_R * .75, STONE_R * .3, '#7ec85a');
+  c.beginPath(); c.moveTo(x - 12, y + 8); c.lineTo(x, y + 26); c.lineTo(x + 12, y + 8); c.closePath(); c.fillStyle = '#8a8274'; c.fill();
+}
+function wallStone(c, w) { rr(c, w.x - 14, w.y - 26, 28, 30, 5); c.fillStyle = rgrad(c, w.x - 4, w.y - 18, 20, '#d0c8b8', '#a09888', '#6a6458'); c.fill(); c.strokeStyle = 'rgba(70,64,54,.6)'; c.lineWidth = 1.5; c.stroke(); }
+function tablet(c, p) {
+  const { x, y } = TABLET, z = puzzle(p);
+  ell(c, x + 4, y + 4, 34, 9, 'rgba(0,0,0,.3)');
+  rr(c, x - 34, y - 70, 68, 70, 8); c.fillStyle = rgrad(c, x - 10, y - 50, 50, '#e0d8c8', '#a8a090', '#6a6458'); c.fill(); c.strokeStyle = '#5a5448'; c.lineWidth = 2; c.stroke();
+  c.fillStyle = z.word ? '#3a2a6a' : '#5a5448'; c.font = `bold ${z.word && z.word.length > 6 ? 13 : 17}px sans-serif`; c.textAlign = 'center';
+  c.fillText(z.word || (z.done ? '✔' : '?'), x, y - 30);
+  if (z.round) { c.font = '12px sans-serif'; c.fillText(`${z.round}/3`, x, y - 10); }
+}
+function tile(c, t, i, p) {
+  const z = puzzle(p), w = z.tiles?.[i], hot = z.bad === i && G.T - z.badT < .8, good = z.good === i && G.T - z.goodT < .8;
+  c.beginPath(); c.ellipse(t.x, t.y, TILE_R + 4, (TILE_R + 4) * .55, 0, 0, 7); c.fillStyle = hot ? '#e0604a' : good ? '#7ad060' : w ? '#c8b8f0' : '#b8b0a0'; c.fill();
+  c.strokeStyle = '#5a5448'; c.lineWidth = 2; c.stroke();
+  if (w) { c.fillStyle = '#2a1a4a'; c.font = `bold ${w.length > 7 ? 11 : 14}px sans-serif`; c.textAlign = 'center'; c.fillText(w, t.x, t.y + 5); }
+}
+
 // Who has something new to say (a yellow "!" over them).
 export function npcNews(p, id) {
   const o = objective(p), s = isl(p);
@@ -293,12 +325,15 @@ export function npcNews(p, id) {
   return false;
 }
 function missionEnts(c, ents, inV, p) {
+  STONES.forEach((s, i) => { if (inV(s.x, s.y)) ents.push([s.y - 30, () => stone(c, s, i)]); });
+  for (const w of WALL) if (inV(w.x, w.y)) ents.push([w.y, () => wallStone(c, w)]);
+  if (inV(TABLET.x, TABLET.y, 200)) { ents.push([TABLET.y, () => tablet(c, p)]); TILES.forEach((t, i) => ents.push([t.y - 40, () => tile(c, t, i, p)])); }
   if (gate.ladder) ents.push([CLIFF.y + CLIFF.ry + 10, () => ladder(c)]);
   for (const n of NPCS) if (inV(n.x, n.y)) ents.push([n.y, () => { drawNpc(c, n.id, n.x, n.y, 1, n.id === 'crab' ? Math.abs(Math.sin(G.T * 3)) * -2 : 0); if (npcNews(p, n.id)) bubble(c, n.x, n.y - (n.id === 'elder' ? 120 : 96)); }]);
   for (const sh of SHRINES) if (inV(sh.x, sh.y)) ents.push([sh.y, () => shrine(c, sh, done(p, sh.id))]);
   if (!done(p, 'frag3') && inV(ARCH.x, ARCH.y, 200)) ents.push([ARCH.y + 1, () => stoneDoor(c)]);
   if (!done(p, 'cave') && inV(CAVE.x, CAVE.y, 260)) ents.push([CAVE.y + 11, () => crystalDoor(c)]);
-  if (done(p, 'cave') && inV(GUARDIAN.x, GUARDIAN.y, 200)) ents.push([GUARDIAN.y, () => drawGuardian(c, GUARDIAN.x, GUARDIAN.y, 1, done(p, 'guardian'))]);
+  if (done(p, 'cave') && !G.imons.some(m => m.k === 'cguard') && inV(GUARDIAN.x, GUARDIAN.y, 200)) ents.push([GUARDIAN.y, () => drawGuardian(c, GUARDIAN.x, GUARDIAN.y, 1, done(p, 'guardian'))]);
   if (inV(WELL.x, WELL.y)) ents.push([WELL.y, () => well(c)]);
   const s = isl(p);
   if (s.talked.includes('pip') && !done(p, 'shells')) for (const sh of SHELLS) if (!s.shells.includes(sh.id) && inV(sh.x, sh.y)) ents.push([sh.y, () => shell(c, sh)]);
@@ -333,6 +368,9 @@ export function drawIsland(c, cw, ch, dpr, scale) {
   if (inV(IBOAT.x, IBOAT.y, 200)) ents.push([IBOAT.y, () => boat(c)]);
   if (inV(2000, 1330, 300)) ents.push([1150, () => rainbow(c)]);
   missionEnts(c, ents, inV, p);
+  drawDrops(c, 'island');
+  for (const m of G.imons) if (inV(m.rx, m.ry, 200)) ents.push([m.ry, () => drawMon(c, m, m.rx, m.ry, m.boss ? 1 : 1)]);
+  if (G.playing) for (const f of followers) if (inV(f.x, f.y)) ents.push([f.y, () => drawHero(c, f.x, f.y, { char: f.c, color: compColor(f.c) }, f.walk, f.face, 1, f.dir)]);
   if (G.playing && p.pet) { petFollow(G.hero.x, G.hero.y, G.hero.face); ents.push([PET.y, () => drawPet(c, PET.x, PET.y, G.T, 1)]); }
   if (G.playing) ents.push([G.hero.y, () => { drawHero(c, G.hero.x, G.hero.y - (G.hero.jz || 0), p, G.hero.walk, G.hero.face, 1, G.hero.dir || 'front'); }]);
   const pt = partnerHere();
@@ -353,9 +391,65 @@ export function drawIsland(c, cw, ch, dpr, scale) {
   if (inV(IDOCK.x, IDOCK.y)) label(c, '⛵ ' + t('map.boat'), IDOCK.x + 10, IDOCK.y - 70, '#bfeaff', 15);
   if (pt && inV(pt.rx, pt.ry)) label(c, `${pt.n} Lv${pt.l}`, pt.rx, pt.ry - (spritesReady(pt.ch) ? HERO_H + 12 : 82), shade(pt.c, .5), 14);
   if (G.playing) label(c, p.name, G.hero.x, G.hero.y - (spritesReady(p.char) ? HERO_H + 12 : 82), shade(p.color, .5), 14);
+  for (const m of G.imons) if (inV(m.rx, m.ry, 200)) {   // enemy names and life bars
+    const y = m.ry - (m.boss ? 170 : m.k === 'rockg' ? 86 : 70), w = m.boss ? 90 : 38;
+    label(c, t((m.boss ? 'boss.' : 'mon.') + m.k) + ' Lv' + m.lvl, m.rx, y - 6, m.boss ? '#ffcf6a' : '#f2eadb', m.boss ? 18 : 13);
+    c.fillStyle = '#000'; c.fillRect(m.rx - w / 2 - 1, y - 1, w + 2, 6); c.fillStyle = '#b8180c'; c.fillRect(m.rx - w / 2, y, w * m.hp / m.max, 4);
+  }
   for (const f of G.fx) { c.globalAlpha = Math.max(0, 1 - f.t / 1.4); label(c, f.txt, f.x, f.y - f.t * 40, f.c, 20); }
   c.globalAlpha = 1;
   c.setTransform(dpr, 0, 0, dpr, 0, 0);
   const vg = c.createRadialGradient(cw / 2, ch / 2, Math.min(cw, ch) * .4, cw / 2, ch / 2, Math.max(cw, ch) * .8); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,20,40,.3)'); c.fillStyle = vg; c.fillRect(0, 0, cw, ch);
 }
 export const disposeIsland = () => { ground = null; };
+
+// ---- island enemies (plan step I3): friendly-looking, drawn standing at (x, y) ----
+export const IMON_KINDS = ['bslime', 'ccrab', 'goblin', 'rockg', 'cbat', 'cguard'];
+function face(c, x, y, w, col = '#1a1a1a', mood = 1) {
+  for (const k of [-1, 1]) { circ(c, x + k * w, y, 4, '#fff'); circ(c, x + k * w + 1, y, 2.2, col); }
+  c.strokeStyle = col; c.lineWidth = 1.8; c.beginPath(); if (mood > 0) c.arc(x, y + 6, 4, .2, Math.PI - .2); else c.arc(x, y + 10, 4, Math.PI + .3, -.3); c.stroke();
+}
+export function drawIslandMon(c, m, x, y, s = 1) {
+  const T = m.ph || 0; c.save(); c.translate(x, y); c.scale(s, s);
+  if (m.flash > 0) c.filter = 'brightness(1.8)';
+  ell(c, 0, 1, 22, 7, 'rgba(0,0,0,.3)');
+  if (m.k === 'bslime') {
+    const q = Math.abs(Math.sin(T * 3)) * 6; c.translate(0, -q);
+    c.beginPath(); c.moveTo(-24, 0); c.quadraticCurveTo(-26, -34, 0, -35); c.quadraticCurveTo(26, -34, 24, 0); c.closePath();
+    c.fillStyle = rgrad(c, -4, -20, 30, '#c8fff4', '#4ad0c0', '#1a7a80'); c.fill(); ell(c, -9, -25, 6, 3.5, 'rgba(255,255,255,.6)');
+    face(c, 0, -16, 7, '#0a3a40'); c.fillStyle = '#ffb0c8'; c.beginPath(); c.moveTo(4, -34); c.quadraticCurveTo(12, -50, 18, -34); c.closePath(); c.fill();
+  } else if (m.k === 'ccrab') {
+    const sx = Math.sin(T * 6) * 2;
+    for (const k of [-1, 1]) { c.strokeStyle = '#a0501a'; c.lineWidth = 3; for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(k * 14, -8 + i * 4); c.lineTo(k * 26 + sx, -2 + i * 6); c.stroke(); } circ(c, k * 28 + sx, -26, 9, '#e8742a'); }
+    c.beginPath(); c.ellipse(0, -18, 22, 17, 0, 0, 7); c.fillStyle = rgrad(c, -6, -24, 24, '#c89a6a', '#8a5a2a', '#4a2a10'); c.fill();
+    c.strokeStyle = 'rgba(60,30,10,.6)'; c.lineWidth = 2; for (let i = -1; i <= 1; i++) { c.beginPath(); c.moveTo(i * 8, -32); c.lineTo(i * 10, -6); c.stroke(); }
+    for (const k of [-1, 1]) { c.strokeStyle = '#a0501a'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(k * 6, -32); c.lineTo(k * 7, -42); c.stroke(); circ(c, k * 7, -44, 4.5, '#fff'); circ(c, k * 7.5, -44, 2.2, '#1a1a1a'); }
+  } else if (m.k === 'goblin') {
+    const b = Math.abs(Math.sin(T * 8)) * 3; c.translate(0, -b);
+    c.fillStyle = '#7a5a30'; c.fillRect(-14, -22, 28, 22); c.fillStyle = '#5a8a3a'; c.fillRect(-14, -22, 28, 6);
+    for (const k of [-1, 1]) { c.beginPath(); c.moveTo(k * 10, -40); c.lineTo(k * 26, -46); c.lineTo(k * 14, -32); c.closePath(); c.fillStyle = '#8ad060'; c.fill(); }
+    c.beginPath(); c.ellipse(0, -38, 15, 14, 0, 0, 7); c.fillStyle = rgrad(c, -4, -42, 16, '#c8f0a0', '#7ac050', '#3a7a20'); c.fill();
+    face(c, 0, -40, 6, '#1a3a0a');
+    c.beginPath(); c.moveTo(-14, -48); c.quadraticCurveTo(0, -66, 14, -48); c.closePath(); c.fillStyle = '#3a9a3a'; c.fill(); circ(c, 0, -60, 3, '#ff5a5a');
+    c.strokeStyle = '#8a5a2a'; c.lineWidth = 4; c.beginPath(); c.moveTo(16, -14); c.lineTo(26, -38); c.stroke();
+  } else if (m.k === 'rockg') {
+    const b = Math.sin(T * 2) * 1.5;
+    rr(c, -24, -62 + b, 48, 62, 10); c.fillStyle = rgrad(c, -8, -44, 50, '#c8c0b0', '#8a8274', '#4a4438'); c.fill(); c.strokeStyle = '#3a342a'; c.lineWidth = 2; c.stroke();
+    for (const k of [-1, 1]) { rr(c, k * 24 - (k > 0 ? 0 : 14), -44 + b, 14, 30, 5); c.fillStyle = '#9a9284'; c.fill(); c.stroke(); }
+    ell(c, 0, -62 + b, 22, 8, '#6aa040');
+    for (const k of [-1, 1]) { circ(c, k * 9, -40 + b, 5, '#2a3a5a'); circ(c, k * 9, -40 + b, 3, `rgba(120,200,255,${.7 + Math.sin(T * 3) * .3})`); }
+    c.strokeStyle = 'rgba(120,200,255,.6)'; c.lineWidth = 2; c.beginPath(); c.moveTo(-8, -22 + b); c.lineTo(0, -16 + b); c.lineTo(8, -22 + b); c.stroke();
+  } else if (m.k === 'cbat') {
+    const f = Math.sin(T * 14) * .5, h = -46 + Math.sin(T * 3) * 4;
+    for (const k of [-1, 1]) { c.save(); c.translate(k * 10, h); c.rotate(k * f); c.beginPath(); c.moveTo(0, 0); c.lineTo(k * 30, -10); c.lineTo(k * 22, 4); c.lineTo(k * 30, 12); c.closePath(); c.fillStyle = '#b890ff'; c.fill(); c.strokeStyle = '#6a40c0'; c.lineWidth = 1.5; c.stroke(); c.restore(); }
+    c.beginPath(); c.moveTo(0, h - 18); c.lineTo(13, h); c.lineTo(0, h + 16); c.lineTo(-13, h); c.closePath(); c.fillStyle = rgrad(c, -3, h - 6, 16, '#f0e0ff', '#a878ff', '#5a30b0'); c.fill();
+    face(c, 0, h - 2, 5, '#2a1050');
+  } else if (m.k === 'cguard') { c.restore(); drawGuardian(c, x, y, s * .85, false); return; }
+  c.restore();
+}
+// Loot on the island's ground (gems and potions; coins and chests look as in the forest).
+export function drawGemDrop(c, d) {
+  const b = Math.sin(G.T * 5 + d.x) * 2; ell(c, d.x, d.y + 4, 9, 4, 'rgba(0,0,0,.3)');
+  if (d.t === 'gem') { c.beginPath(); c.moveTo(d.x, d.y - 18 + b); c.lineTo(d.x + 8, d.y - 6 + b); c.lineTo(d.x, d.y + 2 + b); c.lineTo(d.x - 8, d.y - 6 + b); c.closePath(); c.fillStyle = '#d8b8ff'; c.fill(); c.strokeStyle = '#7a48d0'; c.lineWidth = 1.5; c.stroke(); }
+  else { c.beginPath(); c.arc(d.x, d.y - 6 + b, 8, 0, 7); c.fillStyle = '#e0302a'; c.fill(); c.fillStyle = '#f2e2c2'; c.fillRect(d.x - 3, d.y - 20 + b, 6, 7); }
+}

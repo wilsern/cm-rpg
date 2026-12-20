@@ -16,10 +16,12 @@ import { W, H, TOWN, FIRE, SHOP, SMITH, HOUSES, LAIR, OBEL, trees, stakes, menhi
 import { PLACES, IDOCK } from '../world/island.js';
 import { buildIsland, boatModel, syncMission } from './island-3d.js';
 import { npcNews } from '../render-2d/island-2d.js';
-import { NPCS } from '../world/island.js';
+import { NPCS, TABLET, TILES } from '../world/island.js';
+import { followers } from '../world/companions.js';
+import { puzzle } from '../world/ruins-puzzle.js';
 import { boatOpen } from '../world/areas.js';
 import { groundCanvas, overlay, label, obelState } from '../render-2d/canvas-renderer.js';
-import { S, GEO, mat, monster, tempHero, pet, coin, chest, tent, forge, house, campfire, torch, obelisk, blobTexture, disposeShared } from './models.js';
+import { S, GEO, mat, monster, tempHero, pet, coin, chest, tent, forge, house, campfire, torch, obelisk, blobTexture, disposeShared, gemDrop, potionDrop } from './models.js';
 import { profileFor, AdaptiveScale, Benchmark, FRAME_MS } from './quality.js';
 
 const CLIPS = ['idle', 'walk', 'run', 'attack', 'special', 'hit', 'victory', 'defeat'];
@@ -185,7 +187,7 @@ function project(x, h, y) {
 
 function syncMonsters(dt) {
   const seen = new Set();
-  for (const m of G.area === 'island' ? [] : G.mons) {   // monsters live in the forest
+  for (const m of G.area === 'island' ? G.imons : G.mons) {   // each area's own monsters
     let g = R.mons.get(m.id);
     if (!g || g.userData.kind !== m.k || g.userData.boss !== !!m.boss) {
       if (g) release(g);
@@ -193,10 +195,13 @@ function syncMonsters(dt) {
       g = pool.pop() || monster(m.k, m.boss); g.userData.boss = !!m.boss; R.scene.add(g); R.mons.set(m.id, g);
     }
     seen.add(m.id);
-    const s = m.k === 'demon' ? 1.25 : m.boss ? 2.2 : 1, u = g.userData;
+    const s = m.k === 'demon' || m.k === 'cguard' ? 1.25 : m.boss ? 2.2 : 1, u = g.userData;
     g.position.set(m.rx * S, 0, m.ry * S); g.scale.setScalar(s);
     const t2 = m.ph || 0;
-    if (m.k === 'slime') u.body.scale.set(1 + Math.sin(t2 * 5) * .06, 1 - Math.sin(t2 * 5) * .06, 1 + Math.sin(t2 * 5) * .06);
+    if (m.k === 'bslime') u.body.position.y = Math.abs(Math.sin(t2 * 3)) * .15;
+    else if (m.k === 'ccrab') u.body.position.x = Math.sin(t2 * 6) * .05;
+    else if (m.k === 'cbat') { u.body.position.y = Math.sin(t2 * 3) * .12; u.wings.forEach((w, i) => { w.rotation.z = (i ? -1 : 1) * Math.sin(t2 * 14) * .6; }); }
+    else if (m.k === 'slime') u.body.scale.set(1 + Math.sin(t2 * 5) * .06, 1 - Math.sin(t2 * 5) * .06, 1 + Math.sin(t2 * 5) * .06);
     else if (m.k === 'mush') u.body.position.y = Math.abs(Math.sin(t2 * 5)) * .08;
     else if (m.k === 'bat') { u.body.position.y = Math.sin(t2 * 4) * .1; u.wings.forEach((w, i) => { w.rotation.z = (i ? -1 : 1) * Math.sin(t2 * 16) * .6; }); }
     else u.body.position.y = Math.sin(t2 * 3) * .12;
@@ -210,10 +215,11 @@ function release(g) { R.scene.remove(g); const key = g.userData.kind + (g.userDa
 
 function syncDrops() {
   const seen = new Set();
-  for (const d of G.area === 'island' ? [] : G.drops) {
-    let o = R.drops.get(d); if (!o) { o = d.t === 'coin' ? coin() : chest(); R.scene.add(o); R.drops.set(d, o); }
-    seen.add(d); o.position.set(d.x * S, d.t === 'coin' ? Math.sin(G.T * 5 + d.x) * .06 : 0, d.y * S);
-    if (d.t === 'coin') o.rotation.y = G.T * 3 + d.x;
+  for (const d of G.drops.filter(d => (d.a || 'forest') === (G.area || 'forest'))) {
+    let o = R.drops.get(d); if (!o) { o = d.t === 'coin' ? coin() : d.t === 'gem' ? gemDrop() : d.t === 'potion' ? potionDrop() : chest(); R.scene.add(o); R.drops.set(d, o); }
+    const spin = d.t !== 'chest';
+    seen.add(d); o.position.set(d.x * S, spin ? Math.sin(G.T * 5 + d.x) * .06 : 0, d.y * S);
+    if (spin) o.rotation.y = G.T * 3 + d.x;
   }
   for (const [d, o] of R.drops) if (!seen.has(d)) { R.scene.remove(o); R.drops.delete(d); }
 }
@@ -225,7 +231,7 @@ function placeHero(which, x, y, char, walking, jump, dt) {
     R[which] = heroModel(char); R[key] = char; R.scene.add(R[which]);
     R[which].traverse(o => { if (o.isMesh) o.castShadow = R.prof.shadows; });
   }
-  const h = R[which], prev = which === 'hero' ? R.prev : R.pprev, dx = x - prev.x, dy = y - prev.y;
+  const pk = which === 'hero' ? 'prev' : which === 'partner' ? 'pprev' : which + 'Prev', h = R[which], prev = R[pk] || (R[pk] = { x, y, rot: 0 }), dx = x - prev.x, dy = y - prev.y;
   if (Math.hypot(dx, dy) > .5) prev.rot = Math.atan2(dx, dy);
   prev.x = x; prev.y = y;
   h.position.set(x * S, 0, y * S);
@@ -243,6 +249,10 @@ function syncHeroes(dt) {
   } else if (R.hero) R.hero.visible = false;
   const pt = G.partner && G.partner.p && (G.partner.a || 'forest') === (G.area || 'forest') && performance.now() - G.partner.at < 3000 ? G.partner : null;
   if (pt) placeHero('partner', pt.rx, pt.ry, pt.ch, !!pt.walk, 0, dt).visible = true; else if (R.partner) R.partner.visible = false;
+  for (let i = 0; i < 2; i++) {   // companions (step I3)
+    const f = G.playing && followers[i];
+    if (f) placeHero('comp' + i, f.x, f.y, f.c, !!f.walk, 0, dt).visible = true; else if (R['comp' + i]) R['comp' + i].visible = false;
+  }
   // pet
   const wantPet = G.playing && p.pet;
   if (wantPet && !petObj) { petObj = pet(); R.scene.add(petObj); }
@@ -265,7 +275,7 @@ function syncBlobs() {
   if (!R.prof.shadows) {
     if (G.playing) put(G.hero.x, G.hero.y, 1.1);
     if (R.partner?.visible) put(G.partner.rx, G.partner.ry, 1.1);
-    if (G.area !== 'island') for (const m of G.mons) put(m.rx, m.ry, m.k === 'demon' ? 2.2 : m.boss ? 2.4 : 1.1);
+    for (const m of G.area === 'island' ? G.imons : G.mons) put(m.rx, m.ry, m.k === 'demon' || m.k === 'cguard' ? 2.2 : m.boss ? 2.4 : 1.1);
   }
   R.blobs.count = n; R.blobs.instanceMatrix.needsUpdate = true;
 }
@@ -311,7 +321,7 @@ function drawOverlay() {
   for (let i = 0; i < parts.length; i += step) { const q = parts[i], s = project(q.x, .6, q.y); if (!s) continue; const a = 1 - q.t / q.l; c.globalAlpha = Math.max(0, a); c.fillStyle = q.c; c.beginPath(); c.arc(s[0], s[1], Math.max(.8, q.s * a), 0, 7); c.fill(); }
   c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
   // monster names and life bars
-  for (const m of G.area === 'island' ? [] : G.mons) {
+  for (const m of G.area === 'island' ? G.imons : G.mons) {
     const hgt = m.k === 'demon' ? 3.4 : m.boss ? 2.6 : m.k === 'bat' ? 1.6 : 1.4, s = project(m.rx, hgt, m.ry); if (!s) continue;
     const w = m.boss ? 90 : 40;
     label(c, t((m.boss ? 'boss.' : 'mon.') + m.k) + ' Lv' + m.lvl, s[0], s[1] - 8, m.boss ? '#ffcf6a' : '#f2eadb', m.boss ? 16 : 12);
@@ -331,6 +341,7 @@ function drawOverlay() {
     for (const pl of PLACES) place(pl.x, pl.y - pl.r * .8, 2.2, t('place.' + pl.id), '#fff2c0');
     place(IDOCK.x, IDOCK.y, 2.6, '⛵ ' + t('map.boat'), '#bfeaff');
     if (G.playing) for (const n of NPCS) place(n.x, n.y, n.id === 'elder' ? 2.3 : 1.7, (npcNews(P(), n.id) ? '❗ ' : '') + t('npc.' + n.id), '#ffe9a0');
+    if (G.playing) { const z = puzzle(P()); if (z.word) { place(TABLET.x, TABLET.y, 1.7, `${z.word}  (${z.round}/3)`, '#e8d8ff'); TILES.forEach((tl, i) => z.tiles[i] && place(tl.x, tl.y, .3, z.tiles[i], i === z.bad && G.T - z.badT < .8 ? '#ff8a7a' : i === z.good && G.T - z.goodT < .8 ? '#9fe38a' : '#ffffff')); } }
   } else {
   place(FDOCK.x, FDOCK.y, 2.6, (boatOpen() ? '⛵ ' : '🔒 ') + t('map.boat'), '#bfeaff');
   const st = obelState();

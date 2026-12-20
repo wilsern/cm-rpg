@@ -11,14 +11,29 @@ export async function missionChecks({ newPage, BASE, check, hook }) {
   const modalOpen = () => ev(() => !document.getElementById('modal').hidden);
   const closed = () => page.waitForFunction(() => document.getElementById('modal').hidden, null, { timeout: 8000 });
   // Step onto a spot (from a little way off, so the touch counts as a new approach).
-  const go = async (x, y) => { await ev(([x, y]) => { const h = window.__cmrpg.G.hero; h.tk = null; h.x = x; h.y = y; h.tx = null; }, [x, y]); await page.waitForTimeout(250); };
-  const talkThrough = async () => { for (let i = 0; i < 8 && await modalOpen(); i++) { await page.click('[data-act="talkNext"]'); await page.waitForTimeout(120); } };
+  const go = async (x, y) => { await calm(); await ev(([x, y]) => { const h = window.__cmrpg.G.hero; h.tk = null; h.x = x; h.y = y; h.tx = null; }, [x, y]); await page.waitForTimeout(250); };
+  // Click through a conversation. Roaming enemies are sent away first so none walks up mid-talk.
+  const calm = () => ev(() => { const { G } = window.__cmrpg; G.imons = G.imons.filter(m => !m.zone); G.drops = []; });
+  const talkThrough = async () => { for (let i = 0; i < 8 && await modalOpen(); i++) { if (!(await ev(() => !!document.querySelector('[data-act="talkNext"]')))) break; await page.click('[data-act="talkNext"]'); await page.waitForTimeout(120); } };
   const trial = async n => { for (let i = 0; i < n; i++) { await waitQ(); await right(); await page.waitForTimeout(i < n - 1 ? 1000 : 1300); } await closed(); };
   const st = () => ev(() => { const { G, mission } = window.__cmrpg, p = G.store.players[G.store.cur]; return { obj: mission.objective(p), step: p.isl.step, claimed: [...p.isl.claimed], gold: p.gold, xp: p.xp, lvl: p.lvl, frags: mission.fragCount(p), ladder: window.__cmrpg.island.gate.ladder }; });
+  // Battles: walk into an enemy and answer right until it is beaten (the test hero hits hard so each battle is short).
+  const fight = async id => {
+    for (let n = 0; n < 40; n++) {
+      const st = await ev(id => { const { G } = window.__cmrpg; return { alive: G.imons.some(x => x.id === id), foe: G.foe && !G.rewarded.has(G.foe.id) ? G.foe.id : null, mode: G.mode, q: !!document.querySelector('.ans .a') && !document.querySelector('.ans .a.right, .ans .a.wrong') }; }, id);
+      if (!st.alive && st.mode === 'play') return;
+      if (st.foe && st.q) { await right(); await page.waitForTimeout(500); continue; }   // any battle that is open (another enemy may have walked up)
+      if (st.mode !== 'play') { await ev(() => { if (document.querySelector('[data-act="chest-later"], .card [data-act="close"]') && !window.__cmrpg.G.foe) document.querySelector('[data-act="chest-later"], .card [data-act="close"]').click(); }); await page.waitForTimeout(250); continue; }
+      await ev(id => { const { G } = window.__cmrpg, m = G.imons.find(x => x.id === id); if (m) { G.drops = []; /* loot chests would open their own dialog */ G.hero.x = m.rx; G.hero.y = m.ry; G.hero.inv = 0; G.hero.tk = 'fight'; } }, id);
+      await page.waitForTimeout(300);
+    }
+    throw new Error('fight did not finish: ' + id + ' ' + JSON.stringify(await ev(id => { const { G } = window.__cmrpg, m = G.imons.find(x => x.id === id); return { m: m && [m.k, Math.round(m.rx), Math.round(m.ry), m.hp], h: [Math.round(G.hero.x), Math.round(G.hero.y), G.hero.inv], mode: G.mode, foe: G.foe?.id, card: document.querySelector('.card')?.textContent.slice(0, 120) }; }, id)));
+  };
+  const ids = (q) => ev(q => window.__cmrpg.G.imons.filter(m => m.grp === q).map(m => m.id), q);
   const spot = id => ev(id => { const I = window.__cmrpg.island; const o = [...I.NPCS, ...I.SHRINES].find(n => n.id === id); return { x: o.x, y: o.y + (I.NPCS.includes(o) ? 22 : 0) }; }, id);
   try {
     await page.goto(BASE + '?test=1'); await hook(page);
-    await ev(() => { const { G, saveMgr } = window.__cmrpg; G.store.players[0].stage = 2; G.store.settings.time = 0; saveMgr.save(); });
+    await ev(() => { const { G, saveMgr } = window.__cmrpg, p = G.store.players[0]; p.stage = 2; p.eq.weapon = { s: 'weapon', p: 40, lv: 1, r: 0, n: 'test' }; G.store.settings.time = 0; G.store.settings.comp = false; saveMgr.save(); });
     await page.click('[data-act="play"][data-arg="0"]'); await page.waitForTimeout(300);
     await ev(async () => { window.__cmrpg.areas.sail('island'); window.__cmrpg.saveMgr.save(); (await import('/src/ui/hud.js')).questHud(); });
     await page.waitForTimeout(300);
@@ -41,12 +56,15 @@ export async function missionChecks({ newPage, BASE, check, hook }) {
     // 1. Captain Crab
     const c = await spot('crab'); await go(c.x, c.y);
     const crabName = await ev(() => document.querySelector('.talk h2')?.textContent);
-    await talkThrough(); await page.waitForTimeout(500);
+    await talkThrough(); await page.waitForTimeout(300);
+    const tut = await ids('tutor'); const sMid = await st();
+    await fight(tut[0]); await page.waitForTimeout(2000);
     const s2 = await st();
-    check('Mission: talking to Captain Crab completes step 1 and pays once (+10 gold)', crabName && s2.obj === 'elder' && s2.gold === s1.gold + 10, JSON.stringify({ crabName, obj: s2.obj, gold: [s1.gold, s2.gold] }));
-    await go(c.x + 200, c.y - 80); await go(c.x, c.y); await talkThrough(); await page.waitForTimeout(300);
+    check('Mission: Captain Crab sends a Beach Slime; beating it completes step 1 and pays once (+10 gold)', crabName && tut.length === 1 && sMid.obj === 'arrive' && s2.obj === 'elder' && s2.gold >= s1.gold + 10, JSON.stringify({ crabName, tut, mid: sMid.obj, obj: s2.obj, gold: [s1.gold, s2.gold] }));
+    await ev(() => { window.__cmrpg.G.drops = []; });
+    const s2a = await st(); await go(c.x + 200, c.y - 80); await go(c.x, c.y); await talkThrough(); await page.waitForTimeout(300);
     const s2b = await st();
-    check('Mission: talking to the crab again pays nothing more', s2b.gold === s2.gold && s2b.obj === 'elder', JSON.stringify([s2.gold, s2b.gold]));
+    check('Mission: talking to the crab again pays nothing more', s2b.gold === s2a.gold && s2b.obj === 'elder', JSON.stringify([s2a.gold, s2b.gold]));
 
     // 2. The Island Elder (story, 4 pages, with read-aloud button)
     await go(e.x + 200, e.y); await go(e.x, e.y);
@@ -74,10 +92,14 @@ export async function missionChecks({ newPage, BASE, check, hook }) {
     check('Map: “Go there” travels to a visited, open place', trav.x === trav.bx && trav.y === trav.by && !trav.modal, JSON.stringify(trav));
 
     // 3. Fragment 1 behind the waterfall
-    f1 = await spot('frag1'); await go(f1.x + 150, f1.y + 80); await go(f1.x, f1.y);
-    await trial(3); await page.waitForTimeout(600);
+    f1 = await spot('frag1'); await go(f1.x + 150, f1.y + 80); await page.waitForTimeout(300);
+    const crabs = await ids('lagoon');
+    await go(f1.x, f1.y); const blocked = !(await st()).frags;
+    for (const id of crabs) await fight(id);
+    await page.waitForTimeout(300); const dbg1 = await ev(() => ({ gates: [...window.__cmrpg.G.store.players[0].isl.gates], left: window.__cmrpg.G.imons.filter(m => m.grp === 'lagoon').length, mode: window.__cmrpg.G.mode }));
+    await go(f1.x + 150, f1.y + 80); await go(f1.x, f1.y); await page.waitForTimeout(600); const dbg2 = await ev(() => ({ tk: window.__cmrpg.G.hero.tk, mode: window.__cmrpg.G.mode, fx: window.__cmrpg.G.fx.map(f => f.txt) }));
     const s4 = await st();
-    check('Mission: fragment 1 after 3 questions; the vine ladder grows; Crystals 1/3', s4.frags === 1 && s4.obj === 'frag2' && s4.ladder, JSON.stringify(s4));
+    check('Mission: three Coconut Crabs guard fragment 1; after beating them it is found; the vine ladder grows', crabs.length === 3 && blocked && s4.frags === 1 && s4.obj === 'frag2' && s4.ladder, JSON.stringify({ crabs: crabs.length, blocked, ...s4, dbg1, dbg2 }));
 
     // reload: progress kept, nothing paid twice
     await page.reload(); await hook(page); await page.click('[data-act="play"][data-arg="0"]'); await page.waitForTimeout(400);
@@ -87,12 +109,30 @@ export async function missionChecks({ newPage, BASE, check, hook }) {
     check('Mission: after a reload the progress is kept and the fragment is not paid again', s5.obj === 'frag2' && s5.frags === 1 && s5.ladder && !again && s5b.gold === s5.gold && s5b.xp === s5.xp, JSON.stringify({ s5, again, gold: [s5.gold, s5b.gold] }));
 
     // 4–5. Fragments 2 and 3 (the ruins ask word questions)
-    const f2 = await spot('frag2'); await go(f2.x, f2.y); await trial(3); await page.waitForTimeout(500);
-    const f3 = await spot('frag3'); await go(f3.x, f3.y);
-    const subj = await ev(() => window.__cmrpg.quiz.currentQ()?.subj);
-    await trial(3); await page.waitForTimeout(500);
+    // Sky Cliff: up the ladder, then jump from stone to stone across the sky gap
+    const jumpTo = async (x, y) => { await ev(async ([x, y]) => { const { G } = window.__cmrpg; G.hero.tx = x; G.hero.ty = y; (await import('/src/ui/mobile-controls.js')).jump(); }, [x, y]); await page.waitForTimeout(800); };
+    const stones = await ev(() => window.__cmrpg.island.STONES);
+    await go(450, 520); await page.waitForTimeout(150);
+    const path = [];
+    for (const sn of stones) { await jumpTo(sn.x, sn.y); path.push(await ev(() => [Math.round(window.__cmrpg.G.hero.x), Math.round(window.__cmrpg.G.hero.y)])); }
+    await jumpTo(590, 290); await page.waitForTimeout(300);
+    const top = await ev(() => { const { G, island } = window.__cmrpg; return { x: Math.round(G.hero.x), y: Math.round(G.hero.y), north: island.skyU(G.hero.x, G.hero.y) < island.SKY.u0 }; });
+    const f2 = await spot('frag2'); await go(f2.x + 40, f2.y + 30); await go(f2.x, f2.y); await page.waitForTimeout(500);
+    const s5c = await st();
+    check('Mission: Sky Cliff is crossed by jumping on the four floating stones; fragment 2 at the peak', top.north && s5c.frags === 2 && s5c.obj === 'frag3', JSON.stringify({ path, top, frags: s5c.frags }));
+    // Ancient Ruins: the two Rock Guardians, then the word tiles open the stone door
+    const rocks = await ids('rock'); for (const id of rocks) await fight(id);
+    await go(1900, 470); await page.waitForTimeout(400);
+    const tiles = await ev(() => window.__cmrpg.island.TILES);
+    const tileState = () => ev(async () => { const m = await import('/src/world/ruins-puzzle.js'); const z = m.puzzle(window.__cmrpg.G.store.players[0]); return { round: z.round, ans: z.ans, word: z.word, tiles: z.tiles, done: z.done }; });
+    let z = await tileState(); const firstWord = z.word;
+    const wrongI = [0, 1, 2].find(i => i !== z.ans);
+    await go(tiles[wrongI].x, tiles[wrongI].y); await page.waitForTimeout(200); const afterWrong = await tileState(); await go(1900, 480); await page.waitForTimeout(150);
+    for (let r = 0; r < 3; r++) { z = await tileState(); await go(tiles[z.ans].x, tiles[z.ans].y); await page.waitForTimeout(250); await go(1900, 480); await page.waitForTimeout(150); }
+    const opened = await ev(() => ({ gate: window.__cmrpg.island.gate.ruins, gates: window.__cmrpg.G.store.players[0].isl.gates }));
+    const f3 = await spot('frag3'); await go(1900, 300); await go(f3.x, f3.y); await page.waitForTimeout(500);
     const s6 = await st();
-    check('Mission: fragments 2 and 3 (ruins use word questions); all three crystals', s6.frags === 3 && s6.obj === 'cave' && ['zh', 'ms', 'en'].includes(subj), JSON.stringify({ frags: s6.frags, obj: s6.obj, subj }));
+    check('Mission: Rock Guardians, then 3 rounds of word tiles (a wrong tile costs nothing) open the stone door; fragment 3 inside', rocks.length === 2 && !!firstWord && afterWrong.round === 1 && opened.gate && s6.frags === 3 && s6.obj === 'cave', JSON.stringify({ rocks: rocks.length, firstWord, afterWrong: afterWrong.round, opened, frags: s6.frags, obj: s6.obj }));
 
     // Rainbow Bay: Pip, five shells, the treasure
     const pip = await spot('pip'); await go(pip.x, pip.y); await talkThrough(); await page.waitForTimeout(200);
@@ -106,14 +146,25 @@ export async function missionChecks({ newPage, BASE, check, hook }) {
     // 6. the crystal door, 7. the Guardian: three critical questions in a row
     const door = await ev(() => window.__cmrpg.island.CAVEDOOR);
     await go(door.x, door.y); await page.waitForTimeout(300); await talkThrough(); await page.waitForTimeout(300);
-    await go(door.x - 120, door.y); await go(door.x, door.y);
-    await waitQ(); await right(); await page.waitForTimeout(1000);
-    const hp0 = await ev(() => window.__cmrpg.G.store.players[0].hp);
-    await waitQ(); const isCrit = await ev(() => !!window.__cmrpg.quiz.currentQ()?.crit); await wrong(); await page.waitForTimeout(2300);
-    const after = await ev(() => ({ hp: window.__cmrpg.G.store.players[0].hp, dots: document.querySelectorAll('.dots .ok').length }));
-    await trial(3); await page.waitForTimeout(500);
+    await go(door.x - 120, door.y); await go(door.x, door.y); await page.waitForTimeout(300); await talkThrough();
+    const waveSizes = [];
+    for (let w = 0; w < 3; w++) {
+      await page.waitForFunction(() => window.__cmrpg.G.imons.some(m => m.grp === 'wave'), null, { timeout: 5000 });
+      const wv = await ids('wave'); waveSizes.push(wv.length);
+      for (const id of wv) await fight(id);
+      await page.waitForTimeout(200);
+    }
+    await page.waitForFunction(() => window.__cmrpg.G.imons.some(m => m.k === 'cguard'), null, { timeout: 5000 });
+    const gid = (await ids('boss'))[0];
+    await ev(id => { const { G } = window.__cmrpg, m = G.imons.find(x => x.id === id); G.hero.x = m.rx - 30; G.hero.y = m.ry + 10; G.hero.inv = 0; }, gid);
+    await page.waitForFunction(() => window.__cmrpg.G.foe?.k === 'cguard', null, { timeout: 5000 });
+    const crits = [];
+    for (let i = 0; i < 6 && await ev(() => !!window.__cmrpg.G.foe && window.__cmrpg.G.foe.k === 'cguard' && !window.__cmrpg.G.rewarded.has(window.__cmrpg.G.foe.id)); i++) {
+      await waitQ(); crits.push(await ev(() => ({ c: !!window.__cmrpg.quiz.currentQ()?.crit, cr: window.__cmrpg.G.foe.cr, hp: window.__cmrpg.G.foe.hp }))); await right(); await page.waitForTimeout(1800);
+    }
+    await closed(); await page.waitForTimeout(2200);
     const s8 = await st();
-    check('Mission: the crystal door opens with 3 fragments; the Guardian needs 3 critical answers in a row', isCrit && after.hp === hp0 - 1 && after.dots === 0 && s8.obj === 'home', JSON.stringify({ isCrit, hp: [hp0, after.hp], dots: after.dots, obj: s8.obj }));
+    check('Mission: the crystal door opens; three cave waves; the Crystal Guardian needs 3 critical answers; then he is calm', JSON.stringify(waveSizes) === '[3,4,5]' && crits.filter(c => c.c).length === 3 && crits[crits.length - 1].c && s8.obj === 'home', JSON.stringify({ waveSizes, crits, obj: s8.obj }));
 
     // 8. back to the Elder: completion, Crystal Charm, notices
     const def0 = await ev(() => { const { G } = window.__cmrpg; return import('/src/combat/combat-rules.js').then(m => m.def(G.store.players[0])); });

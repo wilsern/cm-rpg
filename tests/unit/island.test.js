@@ -39,12 +39,14 @@ function reach() {
 test('island: all seven places and the boat can be reached on foot from the beach (once the ladder has grown)', () => {
   I.gate.ladder = false;
   eq(I.PLACES.filter(p => !reach()(p.x, p.y)).map(p => p.id), ['cliff'], 'without the ladder Sky Cliff cannot be reached');
-  I.gate.ladder = true;
+  I.gate.ladder = true; I.gate.ruins = true;
   const r = reach();
   eq(I.PLACES.map(p => p.id), ['beach', 'village', 'lagoon', 'cliff', 'ruins', 'cave', 'bay']);
   eq(I.PLACES.filter(p => !r(p.x, p.y)).map(p => p.id), []);
   ok(r(I.IDOCK.x, I.IDOCK.y), 'the dock');
-  for (const o of [...I.SHRINES, I.CAVEDOOR, I.WELL && { x: I.WELL.x, y: I.WELL.y + 40 }, I.ISHOP, I.DIG, ...I.SHELLS, ...I.NPCS.map(n => ({ x: n.x, y: n.y + 22 }))]) ok(r(o.x, o.y), `mission spot ${JSON.stringify(o)} can be reached`);
+  ok(!r(590, 285), 'fragment 2 is across the sky gap: walking alone cannot reach it');
+  I.gate.ruins = false; ok(!reach()(1900, 205), 'the courtyard is shut until the puzzle opens the door');
+  for (const o of [...I.SHRINES.filter(s => s.id !== 'frag2'), I.CAVEDOOR, I.WELL && { x: I.WELL.x, y: I.WELL.y + 40 }, I.ISHOP, I.DIG, ...I.SHELLS, ...I.NPCS.map(n => ({ x: n.x, y: n.y + 22 }))]) ok(r(o.x, o.y), `mission spot ${JSON.stringify(o)} can be reached`);
   I.gate.ladder = false;
 });
 test('island: sea, river, lagoon and cliff edge block the way; bridges, pier and ladder do not', () => {
@@ -57,6 +59,20 @@ test('island: sea, river, lagoon and cliff edge block the way; bridges, pier and
   I.gate.ladder = false; ok(!I.walkable(I.LADDER.x, I.CLIFF.y + I.CLIFF.ry), 'no ladder yet');
   I.gate.ladder = true; ok(I.walkable(I.LADDER.x, I.CLIFF.y + I.CLIFF.ry), 'ladder'); I.gate.ladder = false;
   const m = I.islandMove(I.IARRIVE.x, I.IARRIVE.y, -400, 400); ok(!m || I.walkable(m.x, m.y), 'moving never ends in the water');
+});
+test('island: the sky gap is crossed by hops of under 98 units from stone to stone', () => {
+  const hop = 2 * 520 / 1800 * 170;   // jump speed, gravity and walking speed from world/update.js
+  const pts = [{ x: 450, y: 515 }, ...I.STONES, { x: 590, y: 290 }];
+  for (let i = 1; i < pts.length; i++) ok(Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y) < hop * .8, 'hop ' + i);
+  ok(I.walkable(450, 515) && I.walkable(590, 290), 'both edges are solid ground');
+  for (const s of I.STONES) ok(I.inSky(s.x, s.y) && I.walkable(s.x, s.y), 'stones float in the gap and can be stood on');
+  ok(!I.walkable(430, 430) && I.walkableAir(430, 430), 'open sky: only while jumping');
+  const across = Math.min(...[450, 500, 550].map(x => { let a = 0, b = 0; for (let y = 200; y < 650; y++) { if (I.inSky(x, y)) { if (!a) a = y; b = y; } } return a ? (b - a) / Math.hypot(1, .5) : 1e9; }));
+  ok(across > hop, `the gap (${Math.round(across)}) is wider than one hop (${Math.round(hop)})`);
+});
+test('island: the stone door shuts the ruins courtyard until the puzzle is solved', () => {
+  I.gate.ruins = false; ok(!I.iclear(I.SLAB.x, I.SLAB.y), 'door shut');
+  I.gate.ruins = true; ok(I.iclear(I.SLAB.x, I.SLAB.y), 'door open'); I.gate.ruins = false;
 });
 test('island: the boat opens after the stage 1 boss, or in any later round', () => {
   const p = newPlayer('a', '#e0453a');

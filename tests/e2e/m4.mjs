@@ -5,7 +5,7 @@ export async function m4Checks({ newPage, BASE, check, waitQ, answerRight, answe
   try {
     await page.goto(BASE + '?test=1'); await hook(page);
     const ev = (fn, a) => page.evaluate(fn, a);
-    await ev(() => { const { G, saveMgr } = window.__cmrpg; Object.assign(G.store.settings, { read: false, time: 20 }); G.store.players[0].char = 'luna'; saveMgr.save(); });
+    await ev(() => { const { G, saveMgr } = window.__cmrpg; Object.assign(G.store.settings, { read: false, time: 20, comp: false }); G.store.players[0].char = 'luna'; saveMgr.save(); });
     await page.click('[data-act="play"][data-arg="0"]');
     const fight = (hp = 40, o = {}) => ev(([hp, o]) => { const { G, battle } = window.__cmrpg; const m = G.mons.find(x => !x.boss); Object.assign(m, { hp, max: hp }, o); battle.startBattle(m); return m.id; }, [hp, o]);
     const foeHp = () => ev(() => window.__cmrpg.G.foe?.hp);

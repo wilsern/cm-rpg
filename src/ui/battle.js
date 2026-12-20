@@ -10,6 +10,7 @@ import { W, H, TOWN, OBEL } from '../world/map.js';
 import { VILLAGE } from '../world/island.js';
 import { makeQ } from '../learning/questions.js';
 import { atk, def, block, maxHp, strike, refillBoss } from '../combat/combat-rules.js';
+import { abilitiesOf, usable, abilityDamage, splashDamage, SPLASH_R, companionHelp } from '../combat/abilities.js';
 import { clsOf, specialOf, answerDamage, addPower, powerFull, POWER_MAX } from '../characters/classes.js';
 import { DEMON_CRITS } from '../world/stages.js';
 import { save } from '../systems/save-manager.js';
@@ -21,14 +22,17 @@ import { showQ, setMsg, later, currentQ, isLocked } from './quiz.js';
 import { hud, hearts, questHud } from './hud.js';
 
 // Per-battle state: special armed, first hit done (Mimi's bonus), hints left (Coco).
-export const bs = { armed: false, firstDone: false, hints: 0 };
+export const bs = { armed: false, firstDone: false, hints: 0, ab: 0, shield: false, rights: 0 };
+// Companions help in single-player (Parent Panel can switch them off); on two tablets each child leads their own hero.
+export const compOn = () => G.store.settings.comp !== false && !(G.partner && G.partner.p);
 
 export function startBattle(m) {
   G.foe = m; const p = P();
-  Object.assign(bs, { armed: false, firstDone: false, hints: clsOf(p).hints });
+  Object.assign(bs, { armed: false, firstDone: false, hints: clsOf(p).hints, ab: 0, shield: false, rights: 0 });
+  const abil = abilitiesOf(p).map((a, i) => `<button type="button" class="ab${i ? '' : ' on'}" data-act="ability" data-arg="${i}" id="ab${i}"><b>${esc(t('ab.' + a.id))}</b><small>${a.cost ? esc(t('ab.cost', { n: a.cost })) : esc(t('ab.free'))}</small></button>`).join('');
   const name = esc(t((m.boss ? 'boss.' : 'mon.') + m.k));
   openModal(`<div class="bt"><canvas id="fcv" width="250" height="190" aria-label="${esc(t('battle.aria'))}"></canvas><div><div class="fn${m.boss ? ' boss' : ''}">${m.boss && m.k !== 'demon' ? esc(t('battle.boss')) + ' ' : ''}${name} <span>${esc(t('battle.level', { n: m.lvl }))}</span></div><div class="mhp"><i id="fhp"></i></div><div class="lbl" id="fhpt"></div><div class="lbl">${esc(t('battle.yourHp'))}</div><div class="hearts" id="php"></div><div class="lbl">${esc(t('battle.stats', { a: atk(p), d: def(p) }))}</div>
-<div class="pw"><span class="lbl">${esc(t('sp.' + specialOf(p)))}</span><i class="pwbar"><b id="pwf"></b></i></div><div class="row tight"><button type="button" class="btn sp" id="spBtn" data-act="special" hidden>${esc(t('battle.useSpecial', { name: t('sp.' + specialOf(p)) }))}</button>${bs.hints ? `<button type="button" class="btn2 small" id="hintBtn" data-act="hint">${esc(t('battle.hint'))}</button>` : ''}</div></div></div><div id="qbox"></div><div class="row"><button type="button" class="btn2" data-act="run">${esc(t('battle.run'))}</button></div>`);
+<div class="abil" role="group" aria-label="${esc(t('ab.title'))}">${abil}</div><div class="pw"><span class="lbl">${esc(t('sp.' + specialOf(p)))}</span><i class="pwbar"><b id="pwf"></b></i></div><div class="row tight"><button type="button" class="btn sp" id="spBtn" data-act="special" hidden>${esc(t('battle.useSpecial', { name: t('sp.' + specialOf(p)) }))}</button>${bs.hints ? `<button type="button" class="btn2 small" id="hintBtn" data-act="hint">${esc(t('battle.hint'))}</button>` : ''}</div></div></div><div id="qbox"></div><div class="row"><button type="button" class="btn2" data-act="run">${esc(t('battle.run'))}</button></div>`);
   bhud(); drawPortrait(); nextBattleQ();
 }
 
@@ -41,14 +45,16 @@ export function bhud() {
   const sb = $('spBtn');
   if (sb) { sb.hidden = !powerFull(p); sb.disabled = bs.armed; sb.textContent = t(bs.armed ? 'battle.specialReady' : 'battle.useSpecial', { name: t('sp.' + specialOf(p)) }); }
   const hb = $('hintBtn'); if (hb) hb.disabled = bs.hints <= 0;
+  abilitiesOf(p).forEach((a, i) => { const b = $('ab' + i); if (!b) return; b.disabled = (p.power | 0) < a.cost; b.classList.toggle('on', bs.ab === i); });
 }
+onAct('ability', i => { const p = P(), a = abilitiesOf(p)[+i]; if (!G.foe || !a || (p.power | 0) < a.cost) return; bs.ab = +i; beep(600 + 120 * +i, .06); bhud(); setMsg(t('ab.ready', { name: t('ab.' + a.id) }), 'good'); });
 
 const critTime = () => G.store.settings.time ? Math.max(8, Math.round(G.store.settings.time * .75)) : 15;
 function nextBattleQ() {
   const foe = G.foe; if (!foe) return;
   if (foe.boss && foe.hp <= Math.max(2, atk(P()))) {
     const q = makeQ(); q.crit = true;
-    if (foe.k === 'demon') q.critText = t('q.critOf', { a: DEMON_CRITS - (foe.cr ?? DEMON_CRITS) + 1, b: DEMON_CRITS });
+    if (foe.k === 'demon' || foe.k === 'cguard') q.critText = t('q.critOf', { a: DEMON_CRITS - (foe.cr ?? DEMON_CRITS) + 1, b: DEMON_CRITS });
     showQ(q, battleAns, critTime());
   } else showQ(makeQ(), battleAns);
   if (performance.now() - (G.comboAt || 0) < 1500) setMsg(t('battle.teamCombo'), 'good');   // keep a fresh combo message visible
@@ -58,8 +64,9 @@ function shakeF() { const f = $('fcv'); if (f) { f.classList.remove('shake'); vo
 
 // Monster hits back (or the shield blocks). Returns true when the hero is knocked out.
 export function hurt(q, pre) {
-  const p = P();
-  if (!q.crit && Math.random() < block(p)) setMsg(t('battle.blocked', { pre, ans: q.ans }), 'bad');
+  const p = P(), ub = !!G.foe?.ub;   // Rock Guardians and the Crystal Guardian can't be blocked
+  if (!q.crit && !ub && bs.shield && G.foe) { bs.shield = false; setMsg(t('battle.shieldBlock', { pre, ans: q.ans }), 'bad'); playFx('shield'); }
+  else if (!q.crit && !ub && Math.random() < block(p)) setMsg(t('battle.blocked', { pre, ans: q.ans }), 'bad');
   else {
     p.hp = Math.max(0, p.hp - 1); setMsg(t('battle.hurt', { pre, ans: q.ans }), 'bad'); beep(140, .25, .05, 'sawtooth');
     document.querySelector('.card')?.classList.add('shake'); setTimeout(() => document.querySelector('.card')?.classList.remove('shake'), 400);
@@ -92,14 +99,28 @@ function battleAns(ok, info = {}) {
     let d = answerDamage(p, atk(p), bs); const combo = !armed && p.streak >= 3 && p.streak % 3 === 0; if (combo) d++;
     const archer = !bs.firstDone && clsOf(p).first > 0;
     bs.firstDone = true;
+    // the chosen ability (step I3); an armed special takes its place
+    const a = armed ? null : usable(p, bs.ab), base = d;
+    if (a) { p.power = Math.max(0, (p.power | 0) - a.cost); d = abilityDamage(d, a); bs.ab = 0; }
     if (armed) { bs.armed = false; p.power = 0; playFx(sp); fanfare(); burst(m.rx, m.ry - 40, 70, '#ffd27a', 200, .9, 3); }
     else addPower(p);
+    if (a && a.cost) { playFx(a.id); burst(m.rx, m.ry - 30, 40, AB_COL[a.id] || '#ffd27a', 170, .8, 3); }
+    // companions join in
+    let help = null;
+    if (compOn()) { bs.rights++; help = companionHelp(p, bs.rights); d += help.plus; if (help.heal && p.hp < maxHp(p)) p.hp++; else if (help.heal) help.heal = 0; }
     m.flash = .35; burst(m.rx, m.ry - (m.boss ? 60 : 22), 16, '#ffd27a', 150, .5, 3); beep(880, .1, .08);
     const comboBefore = G.comboAt || 0;
     strike(m, d);
+    if (a && a.splash) {   // Multi Arrow and Crystal Explosion also hit monsters nearby
+      const list = (m.a === 'island' ? G.imons : G.mons).filter(o => o !== m && !o.boss && Math.hypot(o.x - m.x, o.y - m.y) < SPLASH_R).slice(0, a.max);
+      for (const o of list) { o.flash = .35; burst(o.rx, o.ry - 22, 20, AB_COL[a.id], 140, .6, 3); strike(o, splashDamage(base, a)); }
+    }
+    if (a && a.heal) { const before = p.hp; p.hp = Math.min(maxHp(p), p.hp + a.heal); if (p.hp > before) float(G.hero.x, G.hero.y - 90, t('float.healN', { n: p.hp - before }), '#9fe38a'); }
+    if (a && a.shield) bs.shield = true;
     const teamed = (G.comboAt || 0) > comboBefore;   // the two-tablet combo fired on this hit (host)
     // A winning hit already shows the reward message (set inside strike); keep it.
-    if (!G.rewarded.has(m.id)) setMsg(teamed ? t('battle.teamCombo') : armed ? t('battle.special', { name: t('sp.' + sp), d }) : t(combo ? 'battle.combo' : archer ? 'battle.firstShot' : 'battle.hit', { d }), 'good');
+    const helpTxt = help && (help.plus || help.heal) ? ' ' + t(help.heal && !help.plus ? 'battle.compHeal' : help.heal ? 'battle.compBoth' : 'battle.compHit', { who: t('char.' + (help.by || 'coco')) }) : '';
+    if (!G.rewarded.has(m.id)) setMsg((teamed ? t('battle.teamCombo') : armed ? t('battle.special', { name: t('sp.' + sp), d }) : a && a.cost ? t('battle.ability', { name: t('ab.' + a.id), d }) : t(combo ? 'battle.combo' : archer ? 'battle.firstShot' : 'battle.hit', { d })) + helpTxt, 'good');
     shakeF(); bhud(); save();
     if (G.foe !== m || G.rewarded.has(m.id)) return;
     if (m.hp <= 0) { if (!G.isHost) waitHost(m); return; }
@@ -107,6 +128,8 @@ function battleAns(ok, info = {}) {
   }
   if (!hurt(q, t(info.timeout ? 'battle.pre.timeout' : 'battle.pre.oops'))) later(nextBattleQ, 2000);
 }
+
+const AB_COL = { shield: '#7ab0ff', heavy: '#ff8a3a', multi: '#9fe38a', critshot: '#ffe066', heal: '#9fe38a', boom: '#d8a0ff' };
 
 // Two-tablet combo (both right within 5 s on the same monster). Called on the host by netLink.combo and on the guest
 // when the host's combo message arrives.

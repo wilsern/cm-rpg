@@ -70,6 +70,7 @@ export const previewYaw = yaw;
 export function play(i) {
   if (isSleeping()) return;   // bedtime: the sleep screen stays
   G.store.cur = i === 1 ? 1 : 0; const p = P(); if (p.hp <= 0) p.hp = maxHp(p);
+  G.imons = []; G.wave = { n: 0 }; G.lagoonUp = false;   // Paradise Island's enemies belong to the hero in play
   const area = setArea(p.area === 'island' && boatOpen(p) ? 'island' : 'forest'); p.area = area;   // resume where this hero was
   const start = area === 'island' ? arrival('island') : { x: TOWN.x + 40 + ri(-20, 20), y: TOWN.y + 120 };
   Object.assign(G.hero, { x: start.x, y: start.y, tx: null, ty: null, face: 1, dir: 'front', walk: 0, inv: 1, atShop: false, atObel: false, atDock: false, place: null, tk: null, ignore: null });

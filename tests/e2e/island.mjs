@@ -25,7 +25,7 @@ export async function islandChecks({ newPage, BASE, check, hook }) {
     check('Island: after stage 1 the boat sails to Paradise Island and the save remembers it', there.area === 'island' && there.saved === 'island' && there.x === there.ax && there.y === there.ay && there.mode === 'play', JSON.stringify(there));
 
     // 3. no monsters on the island (a forest monster at the same coordinates is ignored)
-    await ev(() => { const { G } = window.__cmrpg; G.hero.x = 1300; G.hero.y = 1190; /* on the path east of the river, away from the island's people */ G.mons.push({ id: 'mT1', k: 'slime', x: G.hero.x + 300, y: G.hero.y, rx: G.hero.x + 300, ry: G.hero.y, lvl: 1, hp: 3, max: 3, vx: 0, vy: 0, ct: 9, ph: 0 }); G.hero.tx = G.hero.x + 300; G.hero.ty = G.hero.y; });
+    await ev(() => { const { G } = window.__cmrpg; G.hero.x = 1300; G.hero.y = 1190; G.imons = []; /* on the path east of the river, away from the island's people and enemies */ G.mons.push({ id: 'mT1', k: 'slime', x: G.hero.x + 300, y: G.hero.y, rx: G.hero.x + 300, ry: G.hero.y, lvl: 1, hp: 3, max: 3, vx: 0, vy: 0, ct: 9, ph: 0 }); G.hero.tx = G.hero.x + 300; G.hero.ty = G.hero.y; });
     await page.waitForTimeout(2600);
     const calm = await ev(() => ({ mode: window.__cmrpg.G.mode, foe: !!window.__cmrpg.G.foe, x: Math.round(window.__cmrpg.G.hero.x) }));
     check('Island: forest monsters cannot start a battle on the island', calm.mode === 'play' && !calm.foe && calm.x > 1550, JSON.stringify(calm));
@@ -52,8 +52,8 @@ export async function islandChecks({ newPage, BASE, check, hook }) {
     await ev(() => { window.__cmrpg.G.store.settings.gfx = 'low'; window.__cmrpg.render.useRenderer('three'); });
     await page.waitForFunction(() => window.__cmrpg.render.rendererKind() === 'three', null, { timeout: 15000 });
     await page.waitForTimeout(2500);
-    const d3 = await ev(() => ({ st: window.__cmrpg.render.stats(), seen: window.__cmrpg.render.active().seen() }));
-    check('Island 3D: the island shows (not the forest), with no monsters, within 60 draw calls on Low', d3.seen.island && !d3.seen.forest && d3.seen.monsters === 0 && d3.st.calls <= 60 && d3.st.fps >= 10, JSON.stringify({ calls: d3.st.calls, tris: d3.st.triangles, fps: d3.st.fps, seen: [d3.seen.island, d3.seen.forest, d3.seen.monsters] }));
+    const d3 = await ev(() => ({ st: window.__cmrpg.render.stats(), seen: window.__cmrpg.render.active().seen(), imons: window.__cmrpg.G.imons.length }));
+    check('Island 3D: the island shows (not the forest), with only island enemies, within 60 draw calls on Low', d3.seen.island && !d3.seen.forest && d3.seen.monsters === d3.imons && d3.st.calls <= 60 && d3.st.fps >= 10, JSON.stringify({ calls: d3.st.calls, tris: d3.st.triangles, fps: d3.st.fps, seen: [d3.seen.island, d3.seen.forest, d3.seen.monsters, d3.imons] }));
 
     // 8. sail back to the forest (in 3D)
     await toDock();

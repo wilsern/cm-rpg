@@ -232,3 +232,10 @@ canvas.pv{touch-action:none;cursor:grab}
 .steps li.now{color:#ffe066;font-weight:bold}
 .mapinfo{display:flex;flex-wrap:wrap;gap:10px;align-items:center;min-height:30px;margin:10px 0 0;color:#e8dcc0}
 .mapinfo:empty{display:none}
+/* Paradise Island, step I3: ability buttons in battle */
+.abil{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:6px 0}
+.abil .ab{min-height:52px;padding:4px;border-radius:10px;border:2px solid var(--edge);background:linear-gradient(#3a3026,#1f1914);color:var(--text);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:inherit}
+.abil .ab b{font-size:14px;line-height:1.1}
+.abil .ab small{font-size:11px;color:#c8b890}
+.abil .ab.on{border-color:#ffe066;background:linear-gradient(#6a5020,#3a2a10);box-shadow:0 0 0 2px rgba(255,224,102,.35)}
+.abil .ab:disabled{opacity:.45}

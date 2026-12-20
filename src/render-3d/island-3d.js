@@ -6,9 +6,10 @@ import { S, mat, bake } from './models.js';
 import { islandGround } from '../render-2d/island-2d.js';
 import {
   IW, IH, LADDER, CLIFF, BRIDGES, CAVE, HUTS, STALLS, PILLARS, ARCH, CRYSTALS, UMBRELLAS, BLOSSOM, FALLS, IBOAT, palms, rocks, rim,
-  NPCS, SHRINES, GUARDIAN, WELL, SHELLS, DIG, gate
+  NPCS, SHRINES, GUARDIAN, WELL, SHELLS, DIG, gate, STONES, STONE_R, WALL, TABLET, TILES, TILE_R
 } from '../world/island.js';
 import { done, isl } from '../world/mission.js';
+import { G } from '../app/game-state.js';
 
 // low-poly geometries used only while building (bake() copies them; they are disposed afterwards)
 const LG = () => ({ cyl6: new THREE.CylinderGeometry(1, 1, 1, 6), cyl8: new THREE.CylinderGeometry(1, 1, 1, 8), leaf: new THREE.ConeGeometry(1, 1, 4),
@@ -56,6 +57,10 @@ export function buildIsland(prof) {
   { const [x, z] = at(WELL.x, WELL.y); part(props, L.cyl8, mat('#9a9284'), .6, .45, .6, x, .22, z); part(props, L.cyl8, mat('#5ab4e6'), .5, .02, .5, x, .46, z);
     for (const sx of [-.55, .55]) part(props, L.box, mat('#6a4420'), .08, 1.3, .08, x + sx, .65, z); part(props, L.roof, mat('#c85a3a'), .95, .45, .7, x, 1.45, z, 0, Math.PI / 4, 0); }
   for (const sh of SHRINES) { const [x, z] = at(sh.x, sh.y); part(props, L.box, mat('#b8b0a0'), .9, .55, .9, x, .27, z); part(props, L.box, mat('#d0c8b8'), 1.1, .14, 1.1, x, .6, z); }
+  // the ruins' courtyard wall, the word tablet and the floor tiles (step I3)
+  for (const w of WALL) { const [x, z] = at(w.x, w.y); part(props, L.box, mat('#b8b0a0'), .62, .75, .62, x, .37, z); }
+  { const [x, z] = at(TABLET.x, TABLET.y); part(props, L.box, mat('#c8c0b0'), 1.5, 1.5, .35, x, .75, z); }
+  for (const tl of TILES) { const [x, z] = at(tl.x, tl.y); part(props, L.cyl8, mat('#c8b8f0'), TILE_R * S * 1.1, .06, TILE_R * S * .8, x, .03, z); }
   // village huts and market stalls
   for (const h of HUTS) {
     const [x, z] = at(h.x, h.y), s = h.s, hg = new THREE.Group(); hg.position.set(x, 0, z); hg.rotation.y = Math.atan2(830 * S - x, 1050 * S - z); hg.scale.setScalar(s); props.add(hg);
@@ -133,13 +138,16 @@ function missionProps(root, L) {
   const shells = SHELLS.map(s => { const m = new THREE.Mesh(shellGeo, shellM); m.position.set(s.x * S, .12, s.y * S); root.add(m); return { id: s.id, m }; });
   const dig = new THREE.Mesh(new THREE.TorusGeometry(.35, .06, 6, 16), new THREE.MeshBasicMaterial({ color: '#ffe066' })); dig.rotation.x = -Math.PI / 2; dig.position.set(DIG.x * S, .06, DIG.y * S); root.add(dig);
   const ladder = new THREE.Group(); { const [x, z] = [LADDER.x * S, (CLIFF.y + CLIFF.ry) * S]; for (const sx of [-.45, .45]) part(ladder, L.box, mat('#5a8a2a'), .08, 1.8, .08, x + sx, .9, z); for (let i = 0; i < 6; i++) part(ladder, L.box, mat('#8a6a3a'), .9, .06, .08, x, .2 + i * .3, z); } keep(ladder);
-  return { shards, slab, door, guard, shells, dig, ladder };
+  const stoneG = new THREE.Group(); part(stoneG, L.cyl8, mat('#9a9284'), STONE_R * S * 1.1, .35, STONE_R * S * .7, 0, 0, 0); part(stoneG, L.cyl8, mat('#7ec85a'), STONE_R * S * .9, .06, STONE_R * S * .55, 0, .2, 0); part(stoneG, L.cone8, mat('#8a8274'), STONE_R * S * .7, .7, STONE_R * S * .5, 0, -.5, 0, Math.PI, 0, 0); bake(stoneG);
+  const stones = STONES.map(s => { const g = stoneG.clone(); g.position.set(s.x * S, .2, s.y * S); root.add(g); return g; });
+  return { shards, slab, door, guard, shells, dig, ladder, stones };
 }
 // Shows the mission's things for the hero in play (called each frame on the island; only flips visibility).
 export function syncMission(root, p, T) {
   const m = root.userData.mission; if (!m) return; const s = isl(p);
   for (const { id, m: o } of m.shards) { o.visible = !done(p, id); o.position.y = 1.3 + Math.sin(T * 2) * .12; o.rotation.y = T; }
-  m.slab.visible = !done(p, 'frag3'); m.door.visible = !done(p, 'cave'); m.guard.visible = done(p, 'cave');
+  m.slab.visible = !gate.ruins; m.door.visible = !done(p, 'cave'); m.guard.visible = done(p, 'cave') && !G.imons.some(x => x.k === 'cguard');
+  m.stones.forEach((g, i) => { g.position.y = .2 + Math.sin(T * 1.6 + i) * .08; });
   m.guard.rotation.y = done(p, 'guardian') ? Math.sin(T) * .3 : Math.sin(T * 3) * .08;
   for (const { id, m: o } of m.shells) { o.visible = s.talked.includes('pip') && !done(p, 'shells') && !s.shells.includes(id); o.position.y = .12 + Math.abs(Math.sin(T * 3 + o.position.x)) * .08; }
   m.dig.visible = done(p, 'shells') && !done(p, 'treasure'); m.dig.rotation.z = T * 2;

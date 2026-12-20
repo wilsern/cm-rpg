@@ -3,7 +3,9 @@
 // Collecting the four monster cards unlocks the pet, which follows the hero and gives back 1 heart after each battle won.
 export const MONSTER_CARDS = ['slime', 'mush', 'bat', 'ghost'];
 export const BOSS_CARDS = ['boss-slime', 'boss-mush', 'boss-bat', 'boss-ghost', 'boss-demon'];
-export const ALL_CARDS = [...MONSTER_CARDS, ...BOSS_CARDS];
+// Paradise Island's six enemies (step I3); they don't count towards the pet.
+export const ISLAND_CARDS = ['bslime', 'ccrab', 'goblin', 'rockg', 'cbat', 'boss-cguard'];
+export const ALL_CARDS = [...MONSTER_CARDS, ...BOSS_CARDS, ...ISLAND_CARDS];
 export const CARD_CHANCE = 0.3;
 export const PET_ID = 'star';
 

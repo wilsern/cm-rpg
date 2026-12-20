@@ -9,17 +9,36 @@ import { beep } from '../systems/audio.js';
 import { hud } from '../ui/hud.js';
 import { openShop } from '../ui/shop.js';
 import { openTalk, openIslandTrial, progress, payOut, openComplete } from '../ui/island-ui.js';
-import { NPCS, SHRINES, CAVEDOOR, WELL, ISHOP, SHELLS, DIG, gate, placeOf } from './island.js';
+import { NPCS, SHRINES, CAVEDOOR, WELL, ISHOP, SHELLS, DIG, TABLET, TILES, TILE_R, gate, placeOf, inSky } from './island.js';
+import { killHooks } from '../combat/combat-rules.js';
+import { tutorialSlime, startWaves, resetWaves, groupLeft } from './island-mons.js';
+import { puzzle, newRound, step } from './ruins-puzzle.js';
+import { speak } from '../systems/voice.js';
 import { SHELL_N, isl, objective, done, fragCount, visit, placeOpen, lockHint, ladderOpen, bayOpen, pickShell, claimSide } from './mission.js';
 
 let hintT = -9;
-export const syncGates = (p = P()) => { gate.ladder = ladderOpen(p); };
+export const syncGates = (p = P()) => { gate.ladder = ladderOpen(p); gate.ruins = isl(p).gates.includes('ruins'); };
+const addGate = (p, g) => { const s = isl(p); if (s.gates.includes(g)) return false; s.gates.push(g); save(); return true; };
+
+// What beating an island enemy means for the mission (both kinds of battle end here).
+killHooks.push(info => {
+  if (info.a !== 'island' || !G.playing) return;
+  const p = P(), o = objective(p);
+  if (o === 'arrive' && info.k === 'bslime' && isl(p).gates.includes('crab')) setTimeout(() => progress('arrive'), 1600);
+  if (info.g === 'lagoon' && !groupLeft('lagoon') && addGate(p, 'lagoon')) float(G.hero.x, G.hero.y - 140, t('isl.lagoonClear'), '#bfeaff');
+  if (info.g === 'rock' && !groupLeft('rock') && addGate(p, 'rockg')) float(G.hero.x, G.hero.y - 140, t('isl.tabletWake'), '#e8c8ff');
+  if (info.k === 'cguard' && o === 'guardian') setTimeout(() => { if (progress('guardian')) { resetWaves(); say(t('guard.calm'), '#ffb0d8'); } }, 1800);
+});
 const near = (o, r) => Math.hypot(G.hero.x - o.x, G.hero.y - o.y) < r;
 const say = (txt, col = '#ffe9a0') => float(G.hero.x, G.hero.y - 110, txt, col);
 
 function talkTo(id) {
   const p = P(), o = objective(p), s = isl(p);
-  if (id === 'crab') return o === 'arrive' ? openTalk('crab', ['crab.1', 'crab.2', 'crab.3'], () => progress('arrive')) : openTalk('crab', ['crab.idle']);
+  if (id === 'crab') {
+    if (o !== 'arrive') return openTalk('crab', ['crab.idle']);
+    if (s.gates.includes('crab')) { tutorialSlime(); return openTalk('crab', ['crab.slime']); }
+    return openTalk('crab', ['crab.1', 'crab.2', 'crab.3', 'crab.slime'], () => { addGate(p, 'crab'); tutorialSlime(); });   // then a first easy battle
+  }
   if (id === 'elder') {
     if (o === 'arrive') return openTalk('elder', ['elder.early']);
     if (o === 'elder') return openTalk('elder', ['elder.1', 'elder.2', 'elder.3', 'elder.4'], () => progress('elder'));
@@ -36,16 +55,31 @@ function talkTo(id) {
     return openTalk('pip', [done(p, 'treasure') ? 'pip.after' : 'pip.dig']);
   }
 }
+// The fragments (step I3): behind the waterfall once the three crabs are beaten; on Sky Cliff across the floating
+// stones; in the ruins' courtyard once the tile puzzle opens the door. Reaching it is the challenge.
 function shrine(sh) {
   const p = P();
   if (done(p, sh.id)) return say(t('shrine.got'));
   if (objective(p) !== sh.id) return say(t(lockHint(sh.place) || 'isl.lock.elder'), '#ffd0a0');
-  openIslandTrial({
-    title: t('shrine.title.' + sh.id), lead: t('shrine.lead', { n: 3 }), n: 3,
-    subjects: sh.id === 'frag3' ? ['zh', 'ms', 'en'] : null,   // the ruins ask about words; step I3 turns this into the floor-tile puzzle
-    onWin: () => { if (progress(sh.id)) { burst(sh.x, sh.y - 60, 70, '#e8c8ff', 200, 1.1, 3); say(t('shrine.done', { n: sh.id.slice(-1), c: fragCount(p) }), '#e8c8ff'); syncGates(p); } }
-  });
+  if (sh.id === 'frag1' && !isl(p).gates.includes('lagoon')) return say(t('isl.crabsFirst'), '#ffd0a0');
+  if (progress(sh.id)) { burst(sh.x, sh.y - 60, 70, '#e8c8ff', 200, 1.1, 3); say(t('shrine.done', { n: sh.id.slice(-1), c: fragCount(p) }), '#e8c8ff'); syncGates(p); }
 }
+// The ruins: the tablet wakes once the Rock Guardians are beaten; three rounds of word tiles open the door.
+function ruins(p) {
+  const s = isl(p);
+  if (!s.gates.includes('rockg') || s.gates.includes('ruins') || !done(p, 'frag2')) return;
+  const z = puzzle(p), h = G.hero;
+  if (!z.round && near(TABLET, 260)) { newRound(p); sayWord(z); }
+  const i = TILES.findIndex(tl => Math.hypot(h.x - tl.x, h.y - tl.y) < TILE_R);
+  const k = i >= 0 ? 'tile' + i : null;
+  if (k === h.tileK) return; h.tileK = k; if (i < 0) return;
+  const r = step(p, i);
+  if (r === 'wrong') { beep(220, .15); say(t('isl.tileWrong'), '#ffb0a0'); }
+  else if (r === 'right') { beep(784, .1); beep(988, .12, .1); say(t('isl.tileRight', { n: z.round - 1 }), '#9fe38a'); sayWord(z); }
+  else if (r === 'solved') { addGate(p, 'ruins'); syncGates(p); beep(784, .1); beep(1046, .2, .12); burst(1900, 230, 90, '#e8c8ff', 220, 1.2, 4); say(t('isl.doorOpen'), '#e8c8ff'); }
+}
+const VOICE = { zh: 'zh-CN', ms: 'ms-MY', en: 'en-US' };
+function sayWord(z) { if (G.store.settings.read && z.word) speak({ say: z.word, lang: VOICE[z.from] }); }
 function door() {
   const p = P(), o = objective(p);
   if (!done(p, 'cave')) {
@@ -53,7 +87,7 @@ function door() {
     if (progress('cave')) { burst(CAVEDOOR.x + 60, CAVEDOOR.y - 40, 90, '#d8b8ff', 220, 1.2, 4); openTalk('guardian', ['door.lead']); }
     return;
   }
-  if (o === 'guardian') return openIslandTrial({ title: t('guard.title'), lead: t('guard.lead'), n: 3, crit: true, onWin: () => { if (progress('guardian')) say(t('guard.calm'), '#ffb0d8'); } });
+  if (o === 'guardian') { if (startWaves()) openTalk('guardian', ['guard.lead']); return; }   // three waves, then the Crystal Guardian himself
   say(t('guard.wait'));
 }
 function dig() {
@@ -89,6 +123,9 @@ export function islandTick(dt) {
       if (G.mode !== 'play') return true;
     }
   }
+  ruins(p);
+  // Sky Cliff: a hint at the edge of the gap
+  if (inSky(hero.x, hero.y - 40) && !inSky(hero.x, hero.y) && G.T - (hero.jumpT || -99) > 20) { hero.jumpT = G.T; float(hero.x, hero.y - 120, t('isl.jumpHint'), '#bfeaff'); }
   // Pip's rainbow shells: walk over them
   if (bayOpen(p) && isl(p).talked.includes('pip')) for (const sh of SHELLS) if (near(sh, 30) && pickShell(p, sh.id)) {
     beep(990, .08); beep(1320, .1, .08); burst(sh.x, sh.y - 6, 20, '#ffb0d8', 90, .7, 2.5);

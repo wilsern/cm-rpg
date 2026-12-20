@@ -89,8 +89,36 @@ export function monster(kind, boss) {
     eyes(body, 1.8, .32, .14, .08, '#ff3a1a');
     body.add(part(GEO.box, mat('#ffd27a', { emissive: '#6a4a00' }), .7, .08, .1, 0, 1.15, .42));
     crown(body, 2.25);
+  } else if (kind === 'bslime') {   // Paradise Island (step I3): friendly-looking enemies
+    add(part(GEO.sphere, new THREE.MeshLambertMaterial({ color: '#4ad0c0', transparent: true, opacity: .92, emissive: '#0a3a3a' }), .5, .42, .5, 0, .4, 0));
+    body.add(part(GEO.cone, mat('#ffb0c8'), .12, .22, .08, .15, .86, 0)); eyes(body, .48, .4, .14, .08, null);
+  } else if (kind === 'ccrab') {
+    add(part(GEO.sphere, new THREE.MeshLambertMaterial({ color: '#8a5a2a', emissive: '#1a0a00' }), .5, .36, .42, 0, .38, 0));
+    for (const sx of [-1, 1]) { body.add(part(GEO.sphere, mat('#e8742a'), .17, .14, .14, sx * .6, .45, .15)); body.add(part(GEO.cyl, mat('#a0501a'), .03, .22, .03, sx * .14, .78, .12)); body.add(part(GEO.sphereLo, mat('#ffffff'), .07, .07, .07, sx * .14, .92, .12)); }
+  } else if (kind === 'goblin') {
+    add(part(GEO.box, new THREE.MeshLambertMaterial({ color: '#7a5a30', emissive: '#100800' }), .42, .45, .32, 0, .25, 0));
+    add(part(GEO.sphere, new THREE.MeshLambertMaterial({ color: '#7ac050', emissive: '#0a1a04' }), .3, .28, .28, 0, .72, 0));
+    for (const sx of [-1, 1]) { const e = part(GEO.cone, mat('#8ad060'), .07, .3, .05, sx * .34, .78, 0); e.rotation.z = -sx * 1.2; body.add(e); }
+    body.add(part(GEO.cone, mat('#3a9a3a'), .28, .25, .28, 0, 1.0, 0)); body.add(part(GEO.cyl, mat('#8a5a2a'), .04, .6, .04, .32, .45, .1));
+    eyes(body, .74, .26, .09, .06, null);
+  } else if (kind === 'rockg') {
+    add(part(GEO.box, new THREE.MeshLambertMaterial({ color: '#9a9284', emissive: '#0a0a0a' }), .8, 1.1, .6, 0, .6, 0));
+    for (const sx of [-1, 1]) body.add(part(GEO.box, mat('#8a8274'), .22, .55, .25, sx * .55, .55, 0));
+    body.add(part(GEO.sphere, mat('#6aa040'), .4, .1, .3, 0, 1.18, 0));
+    eyes(body, .85, .3, .16, .09, '#78c8ff');
+  } else if (kind === 'cbat') {
+    add(part(GEO.cone, new THREE.MeshLambertMaterial({ color: '#c8a0ff', emissive: '#3a1a70' }), .25, .5, .25, 0, 1.0, 0));
+    for (const sx of [-1, 1]) {
+      const wg = new THREE.Group(); wg.userData.keep = true; wg.add(part(GEO.box, mat('#b890ff', { side: THREE.DoubleSide }), .6, .04, .35, sx * .32, 0, 0)); wg.position.set(sx * .18, .95, 0); body.add(wg); g.userData.wings.push(wg);
+    }
+    eyes(body, .98, .22, .08, .06, null);
+  } else if (kind === 'cguard') {
+    add(part(GEO.cone, new THREE.MeshLambertMaterial({ color: '#a888f0', emissive: '#2a1060' }), .9, 2.4, .8, 0, 1.2, 0));
+    body.add(part(GEO.sphereLo, mat('#d8c8ff', { emissive: '#8060e0', emissiveIntensity: .5 }), .55, .5, .5, 0, 2.55, 0));
+    for (const sx of [-1, 1]) { const w = part(GEO.cone, mat('#9a78e8'), .25, .9, .25, sx * .9, 1.6, 0); w.rotation.z = -sx * .8; body.add(w); }
+    eyes(body, 2.6, .22, .11, .08, '#c8a0ff');
   }
-  const see = kind === 'ghost' || kind === 'slime';
+  const see = kind === 'ghost' || kind === 'slime' || kind === 'bslime';
   g.userData.mats = [bake(body, { transparent: see, opacity: see ? .88 : 1 })];
   return g;
 }
@@ -99,7 +127,7 @@ export function monster(kind, boss) {
 export const HERO_LOOK = {
   luna: { fur: '#f4efe8', cloth: '#c8301e', trim: '#e8b830', ears: 'bunny', item: 'sword' },
   mimi: { fur: '#c9b6e8', cloth: '#2f8a4a', trim: '#f2a0c0', ears: 'cat', item: 'bow' },
-  coco: { fur: '#f0dcb4', cloth: '#6a3aa8', trim: '#e8b830', ears: 'puppy', item: 'staff' }
+  coco: { fur: '#f0dcb4', cloth: '#6a3aa8', trim: '#e8b830', ears: 'lop', item: 'staff' }   // lop-eared bunny
 };
 export function tempHero(char) {
   const L = HERO_LOOK[char] || HERO_LOOK.luna, g = new THREE.Group(), body = new THREE.Group(); g.add(body);
@@ -111,7 +139,7 @@ export function tempHero(char) {
   const legs = []; for (const sx of [-1, 1]) { const l = part(GEO.capsule, fur, .1, .12, .1, sx * .16, .2, 0); l.userData.keep = true; body.add(l); legs.push(l); }
   if (L.ears === 'bunny') for (const sx of [-1, 1]) { const e = part(GEO.capsule, fur, .09, .38, .07, sx * .17, 2.0, 0); e.rotation.z = -sx * .15; body.add(e); body.add(part(GEO.capsule, mat('#f2b0c0'), .05, .3, .03, sx * .17, 2.0, .05)); }
   if (L.ears === 'cat') for (const sx of [-1, 1]) { const e = part(GEO.cone, fur, .14, .3, .1, sx * .24, 1.85, 0); e.rotation.z = -sx * .3; body.add(e); }
-  if (L.ears === 'puppy') for (const sx of [-1, 1]) { const e = part(GEO.sphere, mat('#d8b888'), .12, .26, .08, sx * .42, 1.4, 0); e.rotation.z = sx * .25; body.add(e); }
+  if (L.ears === 'lop') for (const sx of [-1, 1]) { const e = part(GEO.sphere, mat('#d8b888'), .12, .26, .08, sx * .42, 1.4, 0); e.rotation.z = sx * .25; body.add(e); }
   if (char === 'luna') { body.add(part(GEO.cyl, trim, .12, .06, .12, 0, 1.9, 0)); }                     // little crown
   if (char === 'coco') { const hat = part(GEO.cone, cloth, .45, .6, .45, 0, 2.0, 0); body.add(hat); body.add(part(GEO.cyl, cloth, .55, .04, .55, 0, 1.75, 0)); }
   if (char === 'mimi') body.add(part(GEO.sphereLo, mat('#f2a0c0'), .12, .1, .06, -.25, 1.85, .1));      // flower
@@ -135,6 +163,9 @@ export function pet() {
   return g;
 }
 export function coin() { const m = part(GEO.cyl, mat('#e8b830', { emissive: '#6a4a00' }), .18, .04, .18, 0, .3, 0); m.rotation.x = Math.PI / 2; const g = new THREE.Group(); g.add(m); bake(g); return g; }
+// Island loot (step I3): a crystal shard and a red potion.
+export function gemDrop() { const g = new THREE.Group(); g.add(part(GEO.cone, mat('#d8b8ff', { emissive: '#7040d0', emissiveIntensity: .5 }), .14, .3, .14, 0, .35, 0)); bake(g); return g; }
+export function potionDrop() { const g = new THREE.Group(); g.add(part(GEO.sphere, mat('#e0302a'), .14, .14, .14, 0, .18, 0)); g.add(part(GEO.cyl, mat('#f2e2c2'), .05, .1, .05, 0, .36, 0)); bake(g); return g; }
 export function chest() {
   const g = new THREE.Group(); g.add(part(GEO.box, mat('#7a4a22'), .7, .4, .45, 0, .2, 0)); const lid = part(GEO.cyl, mat('#9a6030'), .23, .7, .23, 0, .42, 0); lid.rotation.z = Math.PI / 2; g.add(lid);
   g.add(part(GEO.box, mat('#c9a356', { emissive: '#3a2a00' }), .12, .18, .05, 0, .32, .24)); bake(g); return g;

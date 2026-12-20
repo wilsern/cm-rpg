@@ -8,7 +8,7 @@ export const SLOTK = ['weapon', 'helm', 'armor', 'shield'];
 export const CHARACTERS = {
   luna: { cls: 'fighter', color: '#c8301e' },   // white bunny, sword and shield
   mimi: { cls: 'archer', color: '#1f9a6a' },    // lavender cat, bow
-  coco: { cls: 'magician', color: '#7a44c8' }   // cream puppy, staff and spellbook
+  coco: { cls: 'magician', color: '#7a44c8' }   // cream lop-eared bunny, staff and spellbook
 };
 export const CHAR_IDS = Object.keys(CHARACTERS);
 export const defaultChar = slot => (slot === 1 ? 'mimi' : 'luna');
@@ -21,6 +21,6 @@ export function newPlayer(name, color, char = 'luna') {
     streak: 0, kills: 0, bosses: 0, stage: 1, skills: 0, seal: false,
     round: 1, power: 0, cards: [], pet: null,   // M4: round after the demon king, special power bar, monster cards, pet
     area: 'forest',                              // island step I1: 'forest' or 'island', where this hero last was
-    isl: { step: 0, claimed: [], seen: [], shells: [], talked: [], last: null }   // island step I2: mission progress (see world/mission.js)
+    isl: { step: 0, claimed: [], seen: [], shells: [], talked: [], gates: [], last: null }   // island step I2: mission progress (see world/mission.js)
   };
 }

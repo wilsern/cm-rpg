@@ -59,6 +59,7 @@ function showPanel() {
 <label class="f">${esc(t('pp.max'))} <select data-change="max">${[10, 20, 50, 100].map(v => opt(v, v, s.max)).join('')}</select></label>
 <label class="f">${esc(t('pp.time'))} <select data-change="time">${[0, 10, 15, 20, 30].map(v => opt(v, v ? t('pp.secs', { n: v }) : t('pp.noTimer'), s.time)).join('')}</select></label><p class="tip" style="margin-top:-4px">${esc(t('pp.timeTip'))}</p>
 <label class="chk"><input type="checkbox" data-change="read" ${s.read ? 'checked' : ''}> ${esc(t('pp.read'))}</label>
+<label class="chk"><input type="checkbox" data-change="comp" ${s.comp !== false ? 'checked' : ''}> ${esc(t('pp.comp'))}</label><p class="tip" style="margin-top:-4px">${esc(t('pp.compTip'))}</p>
 <label class="f">${esc(t('pp.bright'))} <select data-change="bright">${['dark', 'mid', 'bright'].map(v => opt(v, t('bright.' + v), s.bright)).join('')}</select></label>
 <h3>${esc(t('pp.sec.bed'))}</h3><p class="tip" id="bedSum"></p>
 <label class="chk"><input type="checkbox" data-change="bed" data-arg="on" ${chk(b.on)}> ${esc(t('pp.bedOn'))}</label>
@@ -176,5 +177,6 @@ onAct('change:rotate', el => { G.store.settings.rotate = el.checked; save(); });
 onAct('change:max', el => { G.store.settings.max = +el.value; save(); });
 onAct('change:time', el => { G.store.settings.time = +el.value; save(); });
 onAct('change:read', el => { G.store.settings.read = el.checked; save(); });
+onAct('change:comp', el => { G.store.settings.comp = el.checked; save(); });
 onAct('change:bright', el => { G.store.settings.bright = el.value; save(); });
 export { closeModal };

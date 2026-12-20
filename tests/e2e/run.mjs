@@ -8,6 +8,7 @@ import { m4Checks } from './m4.mjs';
 import { m3Checks } from './m3.mjs';
 import { islandChecks } from './island.mjs';
 import { missionChecks } from './mission.mjs';
+import { island3Checks } from './island3.mjs';
 
 const CHROME = process.env.CHROME_PATH || '/usr/bin/google-chrome';
 const PORT = 8790, BASE = `http://localhost:${PORT}/`;
@@ -48,7 +49,7 @@ try {
   {
     const { ctx, page } = await newPage();
     await page.goto(BASE + '?test=1'); await hook(page);
-    await page.evaluate(() => { const s = window.__cmrpg.G.store.settings; s.read = false; s.time = 20; });
+    await page.evaluate(() => { const s = window.__cmrpg.G.store.settings; s.read = false; s.time = 20; s.comp = false; });   // companions are checked in island3.mjs
     await page.click('[data-act="play"][data-arg="0"]');
     const startBattle = () => page.evaluate(() => { const { G, battle } = window.__cmrpg; const m = G.mons.find(x => !x.boss); m.hp = m.max = 6; battle.startBattle(m); return m.id; });
     await startBattle(); await waitQ(page);
@@ -236,6 +237,7 @@ try {
   // 11. Paradise Island, step I1
   await islandChecks({ newPage, BASE, check, hook });
   await missionChecks({ newPage, BASE, check, hook });
+  await island3Checks({ newPage, BASE, check, hook });
   // 12. Two tablets (M2, plus the M4 combo)
   await netChecks({ newPage, BASE, check, waitQ, answerRight, hook, DAYTIME });
 } catch (e) {

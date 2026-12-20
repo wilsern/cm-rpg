@@ -239,3 +239,4 @@ canvas.pv{touch-action:none;cursor:grab}
 .abil .ab small{font-size:11px;color:#c8b890}
 .abil .ab.on{border-color:#ffe066;background:linear-gradient(#6a5020,#3a2a10);box-shadow:0 0 0 2px rgba(255,224,102,.35)}
 .abil .ab:disabled{opacity:.45}
+.islrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:4px 0;color:#e8dcc0}

@@ -309,5 +309,16 @@ export default {
   "isl.doorOpen": "The stone door opens!",
   "crab.slime": "Oh! A Beach Slime is bouncing over. Walk into it and answer the questions to win!",
   "pp.comp": "Companions follow and help in single-player",
-  "pp.compTip": "The two heroes not chosen follow along. After right answers they add +1 damage or give back hearts. Turn off for a harder game."
+  "pp.compTip": "The two heroes not chosen follow along. After right answers they add +1 damage or give back hearts. Turn off for a harder game.",
+  // Paradise Island, step I4: two tablets and the Parent Panel
+  "travel.island": "{n} sailed to Paradise Island! Follow on the boat?",
+  "travel.forest": "{n} sailed back to the forest! Follow?",
+  "travel.follow": "Follow!",
+  "travel.stay": "Stay here",
+  "pp.sec.island": "Paradise Island",
+  "pp.islRow": "{name}: {o} · Crystals {n}/3",
+  "pp.islDone": "{name}: mission complete ✔",
+  "pp.islNone": "{name}: the boat opens after the stage 1 boss",
+  "pp.islReset": "Restart island mission",
+  "pp.islSure": "Tap again to restart {name}’s mission"
 };

@@ -2,6 +2,8 @@
 // A reward is paid only from the host's reward message (never from a local timer), each reward id at most once:
 // the last 200 ids are kept in the save, so a reconnect or a replay cannot pay twice.
 import { G } from '../app/game-state.js';
+import { findMon, killHooks } from '../combat/combat-rules.js';
+import { IKINDS, islNet } from '../world/island-mons.js';
 import { BUILD } from '../app/build.js';
 import { clamp } from '../app/util.js';
 import { FW as W, FH as H } from '../world/map.js';   // monsters live in the forest
@@ -34,6 +36,7 @@ export function guestWire(s) {
   netLink.killed = null; netLink.combo = null;
   netLink.hit = (id, d, c) => queue({ t: 'hit', e: eid(), id, d, c: !!c });
   netLink.heal = id => queue({ t: 'heal', e: eid(), id });
+  islNet.send = (a, x = 0, y = 0) => { if (guest.ready && s.pm.connected) s.pm.send({ t: 'isl', a, x: Math.round(x), y: Math.round(y) }); };
 }
 
 export function guestOnMsg(m, s) {
@@ -42,17 +45,17 @@ export function guestOnMsg(m, s) {
       if (!versionsMatch(m, BUILD.version)) { s.versionClash(m.v); return; }
       const st = G.store;
       if (!st.netSeen || st.netSeen.sid !== m.sid) { st.netSeen = { sid: m.sid, n: 0 }; save(); }
-      if (guest.sid !== m.sid) G.mons = [];     // a new host session: its world replaces ours
+      if (guest.sid !== m.sid) { G.mons = []; G.imons = []; }     // a new host session: its world replaces ours
       guest.sid = m.sid; guest.ready = true; G.isHost = false;
       setRemoteBed(m.bed);
       flush(true);                               // resend unconfirmed hits with their original ids
       return;
     }
-    case 'snap': applySnap(m.m); return;
+    case 'snap': applySnap(m.m); applyISnap(m.im); return;
     case 'pose': s.setPartner(m.h); return;
     case 'hitok': {
       guest.outbox.delete(m.e);
-      const mon = G.mons.find(x => x.id === m.id); if (mon) { mon.pending = null; mon.pendingCr = null; }
+      const mon = findMon(m.id); if (mon) { mon.pending = null; mon.pendingCr = null; }
       return;
     }
     case 'reward': onReward(m); return;
@@ -67,9 +70,10 @@ function onReward(m) {
   if (st.netSeen && st.netSeen.sid === guest.sid) st.netSeen.n = Math.max(st.netSeen.n | 0, m.n);
   if (seen.includes(m.r)) { save(); return; }
   seen.push(m.r); if (seen.length > SEEN_MAX) seen.splice(0, seen.length - SEEN_MAX);
-  G.mons = G.mons.filter(x => x.id !== m.i.id);
+  G.mons = G.mons.filter(x => x.id !== m.i.id); G.imons = G.imons.filter(x => x.id !== m.i.id);
   save();
   rewardKill(m.i, !!(G.foe && G.foe.id === m.i.id));
+  for (const f of killHooks) f(m.i);   // the island mission on this tablet (gates, the Guardian)
 }
 
 // V1's onWorld: take the host's monster list, keep drawn positions for smooth movement,
@@ -85,6 +89,21 @@ function applySnap(list) {
     return o;
   });
   if (G.foe) { const f = G.mons.find(m => m.id === G.foe.id); if (f) { G.foe = f; bhud(); } }
+}
+
+// Paradise Island's enemies from the host (same smoothing and pending damage as the forest's).
+function applyISnap(list) {
+  if (!guest.ready) return;
+  const old = new Map(G.imons.map(m => [m.id, m]));
+  G.imons = (list || []).filter(a => !G.rewarded.has(a.id)).map(a => {
+    const o = old.get(a.id) || { id: a.id, rx: a.x, ry: a.y, ph: Math.random() * 6, vx: 0, vy: 0, ct: 0 };
+    const K = IKINDS[a.k];
+    Object.assign(o, { k: a.k, a: 'island', grp: a.grp, x: a.x, y: a.y, lvl: a.lvl, hp: a.hp, max: a.max, boss: a.boss, def: K.def, ub: !!K.ub });
+    if (a.cr !== undefined && (o.pendingCr == null || a.cr <= o.pendingCr)) { o.cr = a.cr; o.pendingCr = null; }
+    if (o.pending != null) o.hp = Math.min(o.hp, o.pending);
+    return o;
+  });
+  if (G.foe && G.foe.a === 'island') { const f = G.imons.find(m => m.id === G.foe.id); if (f) { G.foe = f; bhud(); } }
 }
 
 export function guestTick(dt, s) {

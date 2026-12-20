@@ -109,6 +109,47 @@ export async function netChecks({ newPage, BASE, check, waitQ, answerRight, hook
     const after3 = await st(B);
     check('Rewards replayed after a reconnect are not paid twice', after3.kills === k0 + 2, `kills +${after3.kills - k0}`);
 
+    // 5b. Paradise Island on two tablets (step I4, protocol 3)
+    for (const t of [A, B]) await net(t, () => { const { G, dg } = window.__cmrpg; G.store.players[G.store.cur].stage = 2; document.querySelector('[data-act="run"]')?.click(); });
+    await A.page.waitForTimeout(400);
+    await net(A, () => { const { G } = window.__cmrpg; G.hero.x = 152; G.hero.y = 745; G.hero.atDock = false; G.hero.tx = 92; G.hero.ty = 756; });
+    await A.page.waitForSelector('[data-act="sail"]', { timeout: 5000 }); await A.page.click('[data-act="sail"]');
+    const offer = await B.page.waitForSelector('[data-act="sail"][data-arg="island"]', { timeout: 5000 }).then(() => true).catch(() => false);
+    const offerTxt = await net(B, () => document.querySelector('.card .lead')?.textContent || '');
+    if (offer) await B.page.click('[data-act="sail"][data-arg="island"]');
+    await B.page.waitForTimeout(4000);
+    const iw = await Promise.all([A, B].map(t => net(t, () => { const { G } = window.__cmrpg; return { area: G.area, pa: G.partner?.a, im: G.imons.map(m => [m.id, Math.round(m.x), Math.round(m.y)]).sort() }; })));
+    const sameIsl = iw[0].im.length > 0 && iw[0].im.every(([id, x, y]) => iw[1].im.some(([j, x2, y2]) => j === id && Math.hypot(x - x2, y - y2) < 80));
+    check('Island, two tablets: when A sails, B is offered to follow; both arrive and see each other there', offer && /Ana/.test(offerTxt) && iw[0].area === 'island' && iw[1].area === 'island' && iw[0].pa === 'island' && iw[1].pa === 'island', JSON.stringify({ offer, offerTxt, areas: iw.map(w => [w.area, w.pa]) }));
+    check('Island, two tablets: the guest shows the host’s island enemies in the same places', sameIsl && iw[0].im.length === iw[1].im.length, `${iw[0].im.length} vs ${iw[1].im.length}`);
+    // the guest beats an island enemy: the host applies the hit and pays the guest once
+    const ik0 = (await st(B)).kills;
+    const im1 = await net(B, () => window.__cmrpg.G.imons.find(m => !m.boss && !m.grp)?.id || window.__cmrpg.G.imons[0].id);
+    await net(A, i => { const m = window.__cmrpg.G.imons.find(x => x.id === i); m.hp = m.max = 1; m.def = 0; }, im1);
+    await B.page.waitForFunction(i => window.__cmrpg.G.imons.find(x => x.id === i)?.hp === 1, im1, { timeout: 5000 });
+    await net(B, i => { const { G, battle } = window.__cmrpg; battle.startBattle(G.imons.find(x => x.id === i)); }, im1);
+    await waitQ(B.page); await answerRight(B.page);
+    await B.page.waitForFunction(k => window.__cmrpg.G.store.players[0].kills === k + 1, ik0, { timeout: 5000 }).catch(() => {});
+    await B.page.waitForTimeout(1600);
+    const ik = await Promise.all([net(A, i => !window.__cmrpg.G.imons.some(m => m.id === i), im1), st(B), net(B, () => window.__cmrpg.G.drops.filter(d => d.a === 'island').length)]);
+    check('Island, two tablets: the guest’s winning answer on an island enemy is applied by the host and paid once', ik[0] && ik[1].kills === ik0 + 1 && ik[2] > 0, JSON.stringify({ goneOnHost: ik[0], guestKills: ik[1].kills - ik0, drops: ik[2] }));
+    // each child's own mission: B's goal needs the lagoon crabs, so B asks A for them
+    await net(B, () => { const { G, mission } = window.__cmrpg, p = G.store.players[0]; p.isl = { step: 0, claimed: [], seen: [], shells: [], talked: [], gates: [], last: null }; mission.advance(p, 'arrive'); mission.advance(p, 'elder'); });
+    await B.page.waitForFunction(() => window.__cmrpg.G.imons.filter(m => m.grp === 'lagoon').length === 3, null, { timeout: 9000 }).catch(() => {});
+    const lag = await Promise.all([net(A, () => ({ crabs: window.__cmrpg.G.imons.filter(m => m.grp === 'lagoon').length, obj: window.__cmrpg.mission.objective(window.__cmrpg.G.store.players[0]) })), net(B, () => window.__cmrpg.G.imons.filter(m => m.grp === 'lagoon').length)]);
+    check('Island, two tablets: each child keeps their own mission; the guest’s goal brings the lagoon crabs from the host', lag[0].crabs === 3 && lag[1] === 3 && lag[0].obj !== 'frag1', JSON.stringify(lag));
+    const third = await net(A, async () => (await import('/src/world/companions.js')).followers.map(f => f.c));
+    check('Island, two tablets: the third hero follows tablet A (no companion help on two tablets)', third.length === 1 && third[0] !== 'luna', JSON.stringify(third));
+    // A sails home alone; B stays: they stay connected and no longer see each other's hero
+    await net(A, () => { const { G, island } = window.__cmrpg; G.imons = []; G.hero.x = island.IDOCK.x + 40; G.hero.y = island.IDOCK.y - 40; G.hero.atDock = false; G.hero.tx = island.IDOCK.x; G.hero.ty = island.IDOCK.y; });
+    await A.page.waitForSelector('[data-act="sail"]', { timeout: 5000 }); await A.page.click('[data-act="sail"]');
+    const offer2 = await B.page.waitForSelector('[data-act="sail"][data-arg="forest"]', { timeout: 5000 }).then(() => true).catch(() => false);
+    if (offer2) await B.page.click('[data-act="close"]');
+    await B.page.waitForTimeout(800);
+    const apart = await Promise.all([A, B].map(t => net(t, () => ({ area: window.__cmrpg.G.area, pa: window.__cmrpg.G.partner?.a, s: window.__cmrpg.session.net.pm.status }))));
+    check('Island, two tablets: B may stay when A sails home; they stay connected in different areas', offer2 && apart[0].area === 'forest' && apart[1].area === 'island' && apart[1].pa === 'forest' && apart.every(a => a.s === 'connected'), JSON.stringify(apart));
+    await net(B, () => { window.__cmrpg.areas.sail('forest'); }); await B.page.waitForTimeout(500);
+
     // 6. Screen wake lock: wanted while playing, released in the Parent Panel
     const wakePlay = await net(A, () => window.__cmrpg.wake.wakeState().want);
     await net(A, () => { window.__cmrpg.pp.openParent(); }); await A.page.waitForTimeout(700);

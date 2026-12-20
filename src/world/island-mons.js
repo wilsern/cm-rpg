@@ -6,6 +6,17 @@ import { ri } from '../app/util.js';
 import { t } from '../i18n/index.js';
 import { walkable, CRAB_POSTS, ROCK_POSTS, ARENA, GUARDIAN, NPCS, IARRIVE, IDOCK } from './island.js';
 import { isl, objective } from './mission.js';
+import { partnerSrc } from './spawner.js';
+
+// On the guest tablet, requests for enemies go to the host (net/guest-sync.js sets send).
+export const islNet = { send: null };
+// The heroes on the island that enemies react to: this tablet's and, on two tablets, the partner's.
+function islandHeroes() {
+  const hs = [];
+  if (G.playing && G.area === 'island') hs.push({ x: G.hero.x, y: G.hero.y, b: G.foe ? G.foe.id : null, inv: G.hero.inv });
+  const pt = partnerSrc.get(); if (pt && pt.a === 'island') hs.push({ x: pt.x, y: pt.y, b: pt.b, inv: 0 });
+  return hs;
+}
 
 // Life, defence (each hit does that much less), unblockable hits, speed, how far they notice heroes.
 export const IKINDS = {
@@ -41,7 +52,7 @@ function spawnZone(z) {
   if (G.imons.filter(m => m.zone === z).length >= z.max) return;
   for (let tries = 0; tries < 20; tries++) {
     const a = Math.random() * 6.28, d = Math.sqrt(Math.random()) * z.r, x = z.x + Math.cos(a) * d, y = z.y + Math.sin(a) * d;
-    if (!walkable(x, y) || nearPeople(x, y) || Math.hypot(x - G.hero.x, y - G.hero.y) < 280) continue;
+    if (!walkable(x, y) || nearPeople(x, y) || islandHeroes().some(h => Math.hypot(x - h.x, y - h.y) < 280)) continue;
     makeMon(z.k, x, y, { zone: z });
     if (z.pair && walkable(x + 40, y)) makeMon(z.k, x + 40, y, { zone: z });
     burst(x, y - 10, 14, '#ffffff', 70, .6, 2);
@@ -50,28 +61,34 @@ function spawnZone(z) {
 }
 
 // Fixed groups the mission needs: the three crabs guarding fragment 1, the two Rock Guardians at the ruins.
+const lagoonCrabs = () => { if (!grp('lagoon').length) CRAB_POSTS.forEach(o => makeMon('ccrab', o.x, o.y, { grp: 'lagoon', leash: 90 })); };
 function groups(p, dt) {
   const s = isl(p);
-  if (objective(p) === 'frag1' && !s.gates.includes('lagoon') && !grp('lagoon').length && !G.lagoonUp) {
-    G.lagoonUp = true; CRAB_POSTS.forEach(o => makeMon('ccrab', o.x, o.y, { grp: 'lagoon', leash: 90 }));
-  }
+  if (G.area === 'island' && objective(p) === 'frag1' && !s.gates.includes('lagoon') && !grp('lagoon').length && !G.lagoonUp) { G.lagoonUp = true; lagoonCrabs(); }
   if (!grp('rock').length) { rockT -= dt; if (rockT <= 0) { ROCK_POSTS.forEach(o => makeMon('rockg', o.x, o.y, { grp: 'rock', lv: 1 })); rockT = 90; } }
 }
 
 // The cave: three waves of Crystal Bats and Forest Goblins, then the Crystal Guardian.
 export function startWaves() {
+  if (!G.isHost && islNet.send) { islNet.send('waves'); return !G.imons.some(m => m.grp === 'wave' || m.grp === 'boss'); }
   if (G.wave.n) return false;
   G.wave = { n: 1 }; spawnWave(0); return true;
 }
+// Host: the guest's mission asked for enemies.
+export function islRequest(a, x, y) {
+  if (a === 'waves') startWaves();
+  else if (a === 'lagoon') lagoonCrabs();
+  else if (a === 'tutor' && !G.imons.some(m => m.grp === 'tutor')) makeMon('bslime', walkable(x + 140, y - 30) ? x + 140 : x + 60, walkable(x + 140, y - 30) ? y - 30 : y + 60, { grp: 'tutor', lv: -9, leash: 120 });
+}
 function spawnWave(i) {
   WAVES[i].forEach((k, j) => { const a = j / WAVES[i].length * 6.28; makeMon(k, ARENA.x + Math.cos(a) * 110, ARENA.y + Math.sin(a) * 80, { grp: 'wave', leash: 260, hx: ARENA.x, hy: ARENA.y }); });
-  float(G.hero.x, G.hero.y - 120, t('isl.wave', { n: i + 1, m: WAVES.length }), '#e8c8ff');
+  float(ARENA.x, ARENA.y - 140, t('isl.wave', { n: i + 1, m: WAVES.length }), '#e8c8ff');
   burst(ARENA.x, ARENA.y - 30, 60, '#c8a0ff', 180, 1, 3);
 }
 function waves(dt) {
   const w = G.wave; if (!w.n) return;
   // leaving the cave for 15 s resets the waves (no penalty)
-  if (Math.hypot(G.hero.x - ARENA.x, G.hero.y - ARENA.y) > 520) { waveAway += dt; if (waveAway > 15) return resetWaves(); } else waveAway = 0;
+  if (!islandHeroes().some(h => Math.hypot(h.x - ARENA.x, h.y - ARENA.y) <= 520)) { waveAway += dt; if (waveAway > 15) return resetWaves(); } else waveAway = 0;
   if (w.n <= WAVES.length && !grp('wave').length) {
     if (w.n < WAVES.length) { w.n++; spawnWave(w.n - 1); }
     else { w.n = WAVES.length + 1; makeMon('cguard', GUARDIAN.x, GUARDIAN.y, { grp: 'boss', lv: 3 }); float(GUARDIAN.x, GUARDIAN.y - 160, t('isl.guardWake'), '#ffb0d8'); burst(GUARDIAN.x, GUARDIAN.y - 60, 80, '#d8b8ff', 200, 1.2, 4); }
@@ -81,17 +98,19 @@ export function resetWaves() { G.imons = G.imons.filter(m => m.grp !== 'wave' &&
 
 // Runs every frame on the island (host). Movement keeps to walkable ground and near each enemy's home.
 export function simIsland(dt) {
-  const p = P(), h = G.hero, here = G.area === 'island';
-  if (!here) return;
+  const p = P(), hs = islandHeroes();
+  if (!hs.length) return;   // nobody on the island: its enemies wait
   groups(p, dt); waves(dt);
   spT += dt; if (spT > 3) { spT = 0; for (const z of ZONES) spawnZone(z); }
+  const busy = new Set(hs.map(h => h.b).filter(Boolean));
   for (const m of G.imons) {
     m.ph += dt; if (m.flash > 0) m.flash -= dt; m.ct -= dt;
-    const K = IKINDS[m.k]; if (G.foe === m || !K.spd) { m.rx = m.x; m.ry = m.y; continue; }
-    const d = Math.hypot(h.x - m.x, h.y - m.y), home = Math.hypot(h.x - m.hx, h.y - m.hy);
+    const K = IKINDS[m.k]; if (busy.has(m.id) || !K.spd) { m.rx = m.x; m.ry = m.y; continue; }
+    let h = null, d = 1e9; for (const c of hs) { const dd = Math.hypot(c.x - m.x, c.y - m.y); if (dd < d) { d = dd; h = c; } }
+    const home = Math.hypot(h.x - m.hx, h.y - m.hy);
     const leash = m.leash || (m.zone ? m.zone.r + 60 : 200);
     let vx = 0, vy = 0;
-    if (G.playing && h.inv <= 0 && d < K.see && home < leash + K.see * .5 && d > 1) { vx = (h.x - m.x) / d; vy = (h.y - m.y) / d; }
+    if (h.inv <= 0 && d < K.see && home < leash + K.see * .5 && d > 1) { vx = (h.x - m.x) / d; vy = (h.y - m.y) / d; }
     else {
       const hd = Math.hypot(m.hx - m.x, m.hy - m.y);
       if (hd > leash) { vx = (m.hx - m.x) / hd; vy = (m.hy - m.y) / hd; }
@@ -113,6 +132,7 @@ export function touching() {
 }
 // After the crab's welcome: one easy Beach Slime close by, for the first battle.
 export function tutorialSlime() {
+  if (!G.isHost && islNet.send) { islNet.send('tutor', G.hero.x, G.hero.y); return; }
   if (G.imons.some(m => m.grp === 'tutor')) return;
   const x = G.hero.x + 140, y = G.hero.y - 30;
   makeMon('bslime', walkable(x, y) ? x : G.hero.x + 60, walkable(x, y) ? y : G.hero.y + 60, { grp: 'tutor', lv: -9, leash: 120 });

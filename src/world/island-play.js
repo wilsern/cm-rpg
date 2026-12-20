@@ -11,7 +11,7 @@ import { openShop } from '../ui/shop.js';
 import { openTalk, openIslandTrial, progress, payOut, openComplete } from '../ui/island-ui.js';
 import { NPCS, SHRINES, CAVEDOOR, WELL, ISHOP, SHELLS, DIG, TABLET, TILES, TILE_R, gate, placeOf, inSky } from './island.js';
 import { killHooks } from '../combat/combat-rules.js';
-import { tutorialSlime, startWaves, resetWaves, groupLeft } from './island-mons.js';
+import { tutorialSlime, startWaves, resetWaves, groupLeft, islNet } from './island-mons.js';
 import { puzzle, newRound, step } from './ruins-puzzle.js';
 import { speak } from '../systems/voice.js';
 import { SHELL_N, isl, objective, done, fragCount, visit, placeOpen, lockHint, ladderOpen, bayOpen, pickShell, claimSide } from './mission.js';
@@ -124,6 +124,8 @@ export function islandTick(dt) {
     }
   }
   ruins(p);
+  // guest tablet: ask the host for the lagoon crabs this hero still has to beat
+  if (!G.isHost && islNet.send && objective(p) === 'frag1' && !isl(p).gates.includes('lagoon') && !groupLeft('lagoon') && G.T - (G.lagoonAsk || -9) > 5) { G.lagoonAsk = G.T; islNet.send('lagoon'); }
   // Sky Cliff: a hint at the edge of the gap
   if (inSky(hero.x, hero.y - 40) && !inSky(hero.x, hero.y) && G.T - (hero.jumpT || -99) > 20) { hero.jumpT = G.T; float(hero.x, hero.y - 120, t('isl.jumpHint'), '#bfeaff'); }
   // Pip's rainbow shells: walk over them

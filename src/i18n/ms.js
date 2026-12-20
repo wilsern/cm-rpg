@@ -309,5 +309,16 @@ export default {
   "isl.doorOpen": "Pintu batu terbuka!",
   "crab.slime": "Eh! Seekor Lendir Pantai melompat ke sini. Pergi dekat dan jawab soalan untuk menang!",
   "pp.comp": "Rakan mengikut dan membantu dalam main seorang",
-  "pp.compTip": "Dua wira yang tidak dipilih ikut berjalan. Apabila jawapan betul, mereka menambah +1 kerosakan atau memulihkan hati. Matikan untuk permainan lebih sukar."
+  "pp.compTip": "Dua wira yang tidak dipilih ikut berjalan. Apabila jawapan betul, mereka menambah +1 kerosakan atau memulihkan hati. Matikan untuk permainan lebih sukar.",
+  // Paradise Island, step I4: two tablets and the Parent Panel
+  "travel.island": "{n} belayar ke Pulau Syurga! Mahu ikut naik bot?",
+  "travel.forest": "{n} belayar kembali ke hutan! Mahu ikut?",
+  "travel.follow": "Ikut!",
+  "travel.stay": "Tinggal di sini",
+  "pp.sec.island": "Pulau Syurga",
+  "pp.islRow": "{name}: {o} · Kristal {n}/3",
+  "pp.islDone": "{name}: misi selesai ✔",
+  "pp.islNone": "{name}: bot dibuka selepas bos peringkat 1",
+  "pp.islReset": "Mula semula misi pulau",
+  "pp.islSure": "Tekan sekali lagi untuk mula semula misi {name}"
 };

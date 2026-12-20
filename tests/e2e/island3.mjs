@@ -67,6 +67,12 @@ export async function island3Checks({ newPage, BASE, check, hook }) {
     await page.fill('#pinIn', '1357'); await page.click('[data-act="pin-enter"]'); await page.waitForTimeout(300);
     const sw = await ev(() => !!document.querySelector('[data-change="comp"]'));
     check('Companions: the Parent Panel has the switch to turn them off', sw, String(sw));
+    await ev(() => { const { G, mission } = window.__cmrpg, p = G.store.players[0]; mission.advance(p, 'arrive'); });
+    const rows0 = await ev(() => [...document.querySelectorAll('#ppIsland .islrow span')].map(x => x.textContent));
+    await page.click('[data-act="isl-reset"][data-arg="0"]'); const sure = await ev(() => document.querySelector('[data-act="isl-reset"][data-arg="0"]').textContent);
+    const mid = await ev(() => window.__cmrpg.G.store.players[0].isl.step);
+    await page.click('[data-act="isl-reset"][data-arg="0"]'); const end = await ev(() => window.__cmrpg.G.store.players[0].isl.step);
+    check('Parent Panel: island progress for each child, and a restart that asks twice', rows0.length === 2 && mid === 1 && end === 0 && sure !== rows0[0], JSON.stringify({ rows0, sure, mid, end }));
     check('Island battles: no page errors', !page.errors.length, page.errors.join(' | '));
   } catch (e) {
     check('Island battle checks crashed', false, e.stack);

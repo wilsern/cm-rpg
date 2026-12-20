@@ -17,6 +17,8 @@ import { net, startNet, statusText } from '../net/session.js';
 import { newFamilyCode, normCode, validCode } from '../net/protocol.js';
 import { useRenderer, rendererKind, webglOk, stats, active } from '../render/renderer.js';
 import { showPad } from './mobile-controls.js';
+import { objective, fragCount, newIsl } from '../world/mission.js';
+import { boatOpen } from '../world/areas.js';
 
 // Not security: only keeps the 4 digits from being readable at a glance in storage.
 export function pinHash(pin) { let h = 0x811c9dc5; for (const ch of 'cm-rpg:' + pin) { h ^= ch.charCodeAt(0); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16); }
@@ -82,12 +84,13 @@ function showPanel() {
 <label class="f">${esc(t('pp.quality'))} <select data-change="gfx">${['auto', 'low', 'medium', 'high'].map(v => opt(v, t('pp.q.' + v), s.gfx)).join('')}</select></label>
 <label class="f">${esc(t('pp.controls'))} <select data-change="controls">${opt('tap', t('pp.ctl.tap'), s.controls)}${opt('stick', t('pp.ctl.stick'), s.controls)}</select></label>
 <p class="tip">${esc(t('pp.gfxTip'))}</p><div class="meter" id="ppMeter"></div>
+<h3>${esc(t('pp.sec.island'))}</h3><div id="ppIsland"></div>
 <h3>${esc(t('pp.sec.stats'))}</h3>${stats}
 <h3>${esc(t('pp.sec.save'))}</h3><div class="row" style="justify-content:flex-start"><button type="button" class="btn2 small" data-act="export">${esc(t('pp.export'))}</button><button type="button" class="btn2 small" data-act="import">${esc(t('pp.import'))}</button></div><div id="saveBox"></div>
 <h3>${esc(t('pp.sec.app'))}</h3><div class="kv"><b>${esc(t('pp.version'))}</b><span id="ppVer"></span><b>${esc(t('pp.renderer'))}</b><span id="ppRend"></span><b>${esc(t('pp.storage'))}</b><span id="ppStore">…</span><b>${esc(t('pp.offline'))}</b><span id="ppOff">…</span><b>${esc(t('pp.wake'))}</b><span>${esc(t(wakeSupported() ? 'pp.wake.ok' : 'pp.wake.no'))}</span></div><div class="row" id="ppAppBtns" style="justify-content:flex-start"></div>
 <div class="row"><button type="button" class="btn2" data-act="pin-change">${esc(t('pp.changePin'))}</button><button type="button" class="btn" data-act="close">${esc(t('pp.done'))}</button></div></div>`);
   $('ppVer').textContent = `${BUILD.version} (${BUILD.date})`;
-  fillNotices($('ppNotices')); meter(); $('bedSum').textContent = bedSummary(); $('netSt').textContent = statusText();
+  fillNotices($('ppNotices')); fillIsland(); meter(); $('bedSum').textContent = bedSummary(); $('netSt').textContent = statusText();
   persist().then(ok => { const el = $('ppStore'); if (el) el.textContent = t(ok ? 'pp.storage.ok' : 'pp.storage.no'); });
   offlineReady().then(ok => { const el = $('ppOff'); if (el) el.textContent = t(ok ? 'pp.offline.ok' : 'pp.offline.no'); });
   appButtons();
@@ -177,6 +180,25 @@ onAct('change:rotate', el => { G.store.settings.rotate = el.checked; save(); });
 onAct('change:max', el => { G.store.settings.max = +el.value; save(); });
 onAct('change:time', el => { G.store.settings.time = +el.value; save(); });
 onAct('change:read', el => { G.store.settings.read = el.checked; save(); });
+// Paradise Island (step I4): each hero's mission progress, and a restart (asked twice).
+let islSure = -1;
+function fillIsland() {
+  const box = $('ppIsland'); if (!box) return; box.textContent = '';
+  G.store.players.forEach((p, i) => {
+    const row = document.createElement('div'); row.className = 'islrow';
+    const txt = document.createElement('span');
+    const o = objective(p);
+    txt.textContent = !boatOpen(p) ? t('pp.islNone', { name: p.name }) : !o ? t('pp.islDone', { name: p.name }) : t('pp.islRow', { name: p.name, o: t('obj.' + o), n: fragCount(p) });
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'btn2 small'; b.dataset.act = 'isl-reset'; b.dataset.arg = String(i);
+    b.textContent = islSure === i ? t('pp.islSure', { name: p.name }) : t('pp.islReset');
+    row.append(txt, b); box.append(row);
+  });
+}
+onAct('isl-reset', a => {
+  const i = +a, p = G.store.players[i]; if (!p) return;
+  if (islSure !== i) { islSure = i; fillIsland(); return; }
+  islSure = -1; p.isl = newIsl(); if (i === G.store.cur && G.area === 'island') { p.area = 'island'; } save(); questHud(); fillIsland();
+});
 onAct('change:comp', el => { G.store.settings.comp = el.checked; save(); });
 onAct('change:bright', el => { G.store.settings.bright = el.value; save(); });
 export { closeModal };

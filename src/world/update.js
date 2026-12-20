@@ -9,7 +9,7 @@ import { simIsland, touching } from './island-mons.js';
 import { tickCompanions } from './companions.js';
 const RAINBOW = ['#ff5a5a', '#ffa040', '#ffe040', '#60d060', '#40a8ff', '#a070ff'];
 import { onIsland, boatOpen } from './areas.js';
-import { openBoat } from '../ui/boat.js';
+import { openBoat, followTick } from '../ui/boat.js';
 import { openSmith } from '../ui/smith.js';
 import { stickToWorld } from '../render/renderer.js';
 import { simMons } from './monster-ai.js';
@@ -32,7 +32,7 @@ export function update(dt) {
   if (!isl && Math.random() < dt * 16) burst(FIRE.x + ri(-10, 10), FIRE.y - 24, 1, '#ffb040', 20, 1.3, 2, 70);
   if (!isl && G.mons.some(m => m.boss) && Math.random() < dt * 8) burst(LAIR.x + ri(-90, 90), LAIR.y + ri(-60, 60), 1, '#ff4a1a', 10, 1.5, 2, 40);
   if (G.isHost) { simMons(dt); simIsland(dt); }
-  else { const k = Math.min(1, dt * 10); for (const m of G.mons) { if (G.foe === m) continue; m.rx += (m.x - m.rx) * k; m.ry += (m.y - m.ry) * k; } }
+  else { const k = Math.min(1, dt * 10); for (const m of [...G.mons, ...G.imons]) { if (G.foe === m) continue; m.rx += (m.x - m.rx) * k; m.ry += (m.y - m.ry) * k; } for (const m of G.imons) { m.ph = (m.ph || 0) + dt; if (m.flash > 0) m.flash -= dt; } }
   if (G.mode !== 'play' || !G.playing) return;
 
   const p = P(), hero = G.hero, keys = G.keys;
@@ -61,7 +61,7 @@ export function update(dt) {
     else if (walkable(hero.x, hero.y)) hero.safe = { x: hero.x, y: hero.y };
   }
   for (const o of isl ? [...isolids, ...dynSolids()] : solids) { const ex = hero.x - o.x, ey = hero.y - o.y, d = Math.hypot(ex, ey); if (d < o.r && d > 0) { hero.x = o.x + ex / d * o.r; hero.y = o.y + ey / d * o.r; } }
-  tickCompanions();
+  tickCompanions(); followTick();
 
   // the boat: walk to the end of the pier
   const dock = isl ? IDOCK : FDOCK;

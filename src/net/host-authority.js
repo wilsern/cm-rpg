@@ -3,7 +3,8 @@
 import { G } from '../app/game-state.js';
 import { BUILD } from '../app/build.js';
 import { PROTO, versionsMatch } from './protocol.js';
-import { applyHit, netLink } from '../combat/combat-rules.js';
+import { applyHit, netLink, findMon, refillBoss } from '../combat/combat-rules.js';
+import { islRequest } from '../world/island-mons.js';
 import { bedForWire } from '../systems/bedtime.js';
 import { showCombo } from '../ui/battle.js';
 
@@ -39,9 +40,10 @@ export function hostOnMsg(m, s) {
       s.pm.send({ t: 'hitok', e: m.e, id: m.id });
       return;
     case 'heal':   // the guest ran out of time on the critical question: the boss gets all its life back
-      if (firstTime(m.e)) { const b = G.mons.find(x => x.id === m.id && x.boss); if (b) b.hp = b.max; }
+      if (firstTime(m.e)) { const b = findMon(m.id); if (b && b.boss) refillBoss(b); }
       s.pm.send({ t: 'hitok', e: m.e, id: m.id });
       return;
+    case 'isl': islRequest(m.a, m.x, m.y); return;
     case 'bye': if (m.why === 'version') s.versionClash(m.v); return;
   }
 }
@@ -50,7 +52,7 @@ export function hostOnMsg(m, s) {
 export function hostKilled(info, s) {
   const p = s.partner;
   if (!(info.by || []).includes('guest') && !(p && p.b === info.id)) return;
-  const n = ++host.n, msg = { t: 'reward', r: `${host.sid}-${n}`, n, i: { id: info.id, l: info.l, x: info.x, y: info.y, b: info.b, k: info.k } };
+  const n = ++host.n, msg = { t: 'reward', r: `${host.sid}-${n}`, n, i: { id: info.id, l: info.l, x: info.x, y: info.y, b: info.b, k: info.k, ...(info.a ? { a: info.a, g: info.g } : {}) } };
   host.log.push(msg); if (host.log.length > LOG_MAX) host.log.shift();
   if (host.ready) s.pm.send(msg);
 }
@@ -63,7 +65,8 @@ function sendBed(s, force) {
 }
 
 function sendWorld(s) {
-  s.pm.send({ t: 'snap', q: ++host.q, m: G.mons.slice(0, 40).map(m => [m.id, m.k, Math.round(m.x), Math.round(m.y), m.lvl, m.hp, m.max, m.boss ? 1 : 0, m.cr ?? 0]) });
+  s.pm.send({ t: 'snap', q: ++host.q, m: G.mons.slice(0, 40).map(m => [m.id, m.k, Math.round(m.x), Math.round(m.y), m.lvl, m.hp, m.max, m.boss ? 1 : 0, m.cr ?? 0]),
+    im: (G.imons || []).slice(0, 40).map(m => [m.id, m.k, Math.round(m.x), Math.round(m.y), m.lvl, m.hp, m.max, m.boss ? 1 : 0, m.cr ?? 0, m.grp || '']) });
   s.pm.send({ t: 'pose', h: s.myPose() });
 }
 

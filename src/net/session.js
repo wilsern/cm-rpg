@@ -1,5 +1,6 @@
 // Two-tablet session: which role this tablet plays (solo, host or guest), the connection status shown on screen,
 // and the partner's hero. The family code and role are kept in this tablet's settings.
+import { islNet } from '../world/island-mons.js';
 import { G, P } from '../app/game-state.js';
 import { $, esc } from '../app/util.js';
 import { t } from '../i18n/index.js';
@@ -43,7 +44,7 @@ export function startNet(role) {
   G.store.settings.netRole = role; save();
   net.pm.stop(true); net.partner = null; net.clash = null; net.role = role;
   guest.ready = false; G.isHost = role !== 'guest';
-  netLink.killed = netLink.hit = netLink.heal = netLink.combo = null;
+  netLink.killed = netLink.hit = netLink.heal = netLink.combo = null; islNet.send = null;
   setRemoteBed(null);
   if (G.isHost && G.playing && G.mons.filter(m => !m.boss).length < 6) { const hs = heroesList(); for (let k = 0; k < 10; k++) spawn(hs); }
   if (role === 'solo') { statusChanged('off'); return; }

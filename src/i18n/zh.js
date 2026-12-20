@@ -309,5 +309,16 @@ export default {
   "isl.doorOpen": "石门打开了！",
   "crab.slime": "哎呀！一只海滩史莱姆跳过来了。走过去碰它，答对问题就能赢！",
   "pp.comp": "单人游戏时同伴跟随并帮忙",
-  "pp.compTip": "没被选的两位勇士会跟着走。答对时他们加1点伤害或补回生命。想难一点可以关掉。"
+  "pp.compTip": "没被选的两位勇士会跟着走。答对时他们加1点伤害或补回生命。想难一点可以关掉。",
+  // Paradise Island, step I4: two tablets and the Parent Panel
+  "travel.island": "{n}坐船去天堂岛了！要一起去吗？",
+  "travel.forest": "{n}坐船回森林了！要一起回去吗？",
+  "travel.follow": "一起去！",
+  "travel.stay": "留在这里",
+  "pp.sec.island": "天堂岛",
+  "pp.islRow": "{name}：{o} · 水晶 {n}/3",
+  "pp.islDone": "{name}：任务完成 ✔",
+  "pp.islNone": "{name}：打败第一关魔王后船才开",
+  "pp.islReset": "重新开始岛上任务",
+  "pp.islSure": "再按一次，重新开始{name}的任务"
 };

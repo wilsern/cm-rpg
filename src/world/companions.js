@@ -3,17 +3,19 @@
 import { G, P } from '../app/game-state.js';
 import { companionsOf } from '../combat/abilities.js';
 import { compOn } from '../ui/battle.js';
+import { partnerSrc } from './spawner.js';
 
 const trail = [], GAP = 7;   // points every ~10 units; each companion walks GAP points behind the one in front
 export const followers = [];
 export function resetTrail() { trail.length = 0; }
 export function tickCompanions() {
   followers.length = 0;
-  if (!G.playing || !compOn()) { trail.length = 0; return; }
+  const pt = partnerSrc.get(), list = compOn() ? companionsOf(P()) : pt && G.isHost ? companionsOf(P()).filter(c => c !== pt.ch).slice(0, 1) : [];   // on two tablets the third hero follows tablet A
+  if (!G.playing || !list.length) { trail.length = 0; return; }
   const h = G.hero, last = trail[0];
   if (!last || Math.hypot(h.x - last.x, h.y - last.y) > 120) { trail.length = 0; for (let i = 0; i < GAP * 3; i++) trail.push({ x: h.x - h.face * 12 * i / GAP * 2, y: h.y }); }
   else if (Math.hypot(h.x - last.x, h.y - last.y) > 10) { trail.unshift({ x: h.x, y: h.y }); if (trail.length > GAP * 3) trail.pop(); }
-  companionsOf(P()).forEach((c, i) => {
+  list.forEach((c, i) => {
     const pt = trail[Math.min(trail.length - 1, GAP * (i + 1))] || h, ahead = trail[Math.max(0, GAP * (i + 1) - 2)] || h;
     const dx = ahead.x - pt.x, dy = ahead.y - pt.y, ax = Math.abs(dx), ay = Math.abs(dy);
     const f = followers[i] || {};

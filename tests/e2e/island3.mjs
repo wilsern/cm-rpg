@@ -75,6 +75,18 @@ export async function island3Checks({ newPage, BASE, check, hook }) {
     const mid = await ev(() => window.__cmrpg.G.store.players[0].isl.step);
     await page.click('[data-act="isl-reset"][data-arg="0"]'); const end = await ev(() => window.__cmrpg.G.store.players[0].isl.step);
     check('Parent Panel: island progress for each child, and a restart that asks twice', rows0.length === 2 && mid === 1 && end === 0 && sure !== rows0[0], JSON.stringify({ rows0, sure, mid, end }));
+    // Tap-to-walk and the Jump button (fix of 20 Dec): with tap controls the stick is hidden but Jump is there;
+    // tapping a floating stone walks the hero to the edge of the sky gap and keeps the stone as the target, Jump hops on.
+    await ev(async () => { (await import('/src/ui/dialogs.js')).closeModal(); const { G } = window.__cmrpg; G.store.settings.controls = 'tap'; (await import('/src/ui/mobile-controls.js')).showPad(); G.imons = []; const p = G.store.players[G.store.cur]; p.isl.claimed = ['arrive', 'elder', 'frag1']; p.isl.step = 3; window.__cmrpg.island.gate.ladder = true; const s0 = window.__cmrpg.island.STONES[0]; G.hero.x = s0.x; G.hero.y = s0.y; G.hero.tx = null; });   // on the first stone
+    await page.waitForTimeout(300);
+    const ctl = { jump: await page.isVisible('#bjump'), stick: await page.isVisible('#stick') };
+    const st1 = await ev(() => window.__cmrpg.island.STONES[1]);
+    await ev(st1 => { const h = window.__cmrpg.G.hero; h.tx = st1.x; h.ty = st1.y; }, st1);
+    await page.waitForTimeout(900);
+    const atEdge = await ev(() => { const { G, island } = window.__cmrpg; return { kept: G.hero.tx != null, safe: island.walkable(G.hero.x, G.hero.y) }; });
+    await page.click('#bjump'); await page.waitForTimeout(800);
+    const landed = await ev(st1 => { const h = window.__cmrpg.G.hero; return Math.round(Math.hypot(h.x - st1.x, h.y - st1.y)); }, st1);
+    check('Tap-to-walk: the Jump button shows (stick hidden); tap the next stone, the hero waits at the gap, Jump hops onto it', ctl.jump && !ctl.stick && atEdge.kept && atEdge.safe && landed < 24, JSON.stringify({ ctl, atEdge, landed }));
     check('Island battles: no page errors', !page.errors.length, page.errors.join(' | '));
   } catch (e) {
     check('Island battle checks crashed', false, e.stack);

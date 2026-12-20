@@ -45,7 +45,7 @@ export function update(dt) {
   else if (hero.tx != null) { const ex = hero.tx - hero.x, ey = hero.ty - hero.y, d = Math.hypot(ex, ey); if (d < 6) hero.tx = null; else { dx = ex / d; dy = ey / d; } }
   if (dx || dy) {
     const l = Math.hypot(dx, dy), ax = Math.abs(dx), ay = Math.abs(dy), mx = dx / l * SPD * dt, my = dy / l * SPD * dt;
-    if (isl) { const n = islandMove(hero.x, hero.y, mx, my, hero.jz > 0); if (n) { hero.x = n.x; hero.y = n.y; } else hero.tx = null; }   // water and cliff edges stop the hero; a jump can cross Sky Cliff's gap
+    if (isl) { const n = islandMove(hero.x, hero.y, mx, my, hero.jz > 0); if (n) { hero.x = n.x; hero.y = n.y; } else if (!inSky(hero.x + dx / l * 20, hero.y + dy / l * 20)) hero.tx = null; }   // at the sky gap the tapped spot is kept: press Jump to hop over   // water and cliff edges stop the hero; a jump can cross Sky Cliff's gap
     else {
       const ox = hero.x, oy = hero.y; hero.x += mx; hero.y += my;
       if (inCove(hero.x, hero.y)) { if (!inCove(ox + mx, oy)) hero.y = oy; else if (!inCove(ox, oy + my)) hero.x = ox; else { hero.x = ox; hero.y = oy; hero.tx = null; } }   // the sea cove

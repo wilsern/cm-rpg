@@ -199,7 +199,9 @@ body[data-renderer=three] #cv{background:transparent;position:relative;z-index:1
 body[data-renderer=canvas] .padr .rot{display:none}
 canvas.pv{touch-action:none;cursor:grab}
 .meter{font:13px/1.5 ui-monospace,monospace;color:#cbbf9f;background:#120e0b;border:1px solid #3a2e22;border-radius:6px;padding:6px 10px;white-space:pre-wrap}
-.pad[hidden]{display:none}
+.pad[hidden],.stick[hidden]{display:none}
+.pad{justify-content:flex-end}
+.pad:has(.stick:not([hidden])){justify-content:space-between}
 /* Paradise Island, step I2: talking, the island map */
 .btns button[hidden]{display:none}
 .talk{display:grid;grid-template-columns:150px minmax(0,1fr);gap:14px;align-items:center}

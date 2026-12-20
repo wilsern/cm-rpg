@@ -55,10 +55,10 @@ export function wireControls() {
   });
 }
 
-// Optional joystick controls (Parent Panel → Controls): a stick for walking, a jump button and, in 3D,
-// buttons to turn the camera. Tap-to-walk keeps working alongside.
+// Controls: the jump button (and, in 3D, the camera buttons) are always there. The walking stick is optional
+// (Parent Panel → Controls); tap-to-walk keeps working alongside. With tap-to-walk the stick is hidden.
 export function jump() { if (G.mode === 'play' && G.playing && !(G.hero.jz > 0)) { G.hero.vz = 520; beep(520, .06); } }
-export function showPad() { const on = G.store.settings.controls === 'stick'; $('pad').hidden = !on; if (!on) G.stick = null; }
+export function showPad() { const on = G.store.settings.controls === 'stick'; $('pad').hidden = false; $('stick').hidden = !on; if (!on) G.stick = null; }
 function wirePad() {
   const st = $('stick'), knob = $('knob'); let id = null;
   const move = e => {

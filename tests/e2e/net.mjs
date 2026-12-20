@@ -138,8 +138,8 @@ export async function netChecks({ newPage, BASE, check, waitQ, answerRight, hook
     await B.page.waitForFunction(() => window.__cmrpg.G.imons.filter(m => m.grp === 'lagoon').length === 3, null, { timeout: 9000 }).catch(() => {});
     const lag = await Promise.all([net(A, () => ({ crabs: window.__cmrpg.G.imons.filter(m => m.grp === 'lagoon').length, obj: window.__cmrpg.mission.objective(window.__cmrpg.G.store.players[0]) })), net(B, () => window.__cmrpg.G.imons.filter(m => m.grp === 'lagoon').length)]);
     check('Island, two tablets: each child keeps their own mission; the guest’s goal brings the lagoon crabs from the host', lag[0].crabs === 3 && lag[1] === 3 && lag[0].obj !== 'frag1', JSON.stringify(lag));
-    const third = await net(A, async () => (await import('/src/world/companions.js')).followers.map(f => f.c));
-    check('Island, two tablets: the third hero follows tablet A (no companion help on two tablets)', third.length === 1 && third[0] !== 'luna', JSON.stringify(third));
+    const fol = await Promise.all([A, B].map(t => net(t, async () => (await import('/src/world/companions.js')).followers.map(f => f.c))));
+    check('Two tablets: each child plays only the hero they chose; no other hero follows (host or guest)', fol.every(f => f.length === 0), JSON.stringify(fol));
     // A sails home alone; B stays: they stay connected and no longer see each other's hero
     await net(A, () => { const { G, island } = window.__cmrpg; G.imons = []; G.hero.x = island.IDOCK.x + 40; G.hero.y = island.IDOCK.y - 40; G.hero.atDock = false; G.hero.tx = island.IDOCK.x; G.hero.ty = island.IDOCK.y; });
     await A.page.waitForSelector('[data-act="sail"]', { timeout: 5000 }); await A.page.click('[data-act="sail"]');

@@ -23,8 +23,9 @@ import { hud, hearts, questHud } from './hud.js';
 
 // Per-battle state: special armed, first hit done (Mimi's bonus), hints left (Coco).
 export const bs = { armed: false, firstDone: false, hints: 0, ab: 0, shield: false, rights: 0 };
-// Companions help in single-player (Parent Panel can switch them off); on two tablets each child leads their own hero.
-export const compOn = () => G.store.settings.comp !== false && !(G.partner && G.partner.p);
+// Companions only in single-player (Parent Panel can switch them off). In Host or Join mode each child plays only
+// the hero they chose: nobody follows, also while waiting for the other tablet (changed 20 Dec at the parent's request).
+export const compOn = () => G.store.settings.comp !== false && !['host', 'guest'].includes(G.store.settings.netRole) && !(G.partner && G.partner.p);
 
 export function startBattle(m) {
   G.foe = m; const p = P();

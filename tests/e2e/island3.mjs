@@ -67,6 +67,8 @@ export async function island3Checks({ newPage, BASE, check, hook }) {
     await page.fill('#pinIn', '1357'); await page.click('[data-act="pin-enter"]'); await page.waitForTimeout(300);
     const sw = await ev(() => !!document.querySelector('[data-change="comp"]'));
     check('Companions: the Parent Panel has the switch to turn them off', sw, String(sw));
+    const hostMode = await ev(async () => { const { G } = window.__cmrpg, c = await import('/src/world/companions.js'), b = await import('/src/ui/battle.js'); G.store.settings.comp = true; G.store.settings.netRole = 'host'; const on = b.compOn(); c.tickCompanions(); const n = c.followers.length; G.store.settings.netRole = 'solo'; return { on, n }; });
+    check('Companions: none in Host mode, even before the other tablet joins', !hostMode.on && hostMode.n === 0, JSON.stringify(hostMode));
     await ev(() => { const { G, mission } = window.__cmrpg, p = G.store.players[0]; mission.advance(p, 'arrive'); });
     const rows0 = await ev(() => [...document.querySelectorAll('#ppIsland .islrow span')].map(x => x.textContent));
     await page.click('[data-act="isl-reset"][data-arg="0"]'); const sure = await ev(() => document.querySelector('[data-act="isl-reset"][data-arg="0"]').textContent);

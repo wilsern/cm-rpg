@@ -6,6 +6,7 @@ import { maxHp, need, stageNeed } from '../combat/combat-rules.js';
 import { STAGE_COUNT, isFinalStage } from '../world/stages.js';
 
 const heart = c => `<svg class="hh ${c}" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21C-6 9 3-4 12 5 21-4 30 9 12 21z"/></svg>`;
+import { objective, fragCount } from '../world/mission.js';
 export const hearts = (n, max) => Array.from({ length: max }, (_, i) => heart(i < n ? '' : 'e')).join('');
 
 export function hud() {
@@ -16,13 +17,14 @@ export function hud() {
   $('hxp').style.width = xpPct + '%'; $('xpF').style.height = xpPct + '%'; $('xpT').textContent = `${p.xp}/${need(p)}`;
   $('lifeF').style.height = (p.hp / maxHp(p) * 100) + '%'; $('lifeT').textContent = `${p.hp}/${maxHp(p)}`;
   $('hgold').textContent = p.gold; $('hpot').textContent = p.potions;
+  const bm = $('bmap'); if (bm) bm.hidden = G.area !== 'island';   // the island map button
 }
 
 export function questHud() {
   const p = P(), el = $('quest');
   if (!G.playing) { el.textContent = ''; el.hidden = true; return; }
   el.hidden = false;
-  if (G.area === 'island') { el.innerHTML = `<b>${esc(t('place.island'))}</b> · ${esc(t('quest.island'))}`; return; }
+  if (G.area === 'island') { const o = objective(p); el.innerHTML = `<b>${esc(t('place.island'))}</b> · ${esc(t('obj.' + (o || 'done')))} · 💎 ${esc(t('isl.crystals', { n: fragCount(p) }))}`; return; }
   const n = stageNeed(p);
   const line = p.seal ? t(isFinalStage(p.stage) ? 'quest.sealedFinal' : 'quest.sealed') : p.skills < n ? t('quest.kill', { a: p.skills, b: n }) : t('quest.trial');
   const stage = t('quest.stage', { n: p.stage, m: STAGE_COUNT }), round = (p.round || 1) > 1 ? t('quest.round', { r: p.round }) + ' · ' : '';

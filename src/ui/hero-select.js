@@ -72,7 +72,7 @@ export function play(i) {
   G.store.cur = i === 1 ? 1 : 0; const p = P(); if (p.hp <= 0) p.hp = maxHp(p);
   const area = setArea(p.area === 'island' && boatOpen(p) ? 'island' : 'forest'); p.area = area;   // resume where this hero was
   const start = area === 'island' ? arrival('island') : { x: TOWN.x + 40 + ri(-20, 20), y: TOWN.y + 120 };
-  Object.assign(G.hero, { x: start.x, y: start.y, tx: null, ty: null, face: 1, dir: 'front', walk: 0, inv: 1, atShop: false, atObel: false, atDock: false, place: null, ignore: null });
+  Object.assign(G.hero, { x: start.x, y: start.y, tx: null, ty: null, face: 1, dir: 'front', walk: 0, inv: 1, atShop: false, atObel: false, atDock: false, place: null, tk: null, ignore: null });
   G.drops = []; G.playing = true;
   if (G.isHost && G.mons.filter(m => !m.boss).length < 6) { const hs = heroesList(); for (let k = 0; k < 10; k++) spawn(hs); }
   save(); closeModal();

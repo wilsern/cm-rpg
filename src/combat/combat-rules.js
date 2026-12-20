@@ -7,10 +7,11 @@ import { rewardKill } from './rewards.js';
 import { clsOf } from '../characters/classes.js';
 import { wBonus } from './weapons.js';
 import { DEMON_CRITS } from '../world/stages.js';
+import { charm } from '../world/mission.js';
 
 export const maxHp = p => 4 + p.lvl + clsOf(p).hp;
 export const atk = p => 1 + (p.eq.weapon ? p.eq.weapon.p + wBonus(p.eq.weapon) : 0);
-export const def = p => ['helm', 'armor', 'shield'].reduce((s, k) => s + (p.eq[k] ? p.eq[k].p : 0), 0);
+export const def = p => ['helm', 'armor', 'shield'].reduce((s, k) => s + (p.eq[k] ? p.eq[k].p : 0), 0) + charm(p);   // + the island's Crystal Charm
 export const block = p => Math.min(.6, def(p) * .07);
 export const need = p => 5 * p.lvl;                       // XP to next level
 export const stageNeed = p => Math.min(9, 3 + p.stage * 2); // monsters before the trial opens

@@ -25,7 +25,7 @@ export const arrival = id => (id === 'island' ? IARRIVE : FARRIVE);
 export function sail(to) {
   const p = P(), a = setArea(to), s = arrival(a);
   p.area = a;
-  Object.assign(G.hero, { x: s.x, y: s.y, tx: null, ty: null, face: a === 'island' ? 1 : 1, dir: 'front', walk: 0, inv: 1.2, atShop: false, atObel: false, atDock: true, ignore: null });
+  Object.assign(G.hero, { x: s.x, y: s.y, tx: null, ty: null, face: a === 'island' ? 1 : 1, dir: 'front', walk: 0, inv: 1.2, atShop: false, atObel: false, atDock: true, tk: null, place: null, ignore: null });
   burst(s.x, s.y - 20, 30, '#9fe8ff', 110, .9, 3);
   return a;
 }

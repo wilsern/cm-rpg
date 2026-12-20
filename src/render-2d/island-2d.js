@@ -6,8 +6,10 @@ import { clamp, shade } from '../app/util.js';
 import { t } from '../i18n/index.js';
 import {
   IW, IH, irnd, ipk, PLACES, LAND, LAGOON, FALLS, RIVER, RIVER_HW, BAYWATER, CLIFF, LADDER, IPATHS, BRIDGES, IPIER, IBOAT, IDOCK,
-  CAVE, HUTS, STALLS, PILLARS, ARCH, CRYSTALS, UMBRELLAS, BLOSSOM, VILLAGE, palms, rocks, flowers, rim
+  CAVE, HUTS, STALLS, PILLARS, ARCH, CRYSTALS, UMBRELLAS, BLOSSOM, VILLAGE, palms, rocks, flowers, rim,
+  NPCS, SHRINES, CAVEDOOR, GUARDIAN, WELL, SHELLS, DIG, gate
 } from '../world/island.js';
+import { objective, done, isl, bayOpen, fragCount } from '../world/mission.js';
 import { ell, circ, rr, rgrad, label, drawHero, drawPet, HERO_H, petFollow, PET } from './canvas-renderer.js';
 import { spritesReady } from './sprites.js';
 
@@ -75,10 +77,8 @@ export function islandGround() {
   };
   for (const b of BRIDGES) planks(b.x - Math.cos(b.ang) * b.len, b.y - Math.sin(b.ang) * b.len, b.x + Math.cos(b.ang) * b.len, b.y + Math.sin(b.ang) * b.len, b.hw);
   planks(IPIER.x0, IPIER.y0, IPIER.x1, IPIER.y1, IPIER.hw);
-  // the vine ladder up Sky Cliff
-  c.fillStyle = '#7a5a30'; c.fillRect(LADDER.x - 22, CLIFF.y + CLIFF.ry - 40, 6, 70); c.fillRect(LADDER.x + 16, CLIFF.y + CLIFF.ry - 40, 6, 70);
-  for (let y = CLIFF.y + CLIFF.ry - 34; y < CLIFF.y + CLIFF.ry + 28; y += 12) c.fillRect(LADDER.x - 18, y, 36, 4);
-  c.strokeStyle = '#3a8a2a'; c.lineWidth = 3; c.beginPath(); c.moveTo(LADDER.x - 20, CLIFF.y + CLIFF.ry - 40); c.quadraticCurveTo(LADDER.x - 30, CLIFF.y + CLIFF.ry, LADDER.x - 18, CLIFF.y + CLIFF.ry + 26); c.stroke();
+  // the cliff face where the vine ladder will grow (the ladder itself is drawn while it is there)
+  ell(c, LADDER.x, CLIFF.y + CLIFF.ry - 2, 30, 34, '#7a6a5a');
   // flowers
   for (const f of flowers) { circ(c, f.x, f.y, 3.2, f.c); circ(c, f.x, f.y, 1.3, '#fff6c0'); }
   return ground;
@@ -190,6 +190,121 @@ function rainbow(c) {
   c.restore();
 }
 
+// ---- the mission's people and things (plan step I2) ----
+function ladder(c) {
+  const x = LADDER.x, y0 = CLIFF.y + CLIFF.ry - 44, y1 = CLIFF.y + CLIFF.ry + 34;
+  c.fillStyle = '#5a8a2a'; c.fillRect(x - 22, y0, 6, y1 - y0); c.fillRect(x + 16, y0, 6, y1 - y0);
+  c.fillStyle = '#8a6a3a'; for (let y = y0 + 6; y < y1; y += 12) c.fillRect(x - 18, y, 36, 4);
+  c.strokeStyle = '#3a9a2a'; c.lineWidth = 3; c.beginPath(); c.moveTo(x - 20, y0); c.quadraticCurveTo(x - 34, (y0 + y1) / 2, x - 18, y1); c.moveTo(x + 20, y0); c.quadraticCurveTo(x + 34, (y0 + y1) / 2, x + 18, y1); c.stroke();
+  for (let y = y0; y < y1; y += 16) { ell(c, x - 26, y, 6, 4, '#4ab03a'); ell(c, x + 26, y + 8, 6, 4, '#4ab03a'); }
+}
+// People, drawn standing at (x, y) at size s (also used for the dialogue portraits).
+export function drawNpc(c, id, x, y, s = 1, bob = 0) {
+  c.save(); c.translate(x, y + bob); c.scale(s, s);
+  ell(c, 0, 2, 24, 7, 'rgba(0,0,0,.28)');
+  if (id === 'crab') {
+    for (const k of [-1, 1]) { c.strokeStyle = '#b8281a'; c.lineWidth = 4; for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(k * 14, -10 + i * 4); c.lineTo(k * 28, -4 + i * 6); c.stroke(); } }
+    for (const k of [-1, 1]) { circ(c, k * 30, -30, 11, '#e0402a'); c.beginPath(); c.moveTo(k * 30, -30); c.lineTo(k * 42, -40); c.lineTo(k * 38, -26); c.closePath(); c.fillStyle = '#f8f0e0'; c.fill(); }
+    c.beginPath(); c.ellipse(0, -18, 24, 16, 0, 0, 7); c.fillStyle = rgrad(c, -6, -24, 24, '#ff8a6a', '#e0402a', '#a02010'); c.fill();
+    for (const k of [-1, 1]) { c.strokeStyle = '#a02010'; c.lineWidth = 3; c.beginPath(); c.moveTo(k * 7, -30); c.lineTo(k * 9, -42); c.stroke(); circ(c, k * 9, -45, 6, '#fff'); circ(c, k * 9.5, -45, 3, '#1a1a1a'); }
+    c.beginPath(); c.arc(0, -16, 7, .2, Math.PI - .2); c.strokeStyle = '#6a1008'; c.lineWidth = 2; c.stroke();
+    rr(c, -14, -64, 28, 10, 3); c.fillStyle = '#ffffff'; c.fill(); rr(c, -9, -72, 18, 10, 4); c.fillStyle = '#ffffff'; c.fill(); c.fillStyle = '#2a4a9a'; c.fillRect(-14, -58, 28, 3); circ(c, 0, -67, 3, '#ffcf3a');
+  } else if (id === 'elder') {
+    c.fillStyle = '#7a5428'; c.fillRect(20, -78, 4, 78); circ(c, 22, -82, 7, `rgba(190,150,255,${.8 + Math.sin(G.T * 3) * .2})`);
+    c.beginPath(); c.moveTo(-22, 0); c.lineTo(-16, -44); c.lineTo(16, -44); c.lineTo(22, 0); c.closePath(); c.fillStyle = '#8a6ac8'; c.fill();
+    c.beginPath(); c.moveTo(-18, -44); c.lineTo(0, -30); c.lineTo(18, -44); c.lineTo(14, -50); c.lineTo(-14, -50); c.closePath(); c.fillStyle = '#e8a0c8'; c.fill();
+    for (const k of [-1, 1]) { c.save(); c.translate(k * 9, -78); c.rotate(k * .35); ell(c, 0, -22, 7, 24, '#f6f0ea'); ell(c, 0, -20, 3.5, 17, '#f2c0d0'); c.restore(); }
+    c.beginPath(); c.ellipse(0, -64, 20, 18, 0, 0, 7); c.fillStyle = rgrad(c, -6, -70, 22, '#ffffff', '#f2ece6', '#d8cfc6'); c.fill();
+    for (const k of [-1, 1]) { c.strokeStyle = '#5a4a3a'; c.lineWidth = 1.6; c.beginPath(); c.arc(k * 7, -64, 5, 0, 7); c.stroke(); circ(c, k * 7, -64, 2, '#2a1a1a'); }
+    c.beginPath(); c.moveTo(-2, -64); c.lineTo(2, -64); c.stroke();
+    circ(c, 0, -57, 2, '#e88aa0'); c.beginPath(); c.arc(0, -55, 4, .3, Math.PI - .3); c.stroke();
+    ell(c, -13, -57, 4, 2.5, 'rgba(255,140,160,.5)'); ell(c, 13, -57, 4, 2.5, 'rgba(255,140,160,.5)');
+  } else if (id === 'pip') {
+    c.beginPath(); c.moveTo(-14, 0); c.lineTo(-12, -30); c.lineTo(12, -30); c.lineTo(14, 0); c.closePath(); c.fillStyle = '#4a8ad8'; c.fill();
+    c.fillStyle = '#ffffff'; for (let y = -26; y < 0; y += 8) c.fillRect(-13, y, 26, 3);
+    for (const k of [-1, 1]) { c.beginPath(); c.moveTo(k * 6, -56); c.lineTo(k * 16, -68); c.lineTo(k * 18, -50); c.closePath(); c.fillStyle = '#f0a050'; c.fill(); }
+    c.beginPath(); c.ellipse(0, -46, 17, 15, 0, 0, 7); c.fillStyle = rgrad(c, -5, -52, 18, '#ffd0a0', '#f0a050', '#c87a30'); c.fill();
+    for (const k of [-1, 1]) { circ(c, k * 6, -47, 3, '#2a1a1a'); circ(c, k * 6.5, -48, 1, '#fff'); }
+    circ(c, 0, -42, 1.8, '#e06a7a'); c.strokeStyle = '#6a3a1a'; c.lineWidth = 1; c.beginPath(); c.moveTo(-14, -42); c.lineTo(-6, -41); c.moveTo(14, -42); c.lineTo(6, -41); c.stroke();
+  }
+  c.restore();
+}
+export function drawGuardian(c, x, y, s = 1, calm = false) {
+  c.save(); c.translate(x, y); c.scale(s, s);
+  ell(c, 0, 4, 52, 14, 'rgba(0,0,0,.3)');
+  const glow = .6 + Math.sin(G.T * 2) * .2;
+  for (const k of [-1, 1]) { c.beginPath(); c.moveTo(k * 26, -70); c.lineTo(k * 54, -40); c.lineTo(k * 44, -16); c.lineTo(k * 24, -40); c.closePath(); c.fillStyle = '#9a78e8'; c.fill(); }
+  c.beginPath(); c.moveTo(-30, 0); c.lineTo(-36, -70); c.lineTo(0, -96); c.lineTo(36, -70); c.lineTo(30, 0); c.closePath(); c.fillStyle = rgrad(c, -10, -70, 60, '#e8d8ff', '#a888f0', '#5a3aa8'); c.fill(); c.strokeStyle = '#3a2070'; c.lineWidth = 2; c.stroke();
+  c.beginPath(); c.moveTo(-14, -96); c.lineTo(-6, -124); c.lineTo(2, -98); c.lineTo(10, -118); c.lineTo(16, -94); c.closePath(); c.fillStyle = `rgba(220,190,255,${glow})`; c.fill();
+  for (const k of [-1, 1]) { circ(c, k * 12, -62, 6, '#2a1050'); circ(c, k * 12, -63, 2.4, calm ? '#ffffff' : '#c8a0ff'); }
+  c.strokeStyle = '#2a1050'; c.lineWidth = 3; c.beginPath();
+  if (calm) c.arc(0, -48, 8, .2, Math.PI - .2); else c.arc(0, -40, 8, Math.PI + .3, -.3);
+  c.stroke();
+  if (calm) for (let i = 0; i < 3; i++) { const a = G.T * 1.5 + i * 2.1; c.fillStyle = '#ff7ab0'; c.font = '16px sans-serif'; c.fillText('♥', Math.cos(a) * 46 - 6, -110 + Math.sin(a * 1.3) * 8); }
+  c.restore();
+}
+function shrine(c, sh, got) {
+  const { x, y } = sh;
+  ell(c, x + 4, y + 4, 30, 9, 'rgba(0,0,0,.3)');
+  rr(c, x - 22, y - 28, 44, 28, 4); c.fillStyle = rgrad(c, x - 8, y - 24, 30, '#e0d8c8', '#a8a090', '#6a6458'); c.fill();
+  rr(c, x - 28, y - 34, 56, 8, 3); c.fillStyle = '#c8c0b0'; c.fill();
+  if (!got) {
+    const by = y - 62 + Math.sin(G.T * 2) * 5;
+    c.globalCompositeOperation = 'lighter'; circ(c, x, by, 26, 'rgba(200,150,255,.28)'); c.globalCompositeOperation = 'source-over';
+    c.beginPath(); c.moveTo(x, by - 20); c.lineTo(x + 11, by); c.lineTo(x, by + 16); c.lineTo(x - 11, by); c.closePath(); c.fillStyle = '#e8c8ff'; c.fill(); c.strokeStyle = '#7a48d0'; c.lineWidth = 1.5; c.stroke();
+  } else { for (let i = 0; i < 3; i++) circ(c, x + Math.sin(G.T + i * 2) * 14, y - 44 - i * 6, 2, 'rgba(230,210,255,.7)'); }
+}
+function stoneDoor(c) {   // the slab in the ruins' arch, until fragment 3 is found
+  const { x, y, w } = ARCH; rr(c, x - w / 2 + 14, y - 136, w - 28, 136, 6); c.fillStyle = rgrad(c, x - 20, y - 90, 90, '#c8c0b0', '#9a9284', '#6a6458'); c.fill();
+  c.strokeStyle = '#5a5448'; c.lineWidth = 2; c.stroke(); circ(c, x, y - 80, 12, `rgba(190,150,255,${.6 + Math.sin(G.T * 3) * .25})`);
+}
+function crystalDoor(c) {   // bars of crystal across the cave mouth, until all three fragments are brought
+  const mx = CAVE.x - CAVE.r * .85 + 30, my = CAVE.y + 6;
+  for (let i = -2; i <= 2; i++) { c.beginPath(); c.moveTo(mx + i * 15 - 6, my); c.lineTo(mx + i * 15, my - 70 + Math.abs(i) * 10); c.lineTo(mx + i * 15 + 6, my); c.closePath(); c.fillStyle = '#c8a0ff'; c.fill(); c.strokeStyle = '#6a40b0'; c.lineWidth = 1.5; c.stroke(); }
+}
+function well(c) {
+  const { x, y } = WELL; ell(c, x + 4, y + 4, 32, 10, 'rgba(0,0,0,.3)');
+  c.beginPath(); c.ellipse(x, y - 10, 26, 12, 0, 0, 7); c.fillStyle = '#9a9284'; c.fill(); c.fillRect(x - 26, y - 10, 52, 12); ell(c, x, y + 2, 26, 9, '#8a8274');
+  ell(c, x, y - 11, 19, 8, `rgb(90,180,230)`); circ(c, x - 6 + Math.sin(G.T * 2) * 4, y - 12, 2, 'rgba(255,255,255,.8)');
+  c.fillStyle = '#6a4420'; c.fillRect(x - 24, y - 58, 4, 50); c.fillRect(x + 20, y - 58, 4, 50);
+  c.beginPath(); c.moveTo(x - 32, y - 54); c.lineTo(x, y - 74); c.lineTo(x + 32, y - 54); c.closePath(); c.fillStyle = '#c85a3a'; c.fill();
+}
+function shell(c, sh) {
+  const { x, y } = sh, b = Math.sin(G.T * 3 + x) * 2;
+  c.globalCompositeOperation = 'lighter'; circ(c, x, y - 6 + b, 14, 'rgba(255,200,240,.25)'); c.globalCompositeOperation = 'source-over';
+  c.beginPath(); c.moveTo(x - 9, y + b); c.quadraticCurveTo(x, y - 18 + b, x + 9, y + b); c.closePath(); c.fillStyle = '#ffb0d8'; c.fill();
+  c.strokeStyle = '#ffffff'; c.lineWidth = 1.2; for (let k = -6; k <= 6; k += 4) { c.beginPath(); c.moveTo(x, y + b); c.lineTo(x + k, y - 10 + b); c.stroke(); }
+}
+function digSpot(c) {
+  const { x, y } = DIG;
+  for (let i = 0; i < 6; i++) { const a = G.T * 2 + i; const r = 10 + (i % 3) * 7; c.globalCompositeOperation = 'lighter'; circ(c, x + Math.cos(a) * r, y + Math.sin(a) * r * .4 - 3, 2.5, ['#ff5a5a', '#ffd040', '#60d060', '#40a8ff', '#a070ff', '#ffffff'][i]); c.globalCompositeOperation = 'source-over'; }
+  c.strokeStyle = 'rgba(160,110,60,.8)'; c.lineWidth = 3; c.beginPath(); c.moveTo(x - 9, y - 9); c.lineTo(x + 9, y + 9); c.moveTo(x + 9, y - 9); c.lineTo(x - 9, y + 9); c.stroke();
+}
+function bubble(c, x, y) {
+  const b = Math.sin(G.T * 4) * 3; circ(c, x, y + b, 13, '#ffd84a'); c.strokeStyle = '#8a5a10'; c.lineWidth = 2; c.beginPath(); c.arc(x, y + b, 13, 0, 7); c.stroke();
+  c.fillStyle = '#5a3a08'; c.font = 'bold 18px sans-serif'; c.textAlign = 'center'; c.fillText('!', x, y + b + 6);
+}
+// Who has something new to say (a yellow "!" over them).
+export function npcNews(p, id) {
+  const o = objective(p), s = isl(p);
+  if (id === 'crab') return o === 'arrive';
+  if (id === 'elder') return o === 'elder' || o === 'home';
+  if (id === 'pip') return bayOpen(p) && (!s.talked.includes('pip') || (s.shells.length >= 5 && !done(p, 'shells')));
+  return false;
+}
+function missionEnts(c, ents, inV, p) {
+  if (gate.ladder) ents.push([CLIFF.y + CLIFF.ry + 10, () => ladder(c)]);
+  for (const n of NPCS) if (inV(n.x, n.y)) ents.push([n.y, () => { drawNpc(c, n.id, n.x, n.y, 1, n.id === 'crab' ? Math.abs(Math.sin(G.T * 3)) * -2 : 0); if (npcNews(p, n.id)) bubble(c, n.x, n.y - (n.id === 'elder' ? 120 : 96)); }]);
+  for (const sh of SHRINES) if (inV(sh.x, sh.y)) ents.push([sh.y, () => shrine(c, sh, done(p, sh.id))]);
+  if (!done(p, 'frag3') && inV(ARCH.x, ARCH.y, 200)) ents.push([ARCH.y + 1, () => stoneDoor(c)]);
+  if (!done(p, 'cave') && inV(CAVE.x, CAVE.y, 260)) ents.push([CAVE.y + 11, () => crystalDoor(c)]);
+  if (done(p, 'cave') && inV(GUARDIAN.x, GUARDIAN.y, 200)) ents.push([GUARDIAN.y, () => drawGuardian(c, GUARDIAN.x, GUARDIAN.y, 1, done(p, 'guardian'))]);
+  if (inV(WELL.x, WELL.y)) ents.push([WELL.y, () => well(c)]);
+  const s = isl(p);
+  if (s.talked.includes('pip') && !done(p, 'shells')) for (const sh of SHELLS) if (!s.shells.includes(sh.id) && inV(sh.x, sh.y)) ents.push([sh.y, () => shell(c, sh)]);
+  if (done(p, 'shells') && !done(p, 'treasure') && inV(DIG.x, DIG.y)) ents.push([DIG.y - 30, () => digSpot(c)]);
+}
+
 // ---- one frame ----
 const partnerHere = () => { const pt = G.partner; return pt && pt.p && pt.a === 'island' && performance.now() - pt.at < 3000 ? pt : null; };
 export function drawIsland(c, cw, ch, dpr, scale) {
@@ -217,6 +332,7 @@ export function drawIsland(c, cw, ch, dpr, scale) {
   if (inV(FALLS.x, FALLS.y, 220)) ents.push([FALLS.y - 40, () => waterfall(c)]);
   if (inV(IBOAT.x, IBOAT.y, 200)) ents.push([IBOAT.y, () => boat(c)]);
   if (inV(2000, 1330, 300)) ents.push([1150, () => rainbow(c)]);
+  missionEnts(c, ents, inV, p);
   if (G.playing && p.pet) { petFollow(G.hero.x, G.hero.y, G.hero.face); ents.push([PET.y, () => drawPet(c, PET.x, PET.y, G.T, 1)]); }
   if (G.playing) ents.push([G.hero.y, () => { drawHero(c, G.hero.x, G.hero.y - (G.hero.jz || 0), p, G.hero.walk, G.hero.face, 1, G.hero.dir || 'front'); }]);
   const pt = partnerHere();

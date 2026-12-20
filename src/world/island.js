@@ -47,7 +47,9 @@ export const CLIFF = { x: 520, y: 400, rx: 250, ry: 170 };
 export const LADDER = { x: 560, y: 563, w: 34 };
 export const cliffE = (x, y) => eIn(CLIFF, x, y);
 export const onLadder = (x, y) => Math.abs(x - LADDER.x) < LADDER.w && y > CLIFF.y + 80 && y < CLIFF.y + CLIFF.ry + 70;
-const onCliffEdge = (x, y) => { const e = cliffE(x, y); return e > .8 && e < 1.2 && !onLadder(x, y); };
+// The ladder grows once Crystal Fragment 1 is found (plan step I2); world/island-play.js sets this for the hero in play.
+export const gate = { ladder: false };
+const onCliffEdge = (x, y) => { const e = cliffE(x, y); return e > .8 && e < 1.2 && !(gate.ladder && onLadder(x, y)); };
 
 // Paths (sandy roads) between the places.
 export const IPATHS = [
@@ -139,13 +141,34 @@ for (let a = 0; a < Math.PI * 2; a += .2) {
   rim.push({ x, y, r: 22 + irnd() * 8 });
 }
 
+// ---- the mission (plan step I2) ----
+// People: a friendly crab on the beach, the Island Elder in the village, and Pip, a village child at Rainbow Bay.
+export const NPCS = [
+  { id: 'crab', x: 520, y: 1250 },
+  { id: 'elder', x: 830, y: 975 },
+  { id: 'pip', x: 1780, y: 1180 }
+];
+// Crystal shrines: fragment 1 behind the waterfall, 2 on the Sky Cliff peak, 3 at the ruins' stone door.
+export const SHRINES = [
+  { id: 'frag1', x: 1300, y: 520, place: 'lagoon' },
+  { id: 'frag2', x: 620, y: 330, place: 'cliff' },
+  { id: 'frag3', x: 1900, y: 320, place: 'ruins' }
+];
+export const CAVEDOOR = { x: 2005, y: 830 };               // the crystal door at the cave mouth
+export const GUARDIAN = { x: 2072, y: 822 };               // where the Crystal Guardian appears once the door is open
+export const WELL = { x: 765, y: 1085 };                   // the healing well
+export const ISHOP = { x: 900, y: 1045 };                  // the blue stall is a shop
+export const SHELLS = [{ id: 's1', x: 1700, y: 1270 }, { id: 's2', x: 1820, y: 1330 }, { id: 's3', x: 1950, y: 1200 }, { id: 's4', x: 2080, y: 1250 }, { id: 's5', x: 1990, y: 1110 }];
+export const DIG = { x: 2200, y: 1150 };                   // Rainbow Bay's buried treasure
+
 // Round obstacles the hero walks around.
 export const isolids = [
   ...palms.map(p => ({ x: p.x, y: p.y, r: 14 * p.s })), ...rocks.map(r => ({ x: r.x, y: r.y, r: r.r })),
   ...HUTS.map(h => ({ x: h.x, y: h.y, r: 46 * h.s })), ...STALLS.map(s => ({ x: s.x, y: s.y, r: 26 })),
   ...PILLARS.map(p => ({ x: p.x, y: p.y, r: 20 })), { x: ARCH.x - ARCH.w / 2, y: ARCH.y, r: 22 }, { x: ARCH.x + ARCH.w / 2, y: ARCH.y, r: 22 },
   { x: CAVE.x, y: CAVE.y, r: CAVE.r }, { x: BLOSSOM.x, y: BLOSSOM.y, r: 34 },
-  ...CRYSTALS.map(c => ({ x: c.x, y: c.y, r: 18 * c.s })), ...UMBRELLAS.map(u => ({ x: u.x, y: u.y, r: 10 }))
+  ...CRYSTALS.map(c => ({ x: c.x, y: c.y, r: 18 * c.s })), ...UMBRELLAS.map(u => ({ x: u.x, y: u.y, r: 10 })),
+  ...NPCS.map(n => ({ x: n.x, y: n.y - 4, r: 16 })), { x: WELL.x, y: WELL.y, r: 24 }
 ];
 
 // Free ground (walkable and outside every obstacle), used by movement, the tap-to-walk target and the tests.

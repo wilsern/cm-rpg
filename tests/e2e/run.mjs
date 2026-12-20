@@ -7,6 +7,7 @@ import { netChecks } from './net.mjs';
 import { m4Checks } from './m4.mjs';
 import { m3Checks } from './m3.mjs';
 import { islandChecks } from './island.mjs';
+import { missionChecks } from './mission.mjs';
 
 const CHROME = process.env.CHROME_PATH || '/usr/bin/google-chrome';
 const PORT = 8790, BASE = `http://localhost:${PORT}/`;
@@ -64,7 +65,9 @@ try {
     await page.evaluate(() => { window.__cmrpg.G.store.settings.time = 10; });
     await page.waitForTimeout(2200); await waitQ(page);
     const life2 = await page.evaluate(() => window.__cmrpg.G.store.players[0].hp);
-    await page.waitForTimeout(11500);
+    // wait (up to 20 s, as the test computer can be slow) for the countdown to run out, and read the message at that moment
+    await page.waitForFunction(h => window.__cmrpg.G.store.players[0].hp < h || /时间到/.test(document.getElementById('msg')?.textContent || ''), life2, { timeout: 20000, polling: 50 }).catch(() => {});
+    await page.waitForTimeout(150);
     const after = await page.evaluate(() => ({ hp: window.__cmrpg.G.store.players[0].hp, msg: document.getElementById('msg')?.textContent }));
     check('Running out of time counts as wrong', after.hp === life2 - 1 && /时间到/.test(after.msg), JSON.stringify(after));
     // finish the monster: answers until it dies, then the battle closes and a reward drops
@@ -232,6 +235,7 @@ try {
   await m3Checks({ browser, newPage, BASE, check, waitQ, hook });
   // 11. Paradise Island, step I1
   await islandChecks({ newPage, BASE, check, hook });
+  await missionChecks({ newPage, BASE, check, hook });
   // 12. Two tablets (M2, plus the M4 combo)
   await netChecks({ newPage, BASE, check, waitQ, answerRight, hook, DAYTIME });
 } catch (e) {

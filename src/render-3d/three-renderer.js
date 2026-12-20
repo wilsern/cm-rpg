@@ -14,7 +14,9 @@ import { t } from '../i18n/index.js';
 import { shade } from '../app/util.js';
 import { W, H, TOWN, FIRE, SHOP, SMITH, HOUSES, LAIR, OBEL, trees, stakes, menhirs, torches, FBOAT, FDOCK } from '../world/map.js';
 import { PLACES, IDOCK } from '../world/island.js';
-import { buildIsland, boatModel } from './island-3d.js';
+import { buildIsland, boatModel, syncMission } from './island-3d.js';
+import { npcNews } from '../render-2d/island-2d.js';
+import { NPCS } from '../world/island.js';
 import { boatOpen } from '../world/areas.js';
 import { groundCanvas, overlay, label, obelState } from '../render-2d/canvas-renderer.js';
 import { S, GEO, mat, monster, tempHero, pet, coin, chest, tent, forge, house, campfire, torch, obelisk, blobTexture, disposeShared } from './models.js';
@@ -173,7 +175,7 @@ function syncArea() {
   if (isl && !R.islandG) { R.islandG = buildIsland(R.prof); R.scene.add(R.islandG); }
   R.forestG.visible = !isl; if (R.islandG) R.islandG.visible = isl;
   if (R.litFor !== (G.area || 'forest')) rebuildLights();
-  if (isl) { const ft = R.islandG.userData.falls; ft.offset.y = (ft.offset.y + .02) % 1; }
+  if (isl) { const ft = R.islandG.userData.falls; ft.offset.y = (ft.offset.y + .02) % 1; if (G.playing) syncMission(R.islandG, P(), G.T); }
 }
 function project(x, h, y) {
   const v = R.v.set(x * S, h, y * S).project(R.camera);
@@ -328,6 +330,7 @@ function drawOverlay() {
   if (G.area === 'island') {
     for (const pl of PLACES) place(pl.x, pl.y - pl.r * .8, 2.2, t('place.' + pl.id), '#fff2c0');
     place(IDOCK.x, IDOCK.y, 2.6, '⛵ ' + t('map.boat'), '#bfeaff');
+    if (G.playing) for (const n of NPCS) place(n.x, n.y, n.id === 'elder' ? 2.3 : 1.7, (npcNews(P(), n.id) ? '❗ ' : '') + t('npc.' + n.id), '#ffe9a0');
   } else {
   place(FDOCK.x, FDOCK.y, 2.6, (boatOpen() ? '⛵ ' : '🔒 ') + t('map.boat'), '#bfeaff');
   const st = obelState();

@@ -5,8 +5,10 @@ import * as THREE from 'three';
 import { S, mat, bake } from './models.js';
 import { islandGround } from '../render-2d/island-2d.js';
 import {
-  IW, IH, LADDER, CLIFF, BRIDGES, CAVE, HUTS, STALLS, PILLARS, ARCH, CRYSTALS, UMBRELLAS, BLOSSOM, FALLS, IBOAT, palms, rocks, rim
+  IW, IH, LADDER, CLIFF, BRIDGES, CAVE, HUTS, STALLS, PILLARS, ARCH, CRYSTALS, UMBRELLAS, BLOSSOM, FALLS, IBOAT, palms, rocks, rim,
+  NPCS, SHRINES, GUARDIAN, WELL, SHELLS, DIG, gate
 } from '../world/island.js';
+import { done, isl } from '../world/mission.js';
 
 // low-poly geometries used only while building (bake() copies them; they are disposed afterwards)
 const LG = () => ({ cyl6: new THREE.CylinderGeometry(1, 1, 1, 6), cyl8: new THREE.CylinderGeometry(1, 1, 1, 8), leaf: new THREE.ConeGeometry(1, 1, 4),
@@ -49,8 +51,11 @@ export function buildIsland(prof) {
   // rocks and the cliff rim
   for (const r of rocks) { const [x, z] = at(r.x, r.y), k = r.r * S; part(props, L.ico0, mat('#a8a090'), k * 1.1, k * .8, k, x, k * .3, z, 0, r.x, 0); }
   for (const r of rim) { const [x, z] = at(r.x, r.y), k = r.r * S; part(props, L.ico0, mat('#8a7a6a'), k * 1.2, k * 1.3, k, x, k * .5, z, 0, r.y, 0); }
-  // the ladder up Sky Cliff
-  { const [x, z] = at(LADDER.x, CLIFF.y + CLIFF.ry); for (const sx of [-.45, .45]) part(props, L.box, mat('#7a5a30'), .08, 1.6, .08, x + sx, .8, z); for (let i = 0; i < 5; i++) part(props, L.box, mat('#8a6a3a'), .9, .06, .08, x, .25 + i * .3, z); }
+  // the mission's people (static), the healing well and the shrine pedestals (plan step I2)
+  for (const n of NPCS) { const [x, z] = at(n.x, n.y), g = new THREE.Group(); g.position.set(x, 0, z); props.add(g); npcModel(g, n.id, L); }
+  { const [x, z] = at(WELL.x, WELL.y); part(props, L.cyl8, mat('#9a9284'), .6, .45, .6, x, .22, z); part(props, L.cyl8, mat('#5ab4e6'), .5, .02, .5, x, .46, z);
+    for (const sx of [-.55, .55]) part(props, L.box, mat('#6a4420'), .08, 1.3, .08, x + sx, .65, z); part(props, L.roof, mat('#c85a3a'), .95, .45, .7, x, 1.45, z, 0, Math.PI / 4, 0); }
+  for (const sh of SHRINES) { const [x, z] = at(sh.x, sh.y); part(props, L.box, mat('#b8b0a0'), .9, .55, .9, x, .27, z); part(props, L.box, mat('#d0c8b8'), 1.1, .14, 1.1, x, .6, z); }
   // village huts and market stalls
   for (const h of HUTS) {
     const [x, z] = at(h.x, h.y), s = h.s, hg = new THREE.Group(); hg.position.set(x, 0, z); hg.rotation.y = Math.atan2(830 * S - x, 1050 * S - z); hg.scale.setScalar(s); props.add(hg);
@@ -92,7 +97,51 @@ export function buildIsland(prof) {
   { const [x, z] = at(FALLS.x, FALLS.y); falls.position.set(x, 1.6, z + .3); }
   const cliffBack = new THREE.Mesh(L.box.clone(), mat('#8a7a6a')); { const [x, z] = at(FALLS.x, FALLS.y); cliffBack.scale.set(4.2, 3.4, 1.4); cliffBack.position.set(x, 1.7, z - .6); }
   root.add(falls, cliffBack);
-  root.userData = { falls: wt };
+  root.userData = { falls: wt, mission: missionProps(root, L) };
   Object.values(L).forEach(x => x.dispose());
   return root;
+}
+
+function npcModel(g, id, L) {
+  if (id === 'crab') {
+    part(g, L.ico1, mat('#e0402a'), .45, .26, .34, 0, .32, 0);
+    for (const k of [-1, 1]) { part(g, L.ico1, mat('#e0402a'), .17, .14, .14, k * .55, .48, .12); part(g, L.cyl6, mat('#a02010'), .03, .25, .03, k * .12, .62, .15); part(g, L.ico1, mat('#ffffff'), .07, .07, .07, k * .12, .76, .15); }
+    part(g, L.cyl8, mat('#ffffff'), .2, .12, .2, 0, .64, 0); part(g, L.cyl8, mat('#2a4a9a'), .21, .04, .21, 0, .6, 0);
+  } else if (id === 'elder') {
+    part(g, L.cone8, mat('#8a6ac8'), .38, 1.0, .38, 0, .5, 0);
+    part(g, L.ico1, mat('#f6f0ea'), .32, .3, .3, 0, 1.2, 0);
+    for (const k of [-1, 1]) { const e = part(g, L.ico1, mat('#f6f0ea'), .09, .42, .07, k * .14, 1.62, 0); e.rotation.z = -k * .3; }
+    part(g, L.cyl6, mat('#7a5428'), .03, 1.4, .03, .38, .7, .1); part(g, L.ico0, mat('#c8a0ff', { emissive: '#7040d0', emissiveIntensity: .6 }), .1, .1, .1, .38, 1.45, .1);
+  } else if (id === 'pip') {
+    part(g, L.cyl8, mat('#4a8ad8'), .22, .5, .2, 0, .25, 0);
+    part(g, L.ico1, mat('#f0a050'), .27, .25, .25, 0, .72, 0);
+    for (const k of [-1, 1]) part(g, L.leaf, mat('#f0a050'), .08, .2, .06, k * .15, .98, 0);
+  }
+}
+// Things that change as the mission goes on (each one or two draw calls, shown or hidden by syncMission).
+function missionProps(root, L) {
+  const keep = g => { bake(g); root.add(g); return g; };
+  const shard = new THREE.OctahedronGeometry(.22, 0), shardM = new THREE.MeshLambertMaterial({ color: '#e8c8ff', emissive: '#9060ff', emissiveIntensity: .7 });
+  const shards = SHRINES.map(sh => { const m = new THREE.Mesh(shard, shardM); m.scale.set(1, 1.6, 1); m.position.set(sh.x * S, 1.3, sh.y * S); root.add(m); return { id: sh.id, m }; });
+  const slab = new THREE.Group(); part(slab, L.box, mat('#a8a090'), ARCH.w * S - .6, 3.4, .4, 0, 1.7, 0); part(slab, L.ico0, mat('#c8a0ff', { emissive: '#6040c0', emissiveIntensity: .8 }), .25, .25, .12, 0, 2.1, .22); slab.position.set(ARCH.x * S, 0, ARCH.y * S); keep(slab);
+  const door = new THREE.Group(); for (let i = -2; i <= 2; i++) part(door, L.leaf, mat('#c8a0ff', { emissive: '#7040d0', emissiveIntensity: .5 }), .2, 1.6 - Math.abs(i) * .25, .2, i * .35, .8 - Math.abs(i) * .12, 0);
+  door.position.set((CAVE.x - CAVE.r * 1.0) * S, 0, CAVE.y * S + .2); door.rotation.y = Math.PI / 2; keep(door);
+  const guard = new THREE.Group(); part(guard, L.cone8, mat('#a888f0'), .9, 2.4, .8, 0, 1.2, 0); part(guard, L.ico0, mat('#d8c8ff', { emissive: '#8060e0', emissiveIntensity: .5 }), .6, .55, .55, 0, 2.6, 0);
+  for (const k of [-1, 1]) { part(guard, L.leaf, mat('#9a78e8'), .25, .9, .25, k * .9, 1.6, 0, 0, 0, -k * .8); part(guard, L.ico1, mat('#2a1050'), .09, .09, .05, k * .2, 2.65, .5); }
+  guard.position.set(GUARDIAN.x * S, 0, GUARDIAN.y * S); keep(guard);
+  const shellGeo = new THREE.ConeGeometry(.16, .22, 6), shellM = new THREE.MeshLambertMaterial({ color: '#ffb0d8', emissive: '#ff70b0', emissiveIntensity: .35 });
+  const shells = SHELLS.map(s => { const m = new THREE.Mesh(shellGeo, shellM); m.position.set(s.x * S, .12, s.y * S); root.add(m); return { id: s.id, m }; });
+  const dig = new THREE.Mesh(new THREE.TorusGeometry(.35, .06, 6, 16), new THREE.MeshBasicMaterial({ color: '#ffe066' })); dig.rotation.x = -Math.PI / 2; dig.position.set(DIG.x * S, .06, DIG.y * S); root.add(dig);
+  const ladder = new THREE.Group(); { const [x, z] = [LADDER.x * S, (CLIFF.y + CLIFF.ry) * S]; for (const sx of [-.45, .45]) part(ladder, L.box, mat('#5a8a2a'), .08, 1.8, .08, x + sx, .9, z); for (let i = 0; i < 6; i++) part(ladder, L.box, mat('#8a6a3a'), .9, .06, .08, x, .2 + i * .3, z); } keep(ladder);
+  return { shards, slab, door, guard, shells, dig, ladder };
+}
+// Shows the mission's things for the hero in play (called each frame on the island; only flips visibility).
+export function syncMission(root, p, T) {
+  const m = root.userData.mission; if (!m) return; const s = isl(p);
+  for (const { id, m: o } of m.shards) { o.visible = !done(p, id); o.position.y = 1.3 + Math.sin(T * 2) * .12; o.rotation.y = T; }
+  m.slab.visible = !done(p, 'frag3'); m.door.visible = !done(p, 'cave'); m.guard.visible = done(p, 'cave');
+  m.guard.rotation.y = done(p, 'guardian') ? Math.sin(T) * .3 : Math.sin(T * 3) * .08;
+  for (const { id, m: o } of m.shells) { o.visible = s.talked.includes('pip') && !done(p, 'shells') && !s.shells.includes(id); o.position.y = .12 + Math.abs(Math.sin(T * 3 + o.position.x)) * .08; }
+  m.dig.visible = done(p, 'shells') && !done(p, 'treasure'); m.dig.rotation.z = T * 2;
+  m.ladder.visible = gate.ladder;
 }

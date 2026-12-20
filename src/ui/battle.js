@@ -7,6 +7,7 @@ import { G, P, float, burst } from '../app/game-state.js';
 import { $, esc, clamp } from '../app/util.js';
 import { t } from '../i18n/index.js';
 import { W, H, TOWN, OBEL } from '../world/map.js';
+import { VILLAGE } from '../world/island.js';
 import { makeQ } from '../learning/questions.js';
 import { atk, def, block, maxHp, strike, refillBoss } from '../combat/combat-rules.js';
 import { clsOf, specialOf, answerDamage, addPower, powerFull, POWER_MAX } from '../characters/classes.js';
@@ -131,7 +132,8 @@ function bossFail(m) {
 }
 
 export function lose() {
-  const p = P(); p.hp = maxHp(p); G.hero.x = TOWN.x + 40; G.hero.y = TOWN.y + 120;
+  const p = P(); p.hp = maxHp(p);
+  if (G.area === 'island') { G.hero.x = VILLAGE.x; G.hero.y = VILLAGE.y + 30; } else { G.hero.x = TOWN.x + 40; G.hero.y = TOWN.y + 120; }   // rest at the camp, or in Island Village
   closeModal(); G.hero.inv = 2; float(G.hero.x, G.hero.y - 80, t('float.rested'), '#fff'); save();
 }
 

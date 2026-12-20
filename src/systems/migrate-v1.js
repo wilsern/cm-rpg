@@ -10,6 +10,7 @@ import { STAGE_COUNT } from '../world/stages.js';
 import { POWER_MAX } from '../characters/classes.js';
 import { WEAPON_MAX } from '../combat/weapons.js';
 
+import { cleanIsl } from '../world/mission.js';
 export const SAVE_VERSION = 2;
 export const DEFSET = { max: 20, subj: { math: true, zh: true, ms: true, en: true }, rotate: false, read: true, bright: 'mid', time: 20, lang: 'zh', pin: null, renderer: 'canvas',
   family: null, peer: null, netRole: 'solo', bed: { ...BED_DEF }, bedExtra: 0, notify: false,   // M2: two tablets, bedtime, notifications
@@ -65,6 +66,7 @@ export function fix(d) {
     if (n.stage > STAGE_COUNT) { n.stage = STAGE_COUNT; n.skills = Math.min(n.skills, 9); }
     n.round = Math.max(1, n.round | 0); n.power = Math.min(POWER_MAX, Math.max(0, n.power | 0));
     n.cards = cleanCards(n.cards); n.pet = n.pet === PET_ID && petReady(n) ? PET_ID : null;
+    n.isl = cleanIsl(n.isl);   // island mission progress (step I2); old saves start the island at step 1
     n.area = n.area === 'island' && (n.round > 1 || n.stage >= 2) ? 'island' : 'forest';   // the island only once its boat is open
     return n;
   });

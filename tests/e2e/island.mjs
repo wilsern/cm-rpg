@@ -25,10 +25,10 @@ export async function islandChecks({ newPage, BASE, check, hook }) {
     check('Island: after stage 1 the boat sails to Paradise Island and the save remembers it', there.area === 'island' && there.saved === 'island' && there.x === there.ax && there.y === there.ay && there.mode === 'play', JSON.stringify(there));
 
     // 3. no monsters on the island (a forest monster at the same coordinates is ignored)
-    await ev(() => { const { G } = window.__cmrpg; G.mons.push({ id: 'mT1', k: 'slime', x: G.hero.x + 300, y: G.hero.y, rx: G.hero.x + 300, ry: G.hero.y, lvl: 1, hp: 3, max: 3, vx: 0, vy: 0, ct: 9, ph: 0 }); G.hero.tx = G.hero.x + 300; G.hero.ty = G.hero.y; });
+    await ev(() => { const { G } = window.__cmrpg; G.hero.x = 1300; G.hero.y = 1190; /* on the path east of the river, away from the island's people */ G.mons.push({ id: 'mT1', k: 'slime', x: G.hero.x + 300, y: G.hero.y, rx: G.hero.x + 300, ry: G.hero.y, lvl: 1, hp: 3, max: 3, vx: 0, vy: 0, ct: 9, ph: 0 }); G.hero.tx = G.hero.x + 300; G.hero.ty = G.hero.y; });
     await page.waitForTimeout(2600);
-    const calm = await ev(() => ({ mode: window.__cmrpg.G.mode, foe: !!window.__cmrpg.G.foe }));
-    check('Island: forest monsters cannot start a battle on the island', calm.mode === 'play' && !calm.foe, JSON.stringify(calm));
+    const calm = await ev(() => ({ mode: window.__cmrpg.G.mode, foe: !!window.__cmrpg.G.foe, x: Math.round(window.__cmrpg.G.hero.x) }));
+    check('Island: forest monsters cannot start a battle on the island', calm.mode === 'play' && !calm.foe && calm.x > 1550, JSON.stringify(calm));
 
     // 4. the sea stops the hero (walk south from the beach for 3 s)
     await ev(() => { const { G } = window.__cmrpg; G.hero.x = 620; G.hero.y = 1300; G.hero.tx = null; G.keys = {}; G.mons = G.mons.filter(m => m.id !== 'mT1'); });

@@ -36,11 +36,16 @@ function reach() {
   }
   return (x, y) => !!seen[cell(x, y)];
 }
-test('island: all seven places and the boat can be reached on foot from the beach', () => {
+test('island: all seven places and the boat can be reached on foot from the beach (once the ladder has grown)', () => {
+  I.gate.ladder = false;
+  eq(I.PLACES.filter(p => !reach()(p.x, p.y)).map(p => p.id), ['cliff'], 'without the ladder Sky Cliff cannot be reached');
+  I.gate.ladder = true;
   const r = reach();
   eq(I.PLACES.map(p => p.id), ['beach', 'village', 'lagoon', 'cliff', 'ruins', 'cave', 'bay']);
   eq(I.PLACES.filter(p => !r(p.x, p.y)).map(p => p.id), []);
   ok(r(I.IDOCK.x, I.IDOCK.y), 'the dock');
+  for (const o of [...I.SHRINES, I.CAVEDOOR, I.WELL && { x: I.WELL.x, y: I.WELL.y + 40 }, I.ISHOP, I.DIG, ...I.SHELLS, ...I.NPCS.map(n => ({ x: n.x, y: n.y + 22 }))]) ok(r(o.x, o.y), `mission spot ${JSON.stringify(o)} can be reached`);
+  I.gate.ladder = false;
 });
 test('island: sea, river, lagoon and cliff edge block the way; bridges, pier and ladder do not', () => {
   ok(!I.walkable(60, 60), 'sea'); ok(!I.walkable(I.LAGOON.x, I.LAGOON.y), 'lagoon');
@@ -49,7 +54,8 @@ test('island: sea, river, lagoon and cliff edge block the way; bridges, pier and
   for (const b of I.BRIDGES) ok(I.walkable(b.x, b.y), 'bridge');
   ok(I.walkable(I.IDOCK.x, I.IDOCK.y) && I.onPier(I.IDOCK.x, I.IDOCK.y), 'pier');
   ok(!I.walkable(I.CLIFF.x - 60, I.CLIFF.y + I.CLIFF.ry), 'cliff edge');
-  ok(I.walkable(I.LADDER.x, I.CLIFF.y + I.CLIFF.ry), 'ladder');
+  I.gate.ladder = false; ok(!I.walkable(I.LADDER.x, I.CLIFF.y + I.CLIFF.ry), 'no ladder yet');
+  I.gate.ladder = true; ok(I.walkable(I.LADDER.x, I.CLIFF.y + I.CLIFF.ry), 'ladder'); I.gate.ladder = false;
   const m = I.islandMove(I.IARRIVE.x, I.IARRIVE.y, -400, 400); ok(!m || I.walkable(m.x, m.y), 'moving never ends in the water');
 });
 test('island: the boat opens after the stage 1 boss, or in any later round', () => {

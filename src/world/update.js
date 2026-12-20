@@ -3,7 +3,9 @@ import { G, P, float, burst } from '../app/game-state.js';
 import { ri, clamp } from '../app/util.js';
 import { t } from '../i18n/index.js';
 import { W, H, SPD, FIRE, SHOP, SMITH, LAIR, OBEL, solids, inTown, nearLair, inCove, FDOCK } from './map.js';
-import { isolids, islandMove, IDOCK, placeOf } from './island.js';
+import { isolids, islandMove, IDOCK } from './island.js';
+import { islandTick } from './island-play.js';
+const RAINBOW = ['#ff5a5a', '#ffa040', '#ffe040', '#60d060', '#40a8ff', '#a070ff'];
 import { onIsland, boatOpen } from './areas.js';
 import { openBoat } from '../ui/boat.js';
 import { openSmith } from '../ui/smith.js';
@@ -49,6 +51,8 @@ export function update(dt) {
     if (ax > .2) hero.face = dx > 0 ? 1 : -1; hero.walk += dt;
     hero.dir = ay > ax * 1.6 ? (dy > 0 ? 'front' : 'back') : ax > ay * 1.6 ? 'side' : (dy > 0 ? 'front45' : 'back45');   // which sprite view to show
   } else hero.walk = 0;
+  // Rainbow Bay's treasure: the hero's weapon leaves rainbow sparkles while walking
+  if (hero.walk && p.isl && p.isl.claimed.includes('treasure') && Math.random() < dt * 12) burst(hero.x + (Math.random() - .5) * 26, hero.y - 30 - Math.random() * 30, 1, RAINBOW[Math.floor(Math.random() * 6)], 25, .7, 3);
   hero.x = clamp(hero.x, 30, W - 30); hero.y = clamp(hero.y, 50, H - 20);
   for (const o of isl ? isolids : solids) { const ex = hero.x - o.x, ey = hero.y - o.y, d = Math.hypot(ex, ey); if (d < o.r && d > 0) { hero.x = o.x + ex / d * o.r; hero.y = o.y + ey / d * o.r; } }
 
@@ -61,12 +65,7 @@ export function update(dt) {
       if (G.T - G.warnT > 2) { G.warnT = G.T; float(hero.x, hero.y - 90, t('float.boatLocked'), '#9fd0ff'); }
     }
   } else hero.atDock = false;
-  if (isl) {   // Paradise Island: no monsters yet (they come with the mission); a banner names each place on arrival
-    const pl = placeOf(hero.x, hero.y);
-    if (pl && pl.id !== hero.place && G.T - (hero.placeT || -9) > 1.5) { hero.placeT = G.T; float(hero.x, hero.y - 110, t('place.' + pl.id), '#ffe9a0'); }
-    hero.place = pl ? pl.id : null;
-    return;
-  }
+  if (isl) { islandTick(dt); return; }   // Paradise Island: the mission (island monsters come in step I3)
   if (!p.seal && nearLair(hero.x, hero.y, 175)) {
     const lx = hero.x - LAIR.x, ly = hero.y - LAIR.y, ld = Math.hypot(lx, ly) || 1;
     hero.x = LAIR.x + lx / ld * 175; hero.y = LAIR.y + ly / ld * 175; hero.tx = null;

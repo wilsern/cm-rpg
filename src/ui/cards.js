@@ -3,7 +3,7 @@
 import { G, P } from '../app/game-state.js';
 import { esc } from '../app/util.js';
 import { t, LANGS, LANG_NAMES, getLang } from '../i18n/index.js';
-import { ALL_CARDS, MONSTER_CARDS, petReady, PET_SPECIES, adoptPet, trainPet, petEvolution, earnTreat, feedPet, playPet, renamePet, activePet, HOME_OPTIONS, cleanPetHome, decoratePetHome, bathePet, finishPetRace, PET_TREASURES, claimPetTreasure, PET_POWERS, petTreasureGold, claimTwinGate } from '../systems/cards.js';
+import { ALL_CARDS, MONSTER_CARDS, petReady, PET_SPECIES, adoptPet, trainPet, petEvolution, earnTreat, feedPet, playPet, renamePet, activePet, HOME_OPTIONS, cleanPetHome, decoratePetHome, bathePet, finishPetRace, PET_TREASURES, claimPetTreasure, PET_POWERS, petTreasureGold, claimTwinGate, claimTwinRescue } from '../systems/cards.js';
 import { save } from '../systems/save-manager.js';
 import { makeQ } from '../learning/questions.js';
 import { showQ, later, setMsg } from './quiz.js';
@@ -107,6 +107,7 @@ export function openPetStation(id){
  if(id==='nursery')return petHome();
  if(id==='race')return raceStart();
  if(id==='twin-gate')return twinGate();
+ if(id==='twin-rescue')return twinRescue();
  if(id.startsWith('hunt-'))return treasureHunt(id.slice(5));
  if(!pet||!P().sanctuary?.pets?.[pet]||id==='adoption')return sanctuary();
  if(id==='garden'){if(feedPet(P(),pet)){save();fanfare();}return sanctuary();}
@@ -211,4 +212,32 @@ onAct('twin-gate-check',()=>{
  if(q.conn!==net.pm.conn||!partnerHere()||net.partner.a!=='world2'||!net.partner.gate){gateReady(q);return;}
  const won=claimTwinGate(q.p);if(won){save();fanfare();}
  openModal(`<h2>🏆 ${esc(pl('Twin gate opened!','Pintu kembar dibuka!','姐妹之门开启！'))}</h2><p id="twinGateReady">💎 💎</p><p>${won?'🪙 +30 · 🍎 +1':esc(pl('Reward already collected','Ganjaran sudah dituntut','奖励已领取'))}</p><p>${esc(pl('Stay here until your twin collects her reward.','Tunggu sehingga kembar menuntut ganjaran.','请等待姐妹领取奖励。'))}</p><button class="btn" data-act="close">${esc(t('btn.close'))}</button>`);
+});
+
+let rescueRun=null;
+function rescueConnected(){return net.pm.connected&&partnerHere()&&net.partner.a==='world2';}
+function twinRescue(){
+ rescueRun=null;const p=P(),eligible=!!activePet(p)&&p.sanctuary.gateClaimed&&(p.w2?.stage||0)>=2;
+ openModal(`<h2>🐣 ${esc(pl('Twin Pet Rescue','Misi Selamat Haiwan','姐妹宠物救援'))}</h2><p>${esc(eligible?pl('A baby forest bird needs your help! Each twin must unlock three magical locks.','Anak burung hutan memerlukan bantuan! Setiap kembar membuka tiga kunci.','森林小鸟需要帮助！姐妹各解开三道魔法锁。'):pl('Complete the Twin Crystal Gate first.','Selesaikan Pintu Kristal Kembar dahulu.','请先完成姐妹水晶门。'))}</p><p>${esc(rescueConnected()?pl('Twin connected','Kembar bersambung','姐妹已连接'):pl('Connect both tablets in World 2 first.','Sambungkan kedua-dua tablet di Dunia 2 dahulu.','请先连接两台平板并进入世界二。'))}</p>${eligible&&rescueConnected()?'<button class="btn" data-act="twin-rescue-start">'+esc(pl('Rescue','Selamatkan','救援'))+'</button>':''}<button class="btn2" data-act="close">${esc(t('btn.close'))}</button></div>`);
+}
+onAct('twin-rescue-start',()=>{
+ const p=P();if(!activePet(p)||!p.sanctuary.gateClaimed||G.area!=='world2'||!rescueConnected())return twinRescue();
+ const q=rescueRun={p,step:0,conn:net.pm.conn};
+ function next(){
+ if(rescueRun!==q||P()!==p||G.area!=='world2')return;
+ if(!rescueConnected()||q.conn!==net.pm.conn)return twinRescue();
+ if(q.step===3)return rescueReady(q);
+ openModal(`<h2>🐣 ${esc(pl('Rescue the forest bird','Selamatkan burung hutan','救援森林小鸟'))} ${q.step+1}/3</h2><p>🔒 ${'⭐'.repeat(q.step)}</p><div id="qbox"></div><button class="btn2" data-act="close">${esc(t('btn.cancel'))}</button>`);
+ showQ(makeQ(),ok=>{if(rescueRun!==q||P()!==p)return;if(ok)q.step++;setMsg(ok?pl('Lock opened!','Kunci dibuka!','解锁成功！'):pl('Try again','Cuba lagi','再试一次'),ok?'good':'bad');later(next,800);});
+ }next();
+});
+function rescueReady(q){
+ openModal(`<h2>🐣 ${esc(pl('Your locks are open!','Kunci anda terbuka!','你的锁已打开！'))}</h2><p id="twinRescueReady">⭐⭐⭐</p><p>${esc(pl('Wait for your twin and check together.','Tunggu kembar dan semak bersama.','等待姐妹一起确认。'))}</p><button class="btn" data-act="twin-rescue-check">${esc(pl('Check rescue','Semak penyelamatan','确认救援'))}</button><button class="btn2" data-act="close">${esc(t('btn.close'))}</button>`);
+}
+onAct('twin-rescue-check',()=>{
+ const q=rescueRun;if(!q||q.p!==P()||q.step!==3||G.area!=='world2'||!document.getElementById('twinRescueReady'))return;
+ if(!rescueConnected()||q.conn!==net.pm.conn)return twinRescue();
+ if(!net.partner.rescue)return rescueReady(q);
+ const won=claimTwinRescue(q.p),saved=won?save():true;if(won)fanfare();
+ openModal(`<h2>🐦 ${esc(pl('Forest bird rescued!','Burung hutan diselamatkan!','森林小鸟获救！'))}</h2><p id="twinRescueReady">💚 💚</p><p>${won?'🪙 +40 · 🍎 +2':esc(pl('Reward already collected','Ganjaran sudah dituntut','奖励已领取'))}</p><p>${esc(saved?pl('Stay here until your twin collects her reward.','Tunggu kembar menuntut ganjaran.','请等待姐妹领取奖励。'):pl('Save failed. Tell a parent.','Gagal menyimpan. Beritahu ibu bapa.','保存失败，请告诉家长。'))}</p><button class="btn" data-act="close">${esc(t('btn.close'))}</button>`);
 });

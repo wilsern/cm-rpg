@@ -21,7 +21,7 @@ export async function islandChecks({ newPage, BASE, check, hook }) {
     await page.waitForTimeout(100); await toDock();
     await page.waitForFunction(() => !document.getElementById('modal').hidden && document.querySelector('[data-act="sail"]'), null, { timeout: 5000 });
     await page.click('[data-act="sail"]'); await page.waitForTimeout(400);
-    const there = await ev(() => { const { G, island } = window.__cmrpg; const s = JSON.parse(localStorage.getItem('cm-rpg-save-v2')); return { area: G.area, x: G.hero.x, y: G.hero.y, saved: s.players[0].area, ax: island.IARRIVE.x, ay: island.IARRIVE.y, mode: G.mode }; });
+    const there = await ev(() => { const { G, island } = window.__cmrpg; const s = JSON.parse(localStorage.getItem('cm-beta-rpg-save-v2')); return { area: G.area, x: G.hero.x, y: G.hero.y, saved: s.players[0].area, ax: island.IARRIVE.x, ay: island.IARRIVE.y, mode: G.mode }; });
     check('Island: after stage 1 the boat sails to Paradise Island and the save remembers it', there.area === 'island' && there.saved === 'island' && there.x === there.ax && there.y === there.ay && there.mode === 'play', JSON.stringify(there));
 
     // 3. no monsters on the island (a forest monster at the same coordinates is ignored)
@@ -59,7 +59,7 @@ export async function islandChecks({ newPage, BASE, check, hook }) {
     await toDock();
     await page.waitForFunction(() => !document.getElementById('modal').hidden && document.querySelector('[data-act="sail"]'), null, { timeout: 5000 });
     await page.click('[data-act="sail"]'); await page.waitForTimeout(1200);
-    const back = await ev(() => { const { G } = window.__cmrpg; const s = window.__cmrpg.render.active().seen(); return { area: G.area, saved: JSON.parse(localStorage.getItem('cm-rpg-save-v2')).players[0].area, x: G.hero.x, y: G.hero.y, forest: s.forest, island: s.island, mons: s.monsters }; });
+    const back = await ev(() => { const { G } = window.__cmrpg; const s = window.__cmrpg.render.active().seen(); return { area: G.area, saved: JSON.parse(localStorage.getItem('cm-beta-rpg-save-v2')).players[0].area, x: G.hero.x, y: G.hero.y, forest: s.forest, island: s.island, mons: s.monsters }; });
     check('Island: the boat sails back to the forest pier, where the monsters are again', back.area === 'forest' && back.saved === 'forest' && back.forest && !back.island && back.mons > 0 && Math.hypot(back.x - 200, back.y - 740) < 1, JSON.stringify(back));
     await ev(() => window.__cmrpg.render.useRenderer('canvas'));
     check('Island: no page errors while travelling', !page.errors.length, page.errors.join(' | '));

@@ -14,9 +14,11 @@ export const normCode = c => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g,
 export function newFamilyCode(rand = Math.random) {
   let s = ''; for (let i = 0; i < 8; i++) s += CODE_CHARS[Math.floor(rand() * CODE_CHARS.length)]; return s;
 }
-export const hostId = code => `cmrpg-${code.toLowerCase()}-host`;
+export const PEER_APP = 'cmrpg-beta';
+export const guestPrefix = code => `${PEER_APP}-${code.toLowerCase()}-guest-`;
+export const hostId = code => `${PEER_APP}-${code.toLowerCase()}-host`;
 // Guests get a fresh id on every try, so a half-closed earlier connection can never block a reconnect.
-export const guestId = code => `cmrpg-${code.toLowerCase()}-guest-${Math.random().toString(36).slice(2, 8)}`;
+export const guestId = code => `${guestPrefix(code)}${Math.random().toString(36).slice(2, 8)}`;
 
 const MON_KINDS = ['slime', 'mush', 'bat', 'ghost', 'demon'];
 const ISL_KINDS = ['bslime', 'ccrab', 'goblin', 'rockg', 'cbat', 'cguard'];

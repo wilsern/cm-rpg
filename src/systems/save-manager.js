@@ -1,11 +1,12 @@
 // Saves stay in this tablet's localStorage, as in V1.
-// Reads the V2 key first; if absent, reads V1's key (xiaoyongshi-rpg-v1) and converts it, leaving the V1 copy untouched.
+// This release branch only uses beta keys. Never read or write the live app’s progress.
+// A parent can explicitly import an exported save for testing.
 import { G } from '../app/game-state.js';
 import { fix, DEFSET } from './migrate-v1.js';
 import { newPlayer, CHARACTERS } from '../characters/character-data.js';
 
-export const KEY_V1 = 'xiaoyongshi-rpg-v1';
-export const KEY_V2 = 'cm-rpg-save-v2';
+export const KEY_V1 = 'xiaoyongshi-rpg-beta-v1';
+export const KEY_V2 = 'cm-beta-rpg-save-v2';
 const PREFIX = 'CMRPG2:';
 
 export function freshStore(defaultName = n => '小勇士 ' + n) {

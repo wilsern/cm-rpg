@@ -1,6 +1,6 @@
 // Chinese interface text (the original V1 language). Keys are shared with en.js and ms.js.
 export default {
-  'app.title': '小勇士大冒险',
+  'app.title': '小勇士大冒险 · Beta',
   'app.tagline': '打怪、答题、打魔王',
   'online.solo': '单人冒险',
   'btn.potion': '药水', 'btn.bag': '背包', 'btn.town': '回城', 'btn.swap': '换勇士', 'btn.parent': '家长',

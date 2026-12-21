@@ -200,7 +200,7 @@ try {
   // 7. A V1 save in localStorage is converted, and an exported code imports on another tablet
   {
     const { ctx, page } = await newPage();
-    await ctx.addInitScript(s => { if (!localStorage.getItem('cm-rpg-save-v2')) localStorage.setItem('xiaoyongshi-rpg-v1', s); }, JSON.stringify(V1_SAMPLE));
+    await ctx.addInitScript(s => { if (!localStorage.getItem('cm-beta-rpg-save-v2')) localStorage.setItem('xiaoyongshi-rpg-beta-v1', s); }, JSON.stringify(V1_SAMPLE));
     await page.goto(BASE + '?test=1'); await hook(page);
     const p = await page.evaluate(() => window.__cmrpg.G.store.players.map(x => [x.name, x.lvl, x.gold, x.stage]));
     check('A V1 save is read and converted on first launch', JSON.stringify(p) === JSON.stringify([['哥哥', 4, 23, 2], ['弟弟', 2, 5, 1]]), JSON.stringify(p));
@@ -220,7 +220,7 @@ try {
     check('Manifest is valid with 192, 512 and maskable icons', man.display === 'fullscreen' && icons.every(s => s === 200) && man.icons.some(i => i.purpose === 'maskable'), JSON.stringify(icons));
     await page.goto(BASE); await page.waitForFunction(async () => (await navigator.serviceWorker.ready).active?.state === 'activated', null, { timeout: 15000 });
     await page.reload(); await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 10000 });
-    const cached = await page.evaluate(async () => { const n = 'cm-rpg-' + self.CM_BUILD.version; const c = await caches.open(n); return [(await caches.has(n)), (await c.keys()).length, self.CM_BUILD.version]; });
+    const cached = await page.evaluate(async () => { const n = 'cm-beta-rpg-' + self.CM_BUILD.version; const c = await caches.open(n); return [(await caches.has(n)), (await c.keys()).length, self.CM_BUILD.version]; });
     const listed = (readFileSync(new URL('../../precache-list.js', import.meta.url), 'utf8').match(/"/g).length) / 2;
     check('Service worker caches every listed file under the build version', cached[0] && cached[1] === listed, `${cached[1]}/${listed} in ${cached[2]}`);
     await ctx.setOffline(true);

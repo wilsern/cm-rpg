@@ -1,6 +1,6 @@
 // English interface text. The learning content (word lists, Chinese characters) stays the same in every language.
 export default {
-  'app.title': 'Little Heroes\u2019 Big Adventure',
+  'app.title': 'Little Heroes\u2019 Big Adventure · Beta',
   'app.tagline': 'Fight monsters, answer questions, beat the boss',
   'online.solo': 'Playing solo',
   'btn.potion': 'Potion', 'btn.bag': 'Bag', 'btn.town': 'Camp', 'btn.swap': 'Heroes', 'btn.parent': 'Parents',

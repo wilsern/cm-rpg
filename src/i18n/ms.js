@@ -1,6 +1,6 @@
 // Bahasa Melayu interface text. The learning content (word lists, Chinese characters) stays the same in every language.
 export default {
-  'app.title': 'Pengembaraan Wira Cilik',
+  'app.title': 'Pengembaraan Wira Cilik · Beta',
   'app.tagline': 'Lawan raksasa, jawab soalan, kalahkan bos',
   'online.solo': 'Main seorang',
   'btn.potion': 'Ubat', 'btn.bag': 'Beg', 'btn.town': 'Kem', 'btn.swap': 'Wira', 'btn.parent': 'Ibu bapa',

@@ -29,3 +29,17 @@ test('save: V1 localStorage key is read when no V2 save exists, and left in plac
     k2 === null ? localStorage.removeItem(KEY_V2) : localStorage.setItem(KEY_V2, k2);
   }
 });
+
+test('beta: live save and V1 keys are not read or changed', () => {
+  const keys = ['cm-rpg-save-v2','xiaoyongshi-rpg-v1', KEY_V1, KEY_V2];
+  const before = keys.map(k => localStorage.getItem(k));
+  try {
+    localStorage.setItem(keys[0], JSON.stringify(V1_SAMPLE));
+    localStorage.setItem(keys[1], JSON.stringify(V1_SAMPLE));
+    localStorage.removeItem(KEY_V1); localStorage.removeItem(KEY_V2);
+    load(); eq(G.store.from, 'new'); eq(G.store.players[0].gold, 5);
+    eq(localStorage.getItem(keys[0]), JSON.stringify(V1_SAMPLE));
+    eq(localStorage.getItem(keys[1]), JSON.stringify(V1_SAMPLE));
+    ok(localStorage.getItem(KEY_V2));
+  } finally { keys.forEach((k, i) => before[i] === null ? localStorage.removeItem(k) : localStorage.setItem(k, before[i])); }
+});

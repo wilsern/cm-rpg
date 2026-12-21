@@ -3,6 +3,7 @@ import { G, P, float, burst } from '../app/game-state.js';
 import { ri, clamp } from '../app/util.js';
 import { t } from '../i18n/index.js';
 import { W, H, SPD, FIRE, SHOP, SMITH, LAIR, OBEL, solids, inTown, nearLair, inCove, FDOCK } from './map.js';
+import { W2_ARRIVE } from './world2-map.js';
 import { isolids, islandMove, IDOCK, inSky, onStone, walkable, dynSolids } from './island.js';
 import { islandTick } from './island-play.js';
 import { simIsland, touching } from './island-mons.js';
@@ -60,8 +61,17 @@ export function update(dt) {
     if (inSky(hero.x, hero.y) && !onStone(hero.x, hero.y)) { const s = hero.safe || { x: 450, y: 520 }; hero.x = s.x; hero.y = s.y; hero.tx = null; float(hero.x, hero.y - 100, t('isl.whoops'), '#bfeaff'); burst(hero.x, hero.y - 20, 20, '#ffffff', 90, .6, 3); beep(330, .12); }
     else if (walkable(hero.x, hero.y)) hero.safe = { x: hero.x, y: hero.y };
   }
-  for (const o of isl ? [...isolids, ...dynSolids()] : solids) { const ex = hero.x - o.x, ey = hero.y - o.y, d = Math.hypot(ex, ey); if (d < o.r && d > 0) { hero.x = o.x + ex / d * o.r; hero.y = o.y + ey / d * o.r; } }
+  for (const o of G.area === 'world2' ? [] : isl ? [...isolids, ...dynSolids()] : solids) { const ex = hero.x - o.x, ey = hero.y - o.y, d = Math.hypot(ex, ey); if (d < o.r && d > 0) { hero.x = o.x + ex / d * o.r; hero.y = o.y + ey / d * o.r; } }
   tickCompanions(); followTick();
+
+  // World 2 currently has a safe exploration loop; its entrance marker returns to the previous world hub.
+  if (G.area === 'world2') {
+    const d = Math.hypot(hero.x - W2_ARRIVE.x, hero.y - W2_ARRIVE.y);
+    if (d < 62 && !hero.atDock) { hero.atDock = true; openBoat(); return; }
+    if (d > 82) hero.atDock = false;
+    pickDrops(p, 'world2');
+    return;
+  }
 
   // the boat: walk to the end of the pier
   const dock = isl ? IDOCK : FDOCK;

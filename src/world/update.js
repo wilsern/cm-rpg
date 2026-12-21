@@ -5,6 +5,7 @@ import { t } from '../i18n/index.js';
 import { W, H, SPD, FIRE, SHOP, SMITH, LAIR, OBEL, solids, inTown, nearLair, inCove, FDOCK } from './map.js';
 import { W2_ARRIVE } from './world2-map.js';
 import { world2Unlocked } from './world2-mission.js';
+import { world2Tick } from './world2-play.js';
 import { isolids, islandMove, IDOCK, inSky, onStone, walkable, dynSolids } from './island.js';
 import { islandTick } from './island-play.js';
 import { simIsland, touching } from './island-mons.js';
@@ -67,6 +68,7 @@ export function update(dt) {
 
   // World 2 currently has a safe exploration loop; its entrance marker returns to the previous world hub.
   if (G.area === 'world2') {
+    if (world2Tick(dt)) return;
     const d = Math.hypot(hero.x - W2_ARRIVE.x, hero.y - W2_ARRIVE.y);
     if (d < 62 && !hero.atDock) { hero.atDock = true; openBoat(); return; }
     if (d > 82) hero.atDock = false;

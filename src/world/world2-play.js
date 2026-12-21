@@ -22,7 +22,7 @@ function reward(id) {
   const [xp,gold] = pay; P().gold += gold; gainXp(xp);
   save(); hud(); questHud(); fanfare();
   float(G.hero.x,G.hero.y-130,'+'+xp+' XP  +'+gold+' gold','#ffe27a');
-  toast('World 2 progress saved');
+  toast(({en:'World 2 progress saved',ms:'Kemajuan Dunia 2 disimpan',zh:'世界二进度已保存'})[lang()] || 'World 2 progress saved');
   return true;
 }
 function openChapter(id) {
@@ -32,7 +32,9 @@ function openChapter(id) {
   active=id;
   const room = WORLD2_STORY.rooms.find(r=>r.id===roomId);
   const intro = id==='entrance' ? txt(WORLD2_STORY.guide.intro) : txt(chapter.dialogue);
-  openModal(`<h2>${esc(id==='entrance'?txt(WORLD2_STORY.guide.name):txt(chapter.title))}</h2><p class="lead">${esc(intro)}</p><p>${esc(txt(chapter.goal))}</p><p class="tip">${esc(txt(room.feature))}</p><div class="row"><button type="button" class="btn" data-act="w2Continue">${esc(id==='entrance'?'Begin journey':id==='fairy'?'Tune the Moon Bell':'Restore the runes')}</button><button type="button" class="btn2" data-act="close">Later</button></div>`);
+  const action=({entrance:{en:'Begin journey',ms:'Mulakan perjalanan',zh:'开始旅程'},fairy:{en:'Tune the Moon Bell',ms:'Laraskan Loceng Bulan',zh:'调校月亮钟'},ruins:{en:'Restore the runes',ms:'Pulihkan rune',zh:'修复符文'}}[id]||{});
+  const later=({en:'Later',ms:'Nanti',zh:'稍后'})[lang()]||'Later';
+  openModal(`<h2>${esc(id==='entrance'?txt(WORLD2_STORY.guide.name):txt(chapter.title))}</h2><p class="lead">${esc(intro)}</p><p>${esc(txt(chapter.goal))}</p><p class="tip">${esc(txt(room.feature))}</p><div class="row"><button type="button" class="btn" data-act="w2Continue">${esc(action[lang()]||action.en)}</button><button type="button" class="btn2" data-act="close">Later</button></div>`);
 }
 onAct('w2Continue',()=>{
   if(!active)return;

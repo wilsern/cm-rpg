@@ -16,9 +16,10 @@ export function cleanWorld2(raw) {
   s.leaves = Array.isArray(raw.leaves) ? [...new Set(raw.leaves.filter(x=>W2_SPIRIT_LEAVES.some(l=>l.id===x)))].slice(0,4) : [];
   s.sideQuests = Array.isArray(raw.sideQuests) ? [...new Set(raw.sideQuests.filter(x=>/^side-[a-z-]{2,24}$/.test(x)))].slice(0,6) : [];
   s.rooms = Array.isArray(raw.rooms) ? [...new Set(raw.rooms.filter(x=>/^[a-z-]{2,32}$/.test(x)))].slice(0,24) : [];
-  s.bossDefeated = !!raw.bossDefeated || s.claimed.includes('shadow-king');
-  let stage=0; while(stage<W2_STAGES.length && s.claimed.includes(W2_STAGES[stage])) stage++;
+  let stage=0; while(stage<W2_STAGES.length && s.claimed.includes(W2_STAGES[stage]) && (!W2_STAGES[stage].startsWith('leaf') || s.leaves.includes(W2_STAGES[stage]))) stage++;
+  s.claimed=s.claimed.filter(id=>!W2_STAGES.includes(id)||W2_STAGES.indexOf(id)<stage);
   s.stage=stage;
+  s.bossDefeated=stage===W2_STAGES.length;
   return s;
 }
 export const world2Unlocked = p => !!p && paradiseComplete(p);

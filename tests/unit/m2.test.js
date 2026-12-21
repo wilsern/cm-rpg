@@ -1,3 +1,5 @@
+import { cleanSanctuary, adoptPet, petBattleEffect, claimTwinLegendary, earnTreat } from '../../src/systems/cards.js';
+import { cleanPose as cleanWorld2Pose } from '../../src/net/protocol.js';
 // M2 rules that need no second tablet: message cleaning, family codes, bedtime times, notices, save fields.
 import { test, ok, eq } from '../harness.js';
 import { clean, validCode, normCode, newFamilyCode, versionsMatch, PROTO, hostId, guestId } from '../../src/net/protocol.js';
@@ -177,4 +179,26 @@ test('World 2 escape requires an explicit parent opt-in', () => {
     copy.settings.world2RunAway = value;
     eq(fix(copy).settings.world2RunAway, value === true);
   }
+});
+
+test('World 2 pose preserves map edges without expanding island bounds',()=>{
+ eq(cleanWorld2Pose({x:2600,y:1800,a:'world2'}).a,'world2');
+ eq(cleanWorld2Pose({x:2600,y:1800,a:'world2'}).x,2600);
+ eq(cleanWorld2Pose({x:2600,y:1800,a:'island'}).x,2400);
+ eq(cleanWorld2Pose({x:1,y:1,guardian:6}).guardian,null);
+});
+test('Pet effects require positive correct-answer count and valid species',()=>{
+ const p={w2:{stage:5},sanctuary:cleanSanctuary(null)};
+ ok(adoptPet(p,'flame'));
+ eq(petBattleEffect(p,0,false).trigger,false);
+ eq(petBattleEffect(p,3,false).damage,3);
+ eq(earnTreat(p,'__proto__'),false);
+});
+test('Legendary vault protects full bags and prevents duplicate rewards',()=>{
+ const p={w2:{stage:2},gold:0,bag:Array(12).fill({}),sanctuary:cleanSanctuary(null)};
+ ok(adoptPet(p,'leaf'));p.sanctuary.guardianClaimed=true;
+ const item={s:'weapon',r:3};
+ eq(claimTwinLegendary(p,item),false);eq(p.gold,0);
+ p.bag.pop();ok(claimTwinLegendary(p,item));eq(p.gold,100);
+ eq(claimTwinLegendary(p,item),false);
 });

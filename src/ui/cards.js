@@ -54,7 +54,7 @@ onAct('bag', () => import('./inventory.js').then(m => m.openBag()));
 export { closeModal, G };
 
 const pl=(en,ms,zh)=>({en,ms,zh})[getLang()]||en;
-function sanctuary(){
+export function sanctuary(){
  playground=null;
  const p=P();
  openModal(`<h2>🐾 ${esc(pl('Pet Sanctuary','Santuari Haiwan','宠物乐园'))}</h2><p>${esc(pl('Complete forest missions to meet new pets. Answer questions to bond with them.','Selesaikan misi hutan dan jawab soalan untuk menjalin ikatan.','完成森林任务遇见宠物，答题培养亲密度。'))}</p>${PET_SPECIES.map(s=>{
@@ -100,3 +100,11 @@ onAct('pet-catch',arg=>{
  if(++q.step===5){playground=null;playPet(q.p,q.id);save();fanfare();sanctuary();return;}
  q.target=Math.floor(Math.random()*3);showPlayground();
 });
+
+export function openPetStation(id){
+ const pet=P().sanctuary?.active;
+ if(!pet||!P().sanctuary?.pets?.[pet]||id==='adoption'||id==='nursery')return sanctuary();
+ if(id==='garden'){if(feedPet(P(),pet)){save();fanfare();}return sanctuary();}
+ if(id==='playground'){playground={p:P(),id:pet,step:0,target:Math.floor(Math.random()*3)};return showPlayground();}
+ return sanctuary();
+}

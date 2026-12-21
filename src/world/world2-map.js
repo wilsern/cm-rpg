@@ -58,5 +58,6 @@ export const PET_STATIONS=[
  {id:'twin-rescue',x:1130,y:650,emoji:'🐣',name:{en:'Twin Rescue Grove',ms:'Hutan Penyelamatan Kembar',zh:'姐妹救援树林'}},
  {id:'twin-combo',x:1320,y:650,emoji:'✨',name:{en:'Twin Magic Arena',ms:'Arena Sihir Kembar',zh:'姐妹魔法竞技场'}},
  {id:'twin-guardian',x:1480,y:540,emoji:'🌳',name:{en:'Twin Guardian Arena',ms:'Arena Penjaga Kembar',zh:'姐妹守护者竞技场'}},
+ {id:'twin-legendary',x:1690,y:540,emoji:'🏆',name:{en:'Twin Legendary Vault',ms:'Peti Legenda Kembar',zh:'姐妹传奇宝库'}},
  {id:'training',x:560,y:760,emoji:'⭐',name:{en:'Training Arena',ms:'Arena Latihan',zh:'训练场'}}
 ];

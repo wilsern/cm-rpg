@@ -35,7 +35,7 @@ export const PET_SPECIES=[
 ];
 export function cleanSanctuary(raw){
  const pets={};
- for(const s of PET_SPECIES) if(raw?.pets?.[s.id]) pets[s.id]={bond:Math.min(30,Math.max(0,raw.pets[s.id].bond|0)), treats:Math.min(20,Math.max(0,raw.pets[s.id].treats|0)), fed:Math.min(999,Math.max(0,raw.pets[s.id].fed|0)), plays:Math.min(999,Math.max(0,raw.pets[s.id].plays|0))};
+ for(const s of PET_SPECIES) if(raw?.pets?.[s.id]) pets[s.id]={name:cleanPetName(raw.pets[s.id].name),bond:Math.min(30,Math.max(0,raw.pets[s.id].bond|0)), treats:Math.min(20,Math.max(0,raw.pets[s.id].treats|0)), fed:Math.min(999,Math.max(0,raw.pets[s.id].fed|0)), plays:Math.min(999,Math.max(0,raw.pets[s.id].plays|0))};
  return {pets,active:Object.hasOwn(pets,raw?.active)?raw.active:null};
 }
 export function adoptPet(p,id){
@@ -64,3 +64,8 @@ export function playPet(p,id){
  const pet=p.sanctuary?.pets?.[id];if(!pet)return false;
  pet.plays=Math.min(999,(pet.plays||0)+1);earnTreat(p,id);return true;
 }
+
+export function cleanPetName(value){return typeof value==='string'?Array.from(value.replace(/[\u0000-\u001f\u007f]/g,'').trim()).slice(0,16).join(''):'';}
+export function renamePet(p,id,value){const pet=p.sanctuary?.pets?.[id];if(!pet)return false;pet.name=cleanPetName(value);return true;}
+export function activePet(p){const id=p.sanctuary?.active,species=PET_SPECIES.find(s=>s.id===id),pet=p.sanctuary?.pets?.[id];return species&&pet?{species,pet}:null;}
+export function petAssist(p){const a=activePet(p);if(!a)return 0;return petEvolution(a.pet);}

@@ -32,3 +32,4 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npx playwright-core install --with-deps chromium
       - run: node tests/e2e/world2-painted.mjs
+      - run: node tests/e2e/parent-control.mjs

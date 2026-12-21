@@ -3,6 +3,7 @@ import { W2_PLACES, W2_SPIRIT_LEAVES, W2_ENEMIES, W2_BOSS } from './world2-map.j
 import { WORLD2_STORY, world2Text, world2Chapter } from './world2-story.js';
 import { world2Doors, world2SideQuestAvailable, claimWorld2SideQuest, world2Objective, world2RoomOpen, visitWorld2Room, claimSpiritLeaf, advanceWorld2 } from './world2-mission.js';
 import { getLang, t } from '../i18n/index.js';
+import { clsOf, answerDamage, POWER_MAX } from '../characters/classes.js';
 import { makeQ } from '../learning/questions.js';
 import { showQ, setMsg, later } from '../ui/quiz.js';
 import { save } from '../systems/save-manager.js';
@@ -79,8 +80,16 @@ function startPuzzle(id,side=null) {
   const sequence = runes.map(() => Math.floor(Math.random()*runes.length));
   const enemy = id==='leaf3' ? W2_ENEMIES.find(e=>e.id==='thorn-beetle')
     : id==='shadow-king' ? W2_BOSS : W2_ENEMIES.find(e=>e.id===id);
-  puzzle = { side, enemy, hp:enemy?.hp, hearts:enemy?.attack*3, charged:false, id, player:P(), step:0, nests:[true,false,true], sequence, preview:true };
+  puzzle = { side, enemy, hp:enemy?.hp, hearts:enemy ? enemy.attack*(3+clsOf(P()).hp) : undefined, charged:false, power:0, armed:false, firstDone:false, id, player:P(), step:0, nests:[true,false,true], sequence, preview:true };
   showPuzzle();
+}
+function attackName(p, special=false) {
+  const names={
+    luna: special?local('Sword Storm','Ribut Pedang','剑刃风暴'):local('Sword Slash','Libasan Pedang','剑斩'),
+    mimi: special?local('Triple Arrow','Tiga Anak Panah','三重箭'):local('Arrow Shot','Tembakan Anak Panah','弓箭射击'),
+    coco: special?local('Meteor Spell','Mantera Meteor','流星魔法'):local('Magic Bolt','Panahan Sihir','魔法弹')
+  };
+  return names[p.char]||names.luna;
 }
 function showPuzzle(feedback='') {
   const {id,step,nests,sequence,preview} = puzzle;
@@ -97,7 +106,9 @@ function showPuzzle(feedback='') {
       : danger ? local('Thorns incoming! Guard to power up.','Duri menyerang! Bertahan untuk menambah kuasa.','荆棘来袭！防御可蓄力。')
       : local('The roots are open. Strike!','Akar terdedah. Serang!','树根露出来了，快进攻！');
     labels = !hearts ? [local('Retry','Cuba lagi','重试')] :
-      [local('Strike','Serang','攻击') + (charged?' ×2':''),local('Guard','Bertahan','防御')];
+      [attackName(puzzle.player) + (charged?' ×2':''),local('Guard','Bertahan','防御')];
+    if(hearts && puzzle.power>=POWER_MAX) labels.push(attackName(puzzle.player,true));
+    prompt += ' · ⚡ '+puzzle.power+'/'+POWER_MAX;
   } else if (id==='ruins') {
     prompt = ['❄️','🌱','☀️','🍂'][step] + ' · ' + (step+1) + '/4';
     labels = [local('Spring','Musim bunga','春'),local('Summer','Musim panas','夏'),
@@ -138,16 +149,21 @@ onAct('w2Pick', arg => {
   if (q.enemy) {
     if (q.answering) return;
     if (!q.hearts) return startPuzzle(q.id,q.side);
-    if (i>1) return;
+    if (i>2 || (i===2 && q.power<POWER_MAX)) return;
     const danger = q.step%2===1;
-    if (i===0) {
+    if (i===0 || i===2) {
+      q.armed=i===2;
       q.answering=true;
       openModal(`<h2>${esc(local('Answer to attack','Jawab untuk menyerang','答对才能攻击'))}</h2><p>HP ${q.hp}/${q.enemy.hp}</p><div id="qbox"></div><div class="row">${exitButton()}</div>`);
       showQ(makeQ(), ok => {
         if (puzzle!==q || q.player!==P() || G.area!=='world2') return;
         if (ok) {
-          const damage=q.id==='shadow-king'?20:8;
+          const damage=answerDamage(q.player,q.id==='shadow-king'?20:8,q);
+          q.firstDone=true;
+          q.power=q.armed?0:Math.min(POWER_MAX,q.power+1);
           q.hp=Math.max(0,q.hp-damage*(q.charged?2:1));
+          q.armed=false;
+          burst(G.hero.x,G.hero.y-45,28,q.player.char==='coco'?'#d8a0ff':q.player.char==='mimi'?'#9fe38a':'#ffd27a',140,.7,3);
           q.charged=false;
           if (danger && q.hp) q.hearts=Math.max(0,q.hearts-q.enemy.attack);
         } else q.hearts=Math.max(0,q.hearts-q.enemy.attack);

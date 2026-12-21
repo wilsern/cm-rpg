@@ -8,7 +8,7 @@ import { Retry } from '../../src/net/reconnect.js';
 import { host, hostBegin } from '../../src/net/host-authority.js';
 import { fix } from '../../src/systems/migrate-v1.js';
 import { V1_SAMPLE } from './migrate.test.js';
-import { world2Unlocked, world2State, world2Objective, claimSpiritLeaf, advanceWorld2, cleanWorld2 } from '../../src/world/world2-mission.js';
+import { world2Unlocked, world2State, world2Objective, claimSpiritLeaf, advanceWorld2, cleanWorld2, world2RoomOpen, visitWorld2Room, world2SideQuestAvailable, claimWorld2SideQuest } from '../../src/world/world2-mission.js';
 import { newPlayer } from '../../src/characters/character-data.js';
 
 test('protocol: unknown or malformed messages are dropped', () => {
@@ -60,6 +60,19 @@ test('World 2: Paradise Island completion is required and unlock is per player',
   eq(advanceWorld2(a, 'fairy'), [20,15]);
   eq(advanceWorld2(a, 'leaf1'), [30,20]);
   eq(world2State(a).leaves, ['leaf1']);
+});
+test('World 2 rooms and side quests: locked areas stay closed and visits/rewards are one-time', () => {
+  const p = newPlayer('A', '#e0453a', 'luna');
+  p.isl.claimed = ['arrive','elder','frag1','frag2','frag3','cave','guardian','home'];
+  ok(world2RoomOpen(p, 'ranger-hut'));
+  ok(!world2RoomOpen(p, 'spore-cave'));
+  ok(visitWorld2Room(p, 'ranger-hut')); ok(!visitWorld2Room(p, 'ranger-hut'));
+  ok(!world2SideQuestAvailable(p, 'side-mushroom'));
+  for (const id of ['entrance','fairy']) ok(advanceWorld2(p,id));
+  ok(world2RoomOpen(p, 'spore-cave'));
+  ok(world2SideQuestAvailable(p, 'side-mushroom'));
+  ok(claimWorld2SideQuest(p, 'side-mushroom'));
+  ok(!claimWorld2SideQuest(p, 'side-mushroom'));
 });
 test('World 2 story: eight chapters, 24 rooms and all three languages', () => {
   eq(WORLD2_STORY.chapters.length, 8);

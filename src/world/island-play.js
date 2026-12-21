@@ -22,11 +22,16 @@ const addGate = (p, g) => { const s = isl(p); if (s.gates.includes(g)) return fa
 
 // What beating an island enemy means for the mission (both kinds of battle end here).
 killHooks.push(info => {
-  if (info.a !== 'island' || !G.playing) return;
+  // Saved objectives must settle even when the guest is in a menu or reconnecting.
+  if (info.a !== 'island') return;
   const p = P(), o = objective(p);
   if (o === 'arrive' && info.k === 'bslime' && isl(p).gates.includes('crab')) setTimeout(() => progress('arrive'), 1600);
   if (info.g === 'lagoon' && !groupLeft('lagoon') && addGate(p, 'lagoon')) float(G.hero.x, G.hero.y - 140, t('isl.lagoonClear'), '#bfeaff');
-  if (info.g === 'rock' && !groupLeft('rock') && addGate(p, 'rockg')) float(G.hero.x, G.hero.y - 140, t('isl.tabletWake'), '#e8c8ff');
+  if (info.g === 'rock' && !groupLeft('rock')) {
+    if (G.isHost) G.islandRockCleared = true;
+    else if (islNet.send) islNet.send('rock-clear');
+    if (addGate(p, 'rockg') && G.playing) float(G.hero.x, G.hero.y - 140, t('isl.tabletWake'), '#e8c8ff');
+  }
   if (info.k === 'cguard' && o === 'guardian') setTimeout(() => { if (progress('guardian')) { resetWaves(); say(t('guard.calm'), '#ffb0d8'); } }, 1800);
 });
 const near = (o, r) => Math.hypot(G.hero.x - o.x, G.hero.y - o.y) < r;
@@ -126,6 +131,7 @@ export function islandTick(dt) {
   ruins(p);
   // guest tablet: ask the host for the lagoon crabs this hero still has to beat
   if (!G.isHost && islNet.send && objective(p) === 'frag1' && !isl(p).gates.includes('lagoon') && !groupLeft('lagoon') && G.T - (G.lagoonAsk || -9) > 5) { G.lagoonAsk = G.T; islNet.send('lagoon'); }
+  if (!G.isHost && islNet.send && isl(p).gates.includes('rockg') && G.T - (G.rockClearAsk || -9) > 5) { G.rockClearAsk = G.T; islNet.send('rock-clear'); }
   // Sky Cliff: a hint at the edge of the gap
   if (inSky(hero.x, hero.y - 40) && !inSky(hero.x, hero.y) && G.T - (hero.jumpT || -99) > 20) { hero.jumpT = G.T; float(hero.x, hero.y - 120, t('isl.jumpHint'), '#bfeaff'); }
   // Pip's rainbow shells: walk over them

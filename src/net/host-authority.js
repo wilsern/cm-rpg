@@ -1,5 +1,5 @@
 // Host side (tablet A). The host alone decides monsters, damage, kills, rewards, boss state and bedtime.
-// Rewards for the guest are numbered and kept in a 50-message log, so a reconnecting guest gets what it missed.
+// Rewards for the guest are numbered and retained across same-family network restarts.
 import { G } from '../app/game-state.js';
 import { BUILD } from '../app/build.js';
 import { PROTO, versionsMatch } from './protocol.js';
@@ -8,11 +8,14 @@ import { islRequest } from '../world/island-mons.js';
 import { bedForWire } from '../systems/bedtime.js';
 import { showCombo } from '../ui/battle.js';
 
-const LOG_MAX = 50, EIDS_MAX = 500, SEND_EVERY = .1;   // snapshots and poses 10 times a second
-export const host = { sid: null, n: 0, log: [], eids: [], eidSet: new Set(), ready: false, q: 0, acc: 0, bedKey: '', bedAt: 0 };
+const LOG_MAX = 500, EIDS_MAX = 5000, SEND_EVERY = .1;   // snapshots and poses 10 times a second
+export const host = { sid: null, family: null, n: 0, log: [], eids: [], eidSet: new Set(), ready: false, q: 0, acc: 0, bedKey: '', bedAt: 0 };
 
-export function hostBegin() {
-  Object.assign(host, { sid: 's' + Math.random().toString(36).slice(2, 10), n: 0, log: [], eids: [], eidSet: new Set(), ready: false, q: 0, acc: 0 });
+// Retain the logical session and idempotency ledger across a retry on the same family code.
+// A different family starts a clean session.
+export function hostBegin(family = null) {
+  if (!host.sid || host.family !== family) Object.assign(host, { sid: 's' + Math.random().toString(36).slice(2, 10), family, n: 0, log: [], eids: [], eidSet: new Set() });
+  Object.assign(host, { ready: false, q: 0, acc: 0 });
 }
 
 // Each guest event id is applied once, even if it arrives again after a reconnect.

@@ -1,5 +1,5 @@
 import { G, P, float, burst } from '../app/game-state.js';
-import { W2_PLACES, W2_SPIRIT_LEAVES } from './world2-map.js';
+import { W2_PLACES, W2_SPIRIT_LEAVES, W2_ENEMIES, W2_BOSS } from './world2-map.js';
 import { WORLD2_STORY, world2Text, world2Chapter } from './world2-story.js';
 import { world2Objective, world2RoomOpen, visitWorld2Room, claimSpiritLeaf, advanceWorld2 } from './world2-mission.js';
 import { getLang } from '../i18n/index.js';
@@ -12,7 +12,7 @@ import { esc } from '../app/util.js';
 import { beep, fanfare } from '../systems/audio.js';
 
 const ROOM_BY_STAGE = { entrance:'ranger-hut', fairy:'village-hall', ruins:'rune-hall' };
-const PLACE_BY_STAGE = { entrance:'entrance', fairy:'village', ruins:'ruins' };
+const PLACE_BY_STAGE = { entrance:'entrance', fairy:'village', ruins:'ruins', 'shadow-king':'heart' };
 let active = null;
 const lang = () => getLang();
 const txt = v => world2Text(v, lang());
@@ -38,7 +38,7 @@ function openChapter(id) {
 onAct('w2Continue',()=>{
   if(!active)return;
   const id=active; active=null;
-  if(id==='fairy') return startPuzzle(id);
+  if(id==='fairy' || id==='ruins') return startPuzzle(id);
   if(reward(id)){burst(G.hero.x,G.hero.y-35,35,'#c9f4a0',120,.9,3);beep(880,.12);closeModal();}
 });
 // Only completed challenges persist, through the normal stage reward.
@@ -52,13 +52,33 @@ const local = (en,ms,zh) => txt({en,ms,zh});
 let puzzle = null;
 function startPuzzle(id) {
   const sequence = runes.map(() => Math.floor(Math.random()*runes.length));
-  puzzle = { id, player:P(), step:0, nests:[true,false,true], sequence, preview:true };
+  const enemy = id==='leaf3' ? W2_ENEMIES.find(e=>e.id==='thorn-beetle')
+    : id==='shadow-king' ? W2_BOSS : null;
+  puzzle = { enemy, hp:enemy?.hp, hearts:enemy?.attack*3, charged:false, id, player:P(), step:0, nests:[true,false,true], sequence, preview:true };
   showPuzzle();
 }
 function showPuzzle(feedback='') {
   const {id,step,nests,sequence,preview} = puzzle;
   let prompt, labels;
-  if (id==='fairy') {
+  if (puzzle.enemy) {
+    const {hp,hearts,enemy,charged} = puzzle;
+    const danger = step%2===1;
+    prompt = (id==='leaf3' ? local('Thorn Beetle','Kumbang Duri','荆棘甲虫') :
+      local('Shadow Thorn King','Raja Duri Bayang','暗影荆棘王')) +
+      ' · HP ' + hp + '/' + enemy.hp + ' · ' + '♥'.repeat(hearts/enemy.attack);
+    feedback = !hearts ? local('Rest and try again!','Berehat dan cuba lagi!','休息一下，再试一次！')
+      : danger ? local('Thorns incoming! Guard to power up.','Duri menyerang! Bertahan untuk menambah kuasa.','荆棘来袭！防御可蓄力。')
+      : local('The roots are open. Strike!','Akar terdedah. Serang!','树根露出来了，快进攻！');
+    labels = !hearts ? [local('Retry','Cuba lagi','重试')] :
+      [local('Strike','Serang','攻击') + (charged?' ×2':''),local('Guard','Bertahan','防御')];
+  } else if (id==='ruins') {
+    prompt = ['❄️','🌱','☀️','🍂'][step] + ' · ' + (step+1) + '/4';
+    labels = [local('Spring','Musim bunga','春'),local('Summer','Musim panas','夏'),
+      local('Autumn','Musim luruh','秋'),local('Winter','Musim sejuk','冬')];
+  } else if (id==='leaf4') {
+    prompt = local('Tap the firefly','Ketik kelip-kelip','点击萤火虫') + ' · ' + (step+1) + '/3';
+    labels = [0,1,2].map(i=>i===sequence[step]?'✨':'☁');
+  } else if (id==='fairy') {
     prompt = '♫ ' + (step+1) + '/3 · ' + notes[step][0];
     labels = notes[step][1];
   } else if (id==='leaf1') {
@@ -85,9 +105,27 @@ function showPuzzle(feedback='') {
 onAct('w2Pick', arg => {
   const q = puzzle, i = Number(arg);
   if (!q || G.area!=='world2' || G.mode!=='modal' || q.player!==P() ||
-      world2Objective(P())!==q.id || !Number.isInteger(i) || i<0 || i>2) return;
+      world2Objective(P())!==q.id || !Number.isInteger(i) || i<0 || i>(q.id==='ruins'?3:2)) return;
   const retry = local('Try again','Cuba lagi','再试一次');
-  if (q.id==='leaf1') {
+  if (q.enemy) {
+    if (!q.hearts) return startPuzzle(q.id);
+    if (i>1) return;
+    const danger = q.step%2===1;
+    if (i===0) {
+      const damage = q.id==='leaf3' ? 8 : 20;
+      q.hp = Math.max(0,q.hp-damage*(q.charged?2:1));
+      q.charged=false;
+      if (danger && q.hp) q.hearts-=q.enemy.attack;
+    } else if (danger) q.charged=true;
+    q.step++;
+    if (q.hp) return showPuzzle();
+  } else if (q.id==='ruins') {
+    if (i!==[3,0,1,2][q.step]) return showPuzzle(retry);
+    if (++q.step<4) return showPuzzle();
+  } else if (q.id==='leaf4') {
+    if (i!==q.sequence[q.step]) return showPuzzle(retry);
+    if (++q.step<3) return showPuzzle();
+  } else if (q.id==='leaf1') {
     q.nests = q.nests.map((v,j)=>Math.abs(i-j)<=1 ? !v : v);
     if (q.nests.some(Boolean)) return showPuzzle();
   } else {
@@ -108,8 +146,14 @@ onAct('w2Pick', arg => {
   }
   puzzle=null;
   closeModal();
-  if (q.id==='fairy') reward(q.id);
-  else collectLeaf(W2_SPIRIT_LEAVES.find(l=>l.id===q.id));
+  const leaf = W2_SPIRIT_LEAVES.find(l=>l.id===q.id);
+  if (leaf) collectLeaf(leaf);
+  else if (reward(q.id) && q.id==='shadow-king' && G.mode==='play') {
+    burst(G.hero.x,G.hero.y,70,'#ffe27a',180,1,3);
+    openModal(`<h2>★ ${esc(txt(WORLD2_STORY.title))} ★</h2>
+      <p class="lead">${esc(txt(WORLD2_STORY.guide.complete))}</p>
+      <button class="btn" data-act="close">${local('Continue','Teruskan','继续')}</button>`);
+  }
 });
 
 let lastPlace=null, lastLeaf=null;
@@ -119,25 +163,28 @@ function collectLeaf(leaf) {
     float(leaf.x,leaf.y-70,local('Spirit Leaf recovered!','Daun Roh diperoleh!','获得灵叶！'),'#d7ff9e');
   }
 }
-export function world2Tick(dt) {
+export function world2Tick() {
   if(G.area!=='world2'||G.mode!=='play'||!G.playing)return false;
   const p=P(), hero=G.hero, objective=world2Objective(p);
   // Collect the Spirit Leaves by walking close to their glowing markers, in story order.
   puzzle=null;
   const leaf=W2_SPIRIT_LEAVES.find(l=>Math.hypot(hero.x-l.x,hero.y-l.y)<42&&!p.w2?.leaves?.includes(l.id));
   if (!leaf || leaf.id!==objective) lastLeaf=null;
-  else if (leaf.id==='leaf1' || leaf.id==='leaf2') {
+  else {
     if (lastLeaf!==leaf.id) {
       lastLeaf=leaf.id;
       startPuzzle(leaf.id);
       return true;
     }
-  } else collectLeaf(leaf);
+  }
   const place=PLACE_BY_STAGE[objective];
   if(place && place!==lastPlace) {
     const target=W2_PLACES.find(x=>x.id===place);
     if(target&&Math.hypot(hero.x-target.x,hero.y-target.y)<target.r*.42) {
-      lastPlace=place; openChapter(objective); return true;
+      lastPlace=place;
+      if (objective==='shadow-king') startPuzzle(objective);
+      else openChapter(objective);
+      return true;
     }
   }
   if(!place)lastPlace=null;
@@ -146,4 +193,3 @@ export function world2Tick(dt) {
   if(target&&Math.hypot(hero.x-target.x,hero.y-target.y)>target.r*.65)lastPlace=null;
   return false;
 }
-

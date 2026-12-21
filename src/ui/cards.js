@@ -245,7 +245,12 @@ onAct('twin-rescue-check',()=>{
  const q=rescueRun;if(!q||q.p!==P()||q.step!==3||G.area!=='world2'||!document.getElementById('twinRescueReady'))return;
  if(!rescueConnected()||q.conn!==net.pm.conn)return twinRescue();
  if(!net.partner.rescue)return rescueReady(q);
- const won=claimTwinRescue(q.p),saved=won?save():true;if(won)fanfare();
+ const oldGold=q.p.gold,pet=activePet(q.p)?.pet,oldTreats=pet?.treats;
+ const won=claimTwinRescue(q.p),saved=won?save():true;
+ if(!saved){q.p.gold=oldGold;if(pet)pet.treats=oldTreats;q.p.sanctuary.rescueClaimed=false;
+ rescueReady(q);const marker=document.getElementById('twinRescueReady');
+ if(marker){const warning=document.createElement('p');warning.textContent=pl('Save failed. Please retry or tell a parent.','Gagal menyimpan. Cuba lagi atau beritahu ibu bapa.','保存失败，请重试或告诉家长。');marker.after(warning);}return;}
+ if(won)fanfare();
  openModal(`<h2>🐦 ${esc(pl('Forest bird rescued!','Burung hutan diselamatkan!','森林小鸟获救！'))}</h2><p id="twinRescueReady">💚 💚</p><p>${won?'🪙 +40 · 🍎 +2':esc(pl('Reward already collected','Ganjaran sudah dituntut','奖励已领取'))}</p><p>${esc(saved?pl('Stay here until your twin collects her reward.','Tunggu kembar menuntut ganjaran.','请等待姐妹领取奖励。'):pl('Save failed. Tell a parent.','Gagal menyimpan. Beritahu ibu bapa.','保存失败，请告诉家长。'))}</p><button class="btn" data-act="close">${esc(t('btn.close'))}</button>`);
 });
 
@@ -311,7 +316,12 @@ onAct('guardian-check',()=>{
  const q=guardianRun;if(!q||!document.getElementById('twinGuardianProgress')||q.step!==5)return;
  if(!guardianValid(q))return twinGuardian();
  if(net.partner.guardian!==5)return guardianScreen(q);
- const won=claimTwinGuardian(q.p),saved=won?save():true;if(won)fanfare();
+ const oldGold=q.p.gold,pet=activePet(q.p)?.pet,oldTreats=pet?.treats;
+ const won=claimTwinGuardian(q.p),saved=won?save():true;
+ if(!saved){q.p.gold=oldGold;if(pet)pet.treats=oldTreats;q.p.sanctuary.guardianClaimed=false;
+ guardianScreen(q);const marker=document.getElementById('twinGuardianProgress');
+ if(marker){const warning=document.createElement('p');warning.textContent=pl('Save failed. Please retry or tell a parent.','Gagal menyimpan. Cuba lagi atau beritahu ibu bapa.','保存失败，请重试或告诉家长。');marker.after(warning);}return;}
+ if(won)fanfare();
  openModal(`<h2>🏆 ${esc(pl('Guardian defeated!','Penjaga ditewaskan!','守护者已击败！'))}</h2><p id="twinGuardianProgress" data-step="5">❤️ 0/100</p><p>${won?'🪙 +80 · 🍎 +3':esc(pl('Reward already collected','Ganjaran sudah dituntut','奖励已领取'))}</p><p>${esc(saved?pl('Wait here until your twin collects her reward.','Tunggu kembar menuntut ganjaran.','请等待姐妹领取奖励。'):pl('Save failed. Tell a parent.','Gagal menyimpan. Beritahu ibu bapa.','保存失败，请告诉家长。'))}</p><button class="btn" data-act="close">${esc(t('btn.close'))}</button>`);
 });
 

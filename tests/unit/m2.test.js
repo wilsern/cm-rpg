@@ -167,3 +167,14 @@ test('save: M2 settings get safe defaults and bad values are reset', () => {
   const t = fix(d);
   eq([t.settings.family, t.settings.netRole, t.settings.peer, t.settings.bedExtra, t.seen, t.netSeen], [null, 'solo', null, 0, ['s1-1', 's1-2'], { sid: 's1', n: 2 }]);
 });
+
+test('World 2 escape requires an explicit parent opt-in', () => {
+  const d = structuredClone(V1_SAMPLE);
+  eq(fix(d).settings.world2RunAway, false);
+  for (const value of [true, false, 'true', 1, null]) {
+    const copy = structuredClone(V1_SAMPLE);
+    copy.ver = 2;
+    copy.settings.world2RunAway = value;
+    eq(fix(copy).settings.world2RunAway, value === true);
+  }
+});

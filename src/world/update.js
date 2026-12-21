@@ -30,9 +30,9 @@ export function update(dt) {
   for (const q of G.parts) { q.t += dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vx *= .97; q.vy *= .97; }
   G.parts = G.parts.filter(q => q.t < q.l);
   const isl = onIsland();
-  if (!isl && Math.random() < dt * 16) burst(FIRE.x + ri(-10, 10), FIRE.y - 24, 1, '#ffb040', 20, 1.3, 2, 70);
-  if (!isl && G.mons.some(m => m.boss) && Math.random() < dt * 8) burst(LAIR.x + ri(-90, 90), LAIR.y + ri(-60, 60), 1, '#ff4a1a', 10, 1.5, 2, 40);
-  if (G.isHost) { simMons(dt); simIsland(dt); }
+  if (!isl && G.area !== 'world2' && Math.random() < dt * 16) burst(FIRE.x + ri(-10, 10), FIRE.y - 24, 1, '#ffb040', 20, 1.3, 2, 70);
+  if (!isl && G.area !== 'world2' && G.mons.some(m => m.boss) && Math.random() < dt * 8) burst(LAIR.x + ri(-90, 90), LAIR.y + ri(-60, 60), 1, '#ff4a1a', 10, 1.5, 2, 40);
+  if (G.isHost) { if (G.area !== 'world2' || G.partner?.a === 'forest') simMons(dt); simIsland(dt); }
   else { const k = Math.min(1, dt * 10); for (const m of [...G.mons, ...G.imons]) { if (G.foe === m) continue; m.rx += (m.x - m.rx) * k; m.ry += (m.y - m.ry) * k; } for (const m of G.imons) { m.ph = (m.ph || 0) + dt; if (m.flash > 0) m.flash -= dt; } }
   if (G.mode !== 'play' || !G.playing) return;
 

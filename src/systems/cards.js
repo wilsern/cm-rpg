@@ -35,7 +35,7 @@ export const PET_SPECIES=[
 ];
 export function cleanSanctuary(raw){
  const pets={};
- for(const s of PET_SPECIES) if(raw?.pets?.[s.id]) pets[s.id]={bond:Math.min(30,Math.max(0,raw.pets[s.id].bond|0))};
+ for(const s of PET_SPECIES) if(raw?.pets?.[s.id]) pets[s.id]={bond:Math.min(30,Math.max(0,raw.pets[s.id].bond|0)), treats:Math.min(20,Math.max(0,raw.pets[s.id].treats|0)), fed:Math.min(999,Math.max(0,raw.pets[s.id].fed|0)), plays:Math.min(999,Math.max(0,raw.pets[s.id].plays|0))};
  return {pets,active:Object.hasOwn(pets,raw?.active)?raw.active:null};
 }
 export function adoptPet(p,id){
@@ -43,7 +43,7 @@ export function adoptPet(p,id){
  if(!s || (p.w2?.stage||0)<s.stage) return false;
  p.sanctuary=cleanSanctuary(p.sanctuary);
  if(p.sanctuary.pets[id]) return false;
- p.sanctuary.pets[id]={bond:0};p.sanctuary.active=id;return true;
+ p.sanctuary.pets[id]={bond:0,treats:3,fed:0,plays:0};p.sanctuary.active=id;return true;
 }
 export function trainPet(p,id){
  const pet=p.sanctuary?.pets?.[id];
@@ -51,3 +51,16 @@ export function trainPet(p,id){
  pet.bond++;return true;
 }
 export const petEvolution=pet=>pet.bond>=30?3:pet.bond>=10?2:1;
+
+export function earnTreat(p,id){
+ const pet=p.sanctuary?.pets?.[id];if(!pet)return false;
+ pet.treats=Math.min(20,(pet.treats||0)+1);return true;
+}
+export function feedPet(p,id){
+ const pet=p.sanctuary?.pets?.[id];if(!pet||!pet.treats)return false;
+ pet.treats--;pet.fed=Math.min(999,(pet.fed||0)+1);return true;
+}
+export function playPet(p,id){
+ const pet=p.sanctuary?.pets?.[id];if(!pet)return false;
+ pet.plays=Math.min(999,(pet.plays||0)+1);earnTreat(p,id);return true;
+}

@@ -3,7 +3,7 @@
 import { G, P } from '../app/game-state.js';
 import { esc } from '../app/util.js';
 import { t, LANGS, LANG_NAMES, getLang } from '../i18n/index.js';
-import { ALL_CARDS, MONSTER_CARDS, petReady, PET_SPECIES, adoptPet, trainPet, petEvolution, earnTreat, feedPet, playPet, renamePet } from '../systems/cards.js';
+import { ALL_CARDS, MONSTER_CARDS, petReady, PET_SPECIES, adoptPet, trainPet, petEvolution, earnTreat, feedPet, playPet, renamePet, activePet, HOME_OPTIONS, cleanPetHome, decoratePetHome, bathePet } from '../systems/cards.js';
 import { save } from '../systems/save-manager.js';
 import { makeQ } from '../learning/questions.js';
 import { showQ, later, setMsg } from './quiz.js';
@@ -60,7 +60,7 @@ export function sanctuary(){
  openModal(`<h2>🐾 ${esc(pl('Pet Sanctuary','Santuari Haiwan','宠物乐园'))}</h2><p>${esc(pl('Complete forest missions to meet new pets. Answer questions to bond with them.','Selesaikan misi hutan dan jawab soalan untuk menjalin ikatan.','完成森林任务遇见宠物，答题培养亲密度。'))}</p>${PET_SPECIES.map(s=>{
  const pet=p.sanctuary?.pets?.[s.id], ready=(p.w2?.stage||0)>=s.stage;
  return `<div class="li"><b>${s.emoji} ${esc(pet?.name||s.name[getLang()]||s.name.en)}</b><span>${pet?'★ '+petEvolution(pet)+' · ♥ '+pet.bond+'/30':ready?esc(pl('Ready to adopt','Sedia diambil','可以领养')):'🔒 '+s.stage}</span></div><div class="row">${pet?`<button class="btn2" data-act="pet-rename" data-arg="${s.id}">${esc(pl('Name','Nama','取名'))}</button><button class="btn2" data-act="pet-select" data-arg="${s.id}">${p.sanctuary.active===s.id?'✓ ':''}${esc(pl('Choose','Pilih','选择'))}</button><button class="btn" data-act="pet-train" data-arg="${s.id}" >${esc(pl('Play & train','Main & latih','玩耍与训练'))}</button><button class="btn2" data-act="pet-feed" data-arg="${s.id}" ${!pet.treats?'disabled':''}>🍎 ${esc(pl('Feed','Beri makan','喂食'))} (${pet.treats||0})</button><button class="btn2" data-act="pet-play" data-arg="${s.id}">🎾 ${esc(pl('Playground','Taman permainan','游乐场'))}</button>:ready?`<button class="btn" data-act="pet-rescue" data-arg="${s.id}">${esc(pl('Rescue & adopt','Selamatkan & ambil','救援并领养'))}</button>`:''}</div>`;
- }).join('')}<button class="btn2" data-act="cards">${esc(t('cards.back'))}</button>`);
+ }).join('')}<button class="btn" data-act="pet-home">🏡 ${esc(pl('Pet Home','Rumah Haiwan','宠物之家'))}</button><button class="btn2" data-act="cards">${esc(t('cards.back'))}</button>`);
 }
 onAct('sanctuary',sanctuary);
 onAct('pet-rescue',id=>{
@@ -103,7 +103,8 @@ onAct('pet-catch',arg=>{
 
 export function openPetStation(id){
  const pet=P().sanctuary?.active;
- if(!pet||!P().sanctuary?.pets?.[pet]||id==='adoption'||id==='nursery')return sanctuary();
+ if(id==='nursery')return petHome();
+ if(!pet||!P().sanctuary?.pets?.[pet]||id==='adoption')return sanctuary();
  if(id==='garden'){if(feedPet(P(),pet)){save();fanfare();}return sanctuary();}
  if(id==='playground'){playground={p:P(),id:pet,step:0,target:Math.floor(Math.random()*3)};return showPlayground();}
  return sanctuary();
@@ -114,3 +115,21 @@ onAct('pet-rename',id=>{
  openModal(`<h2>${esc(pl('Name your pet','Namakan haiwan','给宠物取名'))}</h2><input id="petNameInput" maxlength="16" value="${esc(pet.name||'')}" autocomplete="off"><div class="row"><button class="btn" data-act="pet-name-save" data-arg="${id}">${esc(pl('Save','Simpan','保存'))}</button><button class="btn2" data-act="sanctuary">${esc(t('btn.cancel'))}</button></div>`);
 });
 onAct('pet-name-save',id=>{const input=document.getElementById('petNameInput');if(input&&renamePet(P(),id,input.value))save();sanctuary();});
+
+let bath=null;
+function petHome(){
+ bath=null;
+ const p=P(),a=activePet(p);if(!a)return sanctuary();
+ const h=cleanPetHome(p.sanctuary.home);
+ const names={bed:pl('Bed','Katil','床'),rug:pl('Rug','Permaidani','地毯'),toy:pl('Toy','Mainan','玩具')};
+ openModal(`<h2>🏡 ${esc(pl('My Pet Home','Rumah Haiwan Saya','我的宠物之家'))}</h2><p>${a.species.emoji} ${esc(a.pet.name||a.species.name[getLang()]||a.species.name.en)}</p><div style="background:#e8d7b8;border-radius:16px;padding:24px;text-align:center;font-size:42px">${HOME_OPTIONS.bed[h.bed]} ${a.species.emoji}<br>${HOME_OPTIONS.rug[h.rug]} ${HOME_OPTIONS.toy[h.toy]}</div><div class="row">${Object.keys(HOME_OPTIONS).map(k=>`<button class="btn2" data-act="pet-decor" data-arg="${k}">${esc(names[k])} ↻</button>`).join('')}</div><p>🛁 ${esc(pl('Baths','Mandian','洗澡次数'))}: ${a.pet.baths||0}</p><div class="row"><button class="btn" data-act="pet-bath">🫧 ${esc(pl('Bath time','Masa mandi','洗澡时间'))}</button><button class="btn2" data-act="sanctuary">${esc(t('btn.close'))}</button></div>`);
+}
+onAct('pet-home',petHome);
+onAct('pet-decor',key=>{if(decoratePetHome(P(),key))save();petHome();});
+onAct('pet-bath',()=>{const p=P(),a=activePet(p);if(!a)return;bath={p,id:a.species.id,step:0};showBath();});
+function showBath(){
+ const q=bath;if(!q)return;
+ const steps=[pl('Add soap','Tambah sabun','涂肥皂'),pl('Rinse','Bilas','冲洗'),pl('Dry with towel','Lap dengan tuala','用毛巾擦干')];
+ openModal(`<h2>🛁 ${esc(pl('Bath time','Masa mandi','洗澡时间'))} ${q.step+1}/3</h2><p style="font-size:48px;text-align:center">${['🫧','💦','🧺'][q.step]}</p><div class="row"><button class="btn" data-act="pet-bath-step" data-arg="${q.step}">${esc(steps[q.step])}</button><button class="btn2" data-act="pet-home">${esc(t('btn.cancel'))}</button></div>`);
+}
+onAct('pet-bath-step',arg=>{const q=bath;if(!q||q.p!==P()||G.mode!=='modal'||Number(arg)!==q.step)return;if(++q.step===3){bath=null;if(bathePet(q.p,q.id)){save();fanfare();}petHome();}else showBath();});

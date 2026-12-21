@@ -49,5 +49,6 @@ export const PET_STATIONS=[
  {id:'nursery',x:690,y:870,emoji:'🏡',name:{en:'Pet Nursery',ms:'Taska Haiwan',zh:'宠物之家'}},
  {id:'garden',x:430,y:1050,emoji:'🍎',name:{en:'Feeding Garden',ms:'Taman Makanan',zh:'喂食花园'}},
  {id:'playground',x:690,y:1050,emoji:'🎾',name:{en:'Playground',ms:'Taman Permainan',zh:'游乐场'}},
+ {id:'race',x:810,y:950,emoji:'🏁',name:{en:'Racing Track',ms:'Litar Lumba',zh:'赛跑场'}},
  {id:'training',x:560,y:760,emoji:'⭐',name:{en:'Training Arena',ms:'Arena Latihan',zh:'训练场'}}
 ];

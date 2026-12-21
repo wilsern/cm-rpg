@@ -62,3 +62,15 @@ export function claimWorld2SideQuest(p,id) {
   const s=world2State(p); if(s.sideQuests.includes(id)||s.sideQuests.length>=6) return false;
   s.sideQuests.push(id); return true;
 }
+
+// The map and the proximity trigger share the same room entrances.
+export function world2Doors(p, places) {
+  const doors=[];
+  for (const quest of WORLD2_STORY.sideQuests) {
+    if (!world2SideQuestAvailable(p,quest.id)) continue;
+    const room=WORLD2_STORY.rooms.find(r=>r.id===quest.room);
+    const place=places.find(v=>v.id===room.place);
+    doors.push({quest,room,x:place.x+(room.id==='hidden-grotto'||room.id==='ancient-library'?95:-95),y:place.y+120});
+  }
+  return doors;
+}

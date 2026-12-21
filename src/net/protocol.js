@@ -2,7 +2,7 @@
 // Every message from the other tablet goes through clean() before use: unknown types and bad fields are dropped.
 import { clamp } from '../app/util.js';
 import { FW, FH } from '../world/map.js';
-const W = 2400, H = 1600;   // big enough for both areas (heroes); monsters use the forest size
+const W = 2600, H = 1800;   // big enough for both areas (heroes); monsters use the forest size
 
 export const PROTO = 3;   // 2 = M4: demon king's critical count, pet and round in poses, combo message
                           // 3 = Paradise Island: area in poses, island enemies in snapshots, island requests, area in rewards
@@ -34,7 +34,7 @@ export function cleanPose(h) {
     x: num(h.x, 0, W), y: num(h.y, 0, H), f: h.f < 0 ? -1 : 1, d: DIRS.includes(h.d) ? h.d : 'front', w: !!h.w,
     b: id(h.b), n: str(h.n, 12) || '?', c: /^#[0-9a-f]{6}$/i.test(h.c) ? h.c : '#888888',
     ch: CHARS.includes(h.ch) ? h.ch : 'luna', l: int(h.l, 1, 99), s: int(h.s, 1, 99), p: !!h.p, pt: !!h.pt, r: int(h.r, 1, 99),
-    a: h.a === 'island' ? 'island' : 'forest'   // island step I1: which area the hero is in
+    a: ['island','world2'].includes(h.a) ? h.a : 'forest', race: Number.isInteger(h.race)&&h.race>=0&&h.race<=5?h.race:null   // island step I1: which area the hero is in
   };
 }
 function cleanMon(a) {

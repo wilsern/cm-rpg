@@ -71,7 +71,7 @@ export function fix(d) {
     n.cards = cleanCards(n.cards); n.pet = n.pet === PET_ID && petReady(n) ? PET_ID : null;
     n.isl = cleanIsl(n.isl);   // island mission progress (step I2); old saves start the island at step 1
     n.w2 = cleanWorld2(n.w2); // World 2 progress is independent per child and migrates safely from older saves
-    n.area = n.area === 'island' && (n.round > 1 || n.stage >= 2) ? 'island' : 'forest';   // the island only once its boat is open
+    n.area = n.area === 'world2' && world2Unlocked(n) ? 'world2' : n.area === 'island' && (n.round > 1 || n.stage >= 2) ? 'island' : 'forest';   // preserve World 2 only after Paradise Island is complete
     return n;
   });
   const seen = Array.isArray(d.seen) ? d.seen.filter(x => typeof x === 'string' && x.length < 40).slice(-200) : [];

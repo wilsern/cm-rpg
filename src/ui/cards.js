@@ -1,4 +1,4 @@
-import { makeItem, itemName } from '../combat/loot.js';
+import { makeLegendaryWeapon, itemName } from '../combat/loot.js';
 // Card album and the pet screen (M4). Each card shows the monster and its name in Chinese, Malay and English,
 // each with a read-aloud button, whatever the interface language.
 import { G, P } from '../app/game-state.js';
@@ -331,8 +331,7 @@ function twinLegendary(){
 }
 onAct('twin-legendary-claim',()=>{
  const p=P();if(G.area!=='world2'||!activePet(p)||!p.sanctuary.guardianClaimed||p.sanctuary.legendaryClaimed||p.bag.length>=12)return twinLegendary();
- const item=makeItem(Math.min(25,Math.max(15,p.lvl)),3);
- item.s='weapon';item.b=Math.floor(Math.random()*5);item.name=itemName(item,'zh');
+ const item=makeLegendaryWeapon(p);
  const oldGold=p.gold,oldTreats=p.sanctuary.pets[p.sanctuary.active].treats;
  if(!claimTwinLegendary(p,item))return twinLegendary();
  if(!save()){p.bag=p.bag.filter(x=>x!==item);p.gold=oldGold;p.sanctuary.pets[p.sanctuary.active].treats=oldTreats;p.sanctuary.legendaryClaimed=false;openModal(`<h2>${esc(pl('Save failed','Gagal menyimpan','保存失败'))}</h2><p>${esc(pl('Try again or tell a parent.','Cuba lagi atau beritahu ibu bapa.','请重试或告诉家长。'))}</p><button class="btn" data-act="twin-legendary-retry">${esc(pl('Retry','Cuba lagi','重试'))}</button></div>`);return;}

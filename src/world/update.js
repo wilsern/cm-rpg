@@ -4,6 +4,7 @@ import { ri, clamp } from '../app/util.js';
 import { t } from '../i18n/index.js';
 import { W, H, SPD, FIRE, SHOP, SMITH, LAIR, OBEL, solids, inTown, nearLair, inCove, FDOCK } from './map.js';
 import { W2_ARRIVE } from './world2-map.js';
+import { world2Unlocked } from './world2-mission.js';
 import { isolids, islandMove, IDOCK, inSky, onStone, walkable, dynSolids } from './island.js';
 import { islandTick } from './island-play.js';
 import { simIsland, touching } from './island-mons.js';
@@ -78,7 +79,7 @@ export function update(dt) {
   if (Math.hypot(hero.x - dock.x, hero.y - dock.y) < 34) {
     if (!hero.atDock) {
       hero.atDock = true;
-      if (isl || boatOpen(p)) { openBoat(); return; }
+      if (isl || boatOpen(p) || world2Unlocked(p)) { openBoat(); return; }
       if (G.T - G.warnT > 2) { G.warnT = G.T; float(hero.x, hero.y - 90, t('float.boatLocked'), '#9fd0ff'); }
     }
   } else hero.atDock = false;

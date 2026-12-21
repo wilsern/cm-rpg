@@ -1,5 +1,5 @@
 import { G, P, float, burst } from '../app/game-state.js';
-import { W2_PLACES, W2_SPIRIT_LEAVES, W2_ENEMIES, W2_BOSS } from './world2-map.js';
+import { W2_PLACES, W2_SPIRIT_LEAVES, W2_ENEMIES, W2_BOSS, PET_VILLAGE, PET_STATIONS } from './world2-map.js';
 import { WORLD2_STORY, world2Text, world2Chapter } from './world2-story.js';
 import { world2Doors, world2SideQuestAvailable, claimWorld2SideQuest, world2Objective, world2RoomOpen, visitWorld2Room, claimSpiritLeaf, advanceWorld2 } from './world2-mission.js';
 import { getLang, t } from '../i18n/index.js';
@@ -238,7 +238,8 @@ function finishPuzzle(q) {
   }
 }
 
-let lastPlace=null, lastLeaf=null;
+let lastPlace=null, lastLeaf=null, lastPetStation=null;
+onAct('w2PetStation',id=>{if(G.area==='world2'&&G.mode==='modal'&&id===lastPetStation&&(P().w2?.stage||0)>=PET_VILLAGE.stage)import('../ui/cards.js').then(m=>{if(G.area==='world2'&&G.mode==='modal'&&id===lastPetStation)m.openPetStation(id);});});
 function collectLeaf(leaf) {
   if(claimSpiritLeaf(P(),leaf.id) && reward(leaf.id)) {
     burst(leaf.x,leaf.y,55,'#b7f58a',150,1,3);
@@ -251,6 +252,13 @@ export function world2Tick() {
   // Collect the Spirit Leaves by walking close to their glowing markers, in story order.
   puzzle=null;
   active=null;
+  const station=(p.w2?.stage||0)>=PET_VILLAGE.stage&&PET_STATIONS.find(s=>Math.hypot(hero.x-s.x,hero.y-s.y)<42);
+  if(!station)lastPetStation=null;
+  else if(lastPetStation!==station.id){
+    lastPetStation=station.id;
+    openModal(`<h2>${station.emoji} ${esc(txt(station.name))}</h2><div class="row"><button class="btn" data-act="w2PetStation" data-arg="${station.id}">${local('Visit','Lawat','参观')}</button><button class="btn2" data-act="close">${local('Later','Nanti','稍后')}</button></div>`);
+    return true;
+  }
   const door=world2Doors(p,W2_PLACES).find(d=>Math.hypot(hero.x-d.x,hero.y-d.y)<38);
   if(!door) lastDoor=null;
   else if(lastDoor!==door.quest.id) {

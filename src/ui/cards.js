@@ -2,8 +2,11 @@
 // each with a read-aloud button, whatever the interface language.
 import { G, P } from '../app/game-state.js';
 import { esc } from '../app/util.js';
-import { t, LANGS, LANG_NAMES } from '../i18n/index.js';
-import { ALL_CARDS, MONSTER_CARDS, petReady } from '../systems/cards.js';
+import { t, LANGS, LANG_NAMES, getLang } from '../i18n/index.js';
+import { ALL_CARDS, MONSTER_CARDS, petReady, PET_SPECIES, adoptPet, trainPet, petEvolution } from '../systems/cards.js';
+import { save } from '../systems/save-manager.js';
+import { makeQ } from '../learning/questions.js';
+import { showQ, later, setMsg } from './quiz.js';
 import { speak } from '../systems/voice.js';
 import { drawMon, drawPet } from '../render-2d/canvas-renderer.js';
 import { fanfare } from '../systems/audio.js';
@@ -31,7 +34,7 @@ function paintCards() {
 export function openCards() {
   const p = P(), have = new Set(p.cards || []), n = MONSTER_CARDS.filter(k => have.has(k)).length;
   const pet = p.pet ? `<p class="okmsg">${esc(t('cards.petHave'))}</p>` : `<p class="tip">${esc(t('cards.petHow', { n, m: MONSTER_CARDS.length }))}</p>`;
-  openModal(`<h2>${esc(t('cards.title'))}</h2><p class="lead">${esc(t('cards.lead', { n: have.size, m: ALL_CARDS.length }))}</p>${pet}<div class="album">${ALL_CARDS.map(id => cardHtml(id, have.has(id))).join('')}</div><div class="row"><button type="button" class="btn2" data-act="bag">${esc(t('cards.back'))}</button><button type="button" class="btn" data-act="close">${esc(t('btn.close'))}</button></div>`);
+  openModal(`<h2>${esc(t('cards.title'))}</h2><p class="lead">${esc(t('cards.lead', { n: have.size, m: ALL_CARDS.length }))}</p>${pet}<div class="row"><button class="btn" data-act="sanctuary">🐾 ${esc(pl('Pet Sanctuary','Santuari Haiwan','宠物乐园'))}</button></div><div class="album">${ALL_CARDS.map(id => cardHtml(id, have.has(id))).join('')}</div><div class="row"><button type="button" class="btn2" data-act="bag">${esc(t('cards.back'))}</button><button type="button" class="btn" data-act="close">${esc(t('btn.close'))}</button></div>`);
   paintCards();
 }
 
@@ -49,3 +52,20 @@ onAct('say-card', arg => { const [id, l] = String(arg).split('|'); if (ALL_CARDS
 onAct('cards', () => openCards());
 onAct('bag', () => import('./inventory.js').then(m => m.openBag()));
 export { closeModal, G };
+
+const pl=(en,ms,zh)=>({en,ms,zh})[getLang()]||en;
+function sanctuary(){
+ const p=P();
+ openModal(`<h2>🐾 ${esc(pl('Pet Sanctuary','Santuari Haiwan','宠物乐园'))}</h2><p>${esc(pl('Complete forest missions to meet new pets. Answer questions to bond with them.','Selesaikan misi hutan dan jawab soalan untuk menjalin ikatan.','完成森林任务遇见宠物，答题培养亲密度。'))}</p>${PET_SPECIES.map(s=>{
+ const pet=p.sanctuary?.pets?.[s.id], ready=(p.w2?.stage||0)>=s.stage;
+ return `<div class="li"><b>${s.emoji} ${esc(s.name[getLang()]||s.name.en)}</b><span>${pet?'★ '+petEvolution(pet)+' · ♥ '+pet.bond+'/30':ready?esc(pl('Ready to adopt','Sedia diambil','可以领养')):'🔒 '+s.stage}</span></div><div class="row">${pet?`<button class="btn2" data-act="pet-select" data-arg="${s.id}">${p.sanctuary.active===s.id?'✓ ':''}${esc(pl('Choose','Pilih','选择'))}</button><button class="btn" data-act="pet-train" data-arg="${s.id}" ${pet.bond>=30?'disabled':''}>${esc(pl('Play & train','Main & latih','玩耍与训练'))}</button>`:ready?`<button class="btn" data-act="pet-adopt" data-arg="${s.id}">${esc(pl('Adopt','Ambil','领养'))}</button>`:''}</div>`;
+ }).join('')}<button class="btn2" data-act="cards">${esc(t('cards.back'))}</button>`);
+}
+onAct('sanctuary',sanctuary);
+onAct('pet-adopt',id=>{if(adoptPet(P(),id)){save();fanfare();}sanctuary();});
+onAct('pet-select',id=>{if(P().sanctuary?.pets?.[id]){P().sanctuary.active=id;save();}sanctuary();});
+onAct('pet-train',id=>{
+ const p=P();if(!p.sanctuary?.pets?.[id]||p.sanctuary.pets[id].bond>=30)return;
+ openModal(`<h2>🐾 ${esc(pl('Play with your pet','Main bersama haiwan','陪宠物玩耍'))}</h2><div id="qbox"></div><button class="btn2" data-act="sanctuary">${esc(t('btn.cancel'))}</button>`);
+ showQ(makeQ(),ok=>{if(P()!==p)return;if(ok){trainPet(p,id);save();fanfare();}setMsg(ok?pl('Bond +1!','Ikatan +1!','亲密度 +1！'):pl('Try again','Cuba lagi','再试一次'),ok?'good':'bad');later(sanctuary,1000);});
+});

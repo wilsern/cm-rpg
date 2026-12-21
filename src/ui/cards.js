@@ -12,6 +12,7 @@ import { drawMon, drawPet } from '../render-2d/canvas-renderer.js';
 import { fanfare } from '../systems/audio.js';
 import { openModal, closeModal } from './dialogs.js';
 import { onAct } from './actions.js';
+import { net, partnerHere } from '../net/session.js';
 
 const VOICES = { zh: 'zh-CN', ms: 'ms-MY', en: 'en-US' };
 const key = id => (id.startsWith('boss-') ? 'boss.' + id.slice(5) : 'mon.' + id);
@@ -136,6 +137,10 @@ function showBath(){
 }
 onAct('pet-bath-step',arg=>{const q=bath;if(!q||q.p!==P()||G.mode!=='modal'||Number(arg)!==q.step)return;if(++q.step===3){bath=null;if(bathePet(q.p,q.id)){save();fanfare();}petHome();}else showBath();});
 
+function twinRaceStatus(){
+ const pt=net.partner;
+ return partnerHere()&&Number.isInteger(pt?.race)?pl('Twin checkpoint: ','Pusat pemeriksaan kembar: ','姐妹关卡：')+pt.race+'/5':pl('Twin not racing — solo practice','Kembar belum berlumba — latihan solo','姐妹尚未参赛 — 单人练习');
+}
 function raceStart(){
  const p=P(),a=activePet(p);if(!a)return sanctuary();
  const id=a.species.id;
@@ -147,14 +152,14 @@ onAct('pet-race-go',()=>{
  let step=0,done=false;const start=performance.now();
  function checkpoint(){
  if(done||P()!==p)return;
- openModal(`<h2>🏁 ${esc(pl('Checkpoint','Pusat pemeriksaan','关卡'))} ${step+1}/5</h2><div style="display:flex;justify-content:space-between;align-items:center;background:#476b43;padding:14px;border-radius:12px">${Array.from({length:6},(_,i)=>`<span style="font-size:24px">${i===step?a.species.emoji:i===5?'🏁':i<step?'⭐':'·'}</span>`).join('')}</div><div id="qbox"></div><button class="btn2" data-act="sanctuary">${esc(t('btn.cancel'))}</button>`);
+ openModal(`<h2>🏁 ${esc(pl('Checkpoint','Pusat pemeriksaan','关卡'))} ${step+1}/5</h2><div style="display:flex;justify-content:space-between;align-items:center;background:#476b43;padding:14px;border-radius:12px">${Array.from({length:6},(_,i)=>`<span style="font-size:24px">${i===step?a.species.emoji:i===5?'🏁':i<step?'⭐':'·'}</span>`).join('')}</div><p id="petRaceProgress" data-step="${step}">${esc(twinRaceStatus())}</p><div id="qbox"></div><button class="btn2" data-act="sanctuary">${esc(t('btn.cancel'))}</button>`);
  showQ(makeQ(),ok=>{
  if(done||P()!==p)return;
  if(ok)step++;
  if(step===5){
  done=true;const seconds=Math.ceil((performance.now()-start)/1000);
  if(finishPetRace(p,a.species.id,seconds)){save();fanfare();}
- openModal(`<h2>🏆 ${esc(pl('Race completed!','Lumba selesai!','比赛完成！'))}</h2><p>⭐ ⭐ ⭐ ⭐ ⭐</p><p>${seconds} s · 🍎 +2</p><button class="btn" data-act="pet-race">${esc(pl('Race again','Lumba lagi','再赛一次'))}</button><button class="btn2" data-act="sanctuary">${esc(t('btn.close'))}</button>`);
+ openModal(`<h2>🏆 ${esc(pl('Race completed!','Lumba selesai!','比赛完成！'))}</h2><p id="petRaceProgress" data-step="5">${esc(twinRaceStatus())}</p><p>⭐ ⭐ ⭐ ⭐ ⭐</p><p>${seconds} s · 🍎 +2</p><button class="btn" data-act="pet-race">${esc(pl('Race again','Lumba lagi','再赛一次'))}</button><button class="btn2" data-act="sanctuary">${esc(t('btn.close'))}</button>`);
  }else{setMsg(ok?pl('Go!','Ayuh!','前进！'):pl('Try again','Cuba lagi','再试一次'),ok?'good':'bad');later(checkpoint,800);}
  });
  }checkpoint();

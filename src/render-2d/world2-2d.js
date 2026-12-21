@@ -3,7 +3,18 @@
 import { G, P } from '../app/game-state.js';
 import { W2W, W2H, W2_PLACES, W2_PATHS, W2_SPIRIT_LEAVES } from '../world/world2-map.js';
 import { drawHero, label, ell, circ } from './canvas-renderer.js';
-import { t } from '../i18n/index.js';
+import { getLang } from '../i18n/index.js';
+
+const PLACE_NAMES = {
+  entrance:{en:'Forest Entrance',ms:'Pintu Masuk Hutan',zh:'森林入口'},
+  village:{en:'Fairy Village',ms:'Kampung Pari-pari',zh:'精灵村'},
+  mushroom:{en:'Mushroom Grove',ms:'Rumpun Cendawan',zh:'蘑菇树林'},
+  lake:{en:'Whispering Lake',ms:'Tasik Berbisik',zh:'低语湖'},
+  crystal:{en:'Crystal Tree Hollow',ms:'Lurah Pokok Kristal',zh:'水晶树谷'},
+  ruins:{en:'Ancient Tree Ruins',ms:'Runtuhan Pokok Purba',zh:'古树遗迹'},
+  canopy:{en:'Moonlit Canopy',ms:'Kanopi Cahaya Bulan',zh:'月光树冠'},
+  heart:{en:'Heart Tree',ms:'Pokok Hati',zh:'心之古树'}
+};
 
 let ground = null;
 function makeGround() {
@@ -58,7 +69,7 @@ export function drawWorld2(ctx,cw,ch,dpr,scale) {
     const col=done?'#b9edaa':'#fff0b4';
     ell(ctx,place.x,place.y+8,place.r*.22,place.r*.08,'rgba(0,0,0,.25)');
     ctx.strokeStyle='rgba(215,255,190,.35)';ctx.lineWidth=5;ctx.beginPath();ctx.arc(place.x,place.y,Math.min(52,place.r*.28),0,7);ctx.stroke();
-    label(ctx,t('w2.place.'+place.id,{defaultValue:place.name}),place.x,place.y-place.r*.25,col,20);
+    label(ctx,PLACE_NAMES[place.id]?.[getLang()]||place.name,place.x,place.y-place.r*.25,col,20);
   }
   for(const leaf of W2_SPIRIT_LEAVES) {
     const claimed=p.w2?.leaves?.includes(leaf.id);

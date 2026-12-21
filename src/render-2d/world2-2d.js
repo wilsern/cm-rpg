@@ -80,6 +80,8 @@ export function drawWorld2(ctx,cw,ch,dpr,scale) {
     drawHero(ctx,h.x,h.y-(h.jz||0),p,h.walk,h.face,1,h.dir||'front');
     label(ctx,p.name,h.x,h.y-110,'#fff0c0',16);
   }
+  const pt=G.partner&&G.partner.p&&G.partner.a==='world2'&&performance.now()-G.partner.at<3000?G.partner:null;
+  if(pt){drawHero(ctx,pt.rx,pt.ry,{char:pt.ch,color:pt.c,eq:{}},pt.walk||0,pt.f||1,1,pt.d||'front');label(ctx,pt.n,pt.rx,pt.ry-110,'#c9e9ff',15);}
   for(const f of G.fx){ctx.globalAlpha=Math.max(0,1-f.t/1.4);label(ctx,f.txt,f.x,f.y-f.t*40,f.c,20);}
   ctx.globalAlpha=1;ctx.setTransform(dpr,0,0,dpr,0,0);
   const vg=ctx.createRadialGradient(cw/2,ch/2,Math.min(cw,ch)*.35,cw/2,ch/2,Math.max(cw,ch)*.75);

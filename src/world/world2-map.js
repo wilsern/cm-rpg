@@ -12,7 +12,7 @@ export const W2_PLACES = [
   { id: 'heart', name: 'Heart Tree', x: 420, y: 360, r: 240, stage: 7 }
 ];
 export const W2_PATHS = [
-  [[260,1510],[520,1430],[760,1330]], [[760,1330],[980,1200],[1220,1080]],
+  [[760,1330],[560,1150],[560,950]], [[260,1510],[520,1430],[760,1330]], [[760,1330],[980,1200],[1220,1080]],
   [[1220,1080],[1510,930],[1770,760]], [[1770,760],[2040,920],[2210,1180]],
   [[1770,760],[1700,550],[1630,380]], [[1630,380],[1280,350],[960,400]],
   [[960,400],[680,350],[420,360]]
@@ -42,3 +42,12 @@ export const W2_ENEMIES = [
 ];
 export const W2_BOSS = { id:'shadow-thorn-king', level:25, hp:260, attack:12 };
 export const w2PlaceAt = (x,y) => W2_PLACES.find(p => Math.hypot(x-p.x,y-p.y) < p.r) || null;
+
+export const PET_VILLAGE={x:560,y:950,stage:2,name:{en:'Pet Village',ms:'Kampung Haiwan',zh:'宠物村'}};
+export const PET_STATIONS=[
+ {id:'adoption',x:430,y:870,emoji:'🐾',name:{en:'Adoption Centre',ms:'Pusat Pengambilan',zh:'领养中心'}},
+ {id:'nursery',x:690,y:870,emoji:'🏡',name:{en:'Pet Nursery',ms:'Taska Haiwan',zh:'宠物之家'}},
+ {id:'garden',x:430,y:1050,emoji:'🍎',name:{en:'Feeding Garden',ms:'Taman Makanan',zh:'喂食花园'}},
+ {id:'playground',x:690,y:1050,emoji:'🎾',name:{en:'Playground',ms:'Taman Permainan',zh:'游乐场'}},
+ {id:'training',x:560,y:760,emoji:'⭐',name:{en:'Training Arena',ms:'Arena Latihan',zh:'训练场'}}
+];

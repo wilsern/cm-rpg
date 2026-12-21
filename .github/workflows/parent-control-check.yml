@@ -1,0 +1,35 @@
+name: Parent Control integration
+on:
+  push:
+    branches: [hybrid-parent-control]
+  pull_request:
+    paths:
+      - 'src/parent-control/**'
+      - 'parent-control/**'
+      - 'supabase/**'
+      - 'tests/parent-control*'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_PASSWORD: integration-test, POSTGRES_DB: rpg_test }
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres -d rpg_test" --health-interval 5s --health-timeout 5s --health-retries 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tools/check-precache.mjs && node tests/parent-control-policy.mjs && node tests/world2-painted.mjs
+      - run: psql -h 127.0.0.1 -U postgres -d rpg_test -f tests/parent-control-db.sql
+        env: { PGPASSWORD: integration-test }
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright-core install --with-deps chromium
+      - run: node tests/e2e/world2-painted.mjs
+      - run: node tests/e2e/parent-control.mjs

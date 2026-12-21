@@ -1,3 +1,4 @@
+import { parentPreference } from '../parent-control/tablet.js';
 // Shows a question with its countdown and four answer buttons (V1's showQ / answer / tickTimer).
 // Change from V1, as asked on the voice call: fast answers no longer deal double damage. The countdown stays.
 import { G } from '../app/game-state.js';
@@ -19,7 +20,7 @@ export function resetQuiz() { qTok++; qEnd = 0; curQ = null; lock = false; }
 export function showQ(q, cb, secs) {
   const box = $('qbox'); if (!box) return;
   curQ = q; lock = false; onAns = cb;
-  const set = G.store.settings;
+  const set = parentPreference('learning', G.store.settings);
   qDur = secs ?? (set.time | 0);
   qEnd = qDur ? performance.now() + (qDur + (set.read ? 2 : 0)) * 1000 : 0;
   box.innerHTML = `${q.crit ? `<div class="crit">${esc(q.critText || t('q.crit'))}</div>` : ''}${q.top || ''}<div class="q"><div class="lbl">${esc(t('q.label', { s: t('subj.' + q.subj) }))}</div><div class="qt">${esc(q.text)}</div>${q.sub ? `<div class="qs">${esc(q.sub)}</div>` : ''}<button type="button" class="say" id="sayb">${SPK} ${esc(t('q.read'))}</button><div class="lbl" id="vnote" hidden></div></div>${qDur ? '<div class="timer"><i id="tfill"></i><span id="tsec"></span></div>' : ''}<div class="ans">${q.choices.map((c, i) => `<button type="button" class="a" data-i="${i}">${esc(c)}</button>`).join('')}</div><div class="msg" id="msg"></div>`;

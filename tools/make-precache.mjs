@@ -6,7 +6,7 @@ import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(fileURLToPath(new URL('.', import.meta.url)), '..');
-const INCLUDE_DIRS = ['src', 'assets', 'vendor'];
+const INCLUDE_DIRS = ['src', 'assets', 'vendor', 'parent-control'];
 const ROOT_FILES = ['index.html', 'manifest.webmanifest', 'build-info.js'];
 const SKIP = /(^|\/)(\.|tests\/|tools\/|legacy\/)|\.md$|\.LICENSE$|\.map$/;
 

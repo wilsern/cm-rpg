@@ -1,0 +1,25 @@
+import assert from 'node:assert/strict';
+import { dayKey, nextBedtime, policyStatus } from '../src/parent-control/policy.js';
+
+const at = value => Date.parse(value + '+08:00');
+const bed = { on: true, school: 1260, weekend: 1290, wake: 390, warn: true, days: 'sat-sun' };
+assert.equal(nextBedtime(bed, at('2026-12-20T21:05:00')).active, true);
+assert.equal(nextBedtime(bed, at('2026-12-19T21:05:00')).active, false);
+assert.equal(nextBedtime(bed, at('2026-12-21T06:29:00')).active, true);
+assert.equal(nextBedtime(bed, at('2026-12-21T06:30:00')).active, false);
+assert.equal(nextBedtime(bed, at('2026-12-20T21:05:00'), at('2026-12-20T21:10:00')).active, false);
+assert.equal(dayKey(at('2026-12-21T01:00:00'), 120), '2026-12-20');
+assert.equal(dayKey(at('2026-12-21T02:00:00'), 120), '2026-12-21');
+const daytime = at('2026-12-21T13:00:00');
+const snapshot = { family: { bed, play: { weekday: 30, weekend: 60, reset: 0 } }, device: {} };
+assert.equal(policyStatus(snapshot,daytime,1800).reason,'playtime');
+snapshot.device = { playDay:'2026-12-21', playExtra:15 };
+assert.equal(policyStatus(snapshot,daytime,1800).remaining,900);
+assert.equal(policyStatus(snapshot,at('2026-12-22T13:00:00'),1800).reason,'playtime');
+snapshot.device.sleepUntil = daytime + 1000;
+assert.equal(policyStatus(snapshot,daytime,0).reason,'bedtime');
+snapshot.family.locked = true;
+assert.equal(policyStatus(snapshot,daytime,0).reason,'locked');
+assert.equal(policyStatus({family:{locked:false},device:{locked:true}},daytime,0).reason,'locked');
+assert.equal(policyStatus(null,daytime,0).reason,null);
+console.log('PASS Malaysian bedtime schedules, post-midnight wake-up, limit resets, dated extensions and lock precedence');

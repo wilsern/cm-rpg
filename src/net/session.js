@@ -29,7 +29,7 @@ export const net = {
   setPartner(h) { if (!h) return; const o = net.partner; net.partner = Object.assign(o || { rx: h.x, ry: h.y, walk: 0 }, h, { at: performance.now() }); if (!o) render(); },
   myPose() {
     const p = P(), h = G.hero;
-    return { x: Math.round(h.x), y: Math.round(h.y), f: h.face, d: h.dir || 'front', w: !!(h.walk && G.mode === 'play'), b: G.foe ? G.foe.id : null, n: p.name.slice(0, 12), c: p.color, ch: p.char, l: p.lvl, s: p.stage, p: !!G.playing, pt: !!p.pet, r: p.round || 1, a: G.area || 'forest' };
+    return { x: Math.round(h.x), y: Math.round(h.y), f: h.face, d: h.dir || 'front', w: !!(h.walk && G.mode === 'play'), b: G.foe ? G.foe.id : null, n: p.name.slice(0, 12), c: p.color, ch: p.char, l: p.lvl, s: p.stage, p: !!G.playing, pt: !!p.pet, r: p.round || 1, a: G.area || 'forest', guardianLife: G.mode==='modal'&&document.getElementById('twinGuardianProgress')?Number(document.getElementById('twinGuardianProgress').dataset.life):null, guardianShield: G.mode==='modal'&&document.getElementById('twinGuardianProgress')?Number(document.getElementById('twinGuardianProgress').dataset.shield):null, guardianId: G.mode==='modal'?document.getElementById('twinGuardianProgress')?.dataset.battle||null:null, guardianHP: net.role==='host'&&G.mode==='modal'&&document.getElementById('twinGuardianProgress')?Number(document.getElementById('twinGuardianProgress').dataset.hp):null, guardianPet: G.mode==='modal' ? document.getElementById('twinGuardianProgress')?.dataset.pet||null : null, guardian: G.mode==='modal' && document.getElementById('twinGuardianProgress') ? Number(document.getElementById('twinGuardianProgress').dataset.step) : null, comboPet: G.mode==='modal' ? document.getElementById('twinComboReady')?.dataset.pet||null : null, rescue: G.mode==='modal' && !!document.getElementById('twinRescueReady'), gate: G.mode==='modal' && !!document.getElementById('twinGateReady'), race: G.mode==='modal' && document.getElementById('petRaceProgress') ? Number(document.getElementById('petRaceProgress').dataset.step) : null };
   },
   versionClash
 };
@@ -48,7 +48,7 @@ export function startNet(role) {
   setRemoteBed(null);
   if (G.isHost && G.playing && G.mons.filter(m => !m.boss).length < 6) { const hs = heroesList(); for (let k = 0; k < 10; k++) spawn(hs); }
   if (role === 'solo') { statusChanged('off'); return; }
-  if (role === 'host') { hostBegin(); hostWire(net); } else guestWire(net);
+  if (role === 'host') { hostBegin(code); hostWire(net); } else guestWire(net);
   net.pm.start(role, code, G.store.settings.peer);
 }
 

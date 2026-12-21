@@ -1,5 +1,6 @@
 // Parent Panel: V1's settings and answer records, plus (new in V2) a PIN lock, interface language,
 // save export/import, version, offline and install status. Notices, bedtime and Wake Lock come in M2.
+import { pairTablet, parentPreference, tabletConnection } from '../parent-control/tablet.js';
 import { G } from '../app/game-state.js';
 import { $, esc, ri, shade } from '../app/util.js';
 import { t, setLang, LANG_NAMES } from '../i18n/index.js';
@@ -50,6 +51,12 @@ onAct('pin-change', () => { G.store.settings.pin = null; save(); openModal(pinBo
 
 function showPanel() {
   const s = G.store.settings; G.menu = true;
+  const paired = tabletConnection();
+  const remoteSection = paired.configured ? `<h3>Remote Parent Control</h3>
+    <p>Pair this tablet with your Parent Dashboard. Codes expire after five minutes.</p>
+    <div class="row"><button type="button" class="btn2 small" data-act="parent-pair">Generate pairing code</button>
+    <a href="parent-control/" target="_blank" rel="noopener">Open Parent Dashboard</a></div>
+    <p id="remotePairMessage" role="status"></p>` : '';
   const b = s.bed, chk = on => (on ? 'checked' : '');
   const opt = (v, label, cur) => `<option value="${v}" ${String(v) === String(cur) ? 'selected' : ''}>${esc(label)}</option>`;
   const stats = G.store.players.map(p => `<div class="li"><b style="color:${shade(p.color, .4)}">${esc(p.name)}</b><span style="font-weight:400">${esc(t('pp.statLine', { lvl: p.lvl, k: p.kills, b: p.bosses || 0 }))}</span></div><div class="bars">${SUBJECTS.map(k => { const [c, tot] = p.stats[k] || [0, 0], pc = tot ? Math.round(c / tot * 100) : 0; return `<div class="brow"><span>${esc(t('subj.' + k))}</span><i><b style="width:${pc}%"></b></i><em>${esc(t('pp.correct', { c, t: tot }))}</em></div>`; }).join('')}</div>`).join('');
@@ -61,6 +68,8 @@ function showPanel() {
 <label class="f">${esc(t('pp.max'))} <select data-change="max">${[10, 20, 50, 100].map(v => opt(v, v, s.max)).join('')}</select></label>
 <label class="f">${esc(t('pp.time'))} <select data-change="time">${[0, 10, 15, 20, 30].map(v => opt(v, v ? t('pp.secs', { n: v }) : t('pp.noTimer'), s.time)).join('')}</select></label><p class="tip" style="margin-top:-4px">${esc(t('pp.timeTip'))}</p>
 <label class="chk"><input type="checkbox" data-change="read" ${s.read ? 'checked' : ''}> ${esc(t('pp.read'))}</label>
+<label class="chk"><input type="checkbox" data-change="world2RunAway" ${s.world2RunAway === true ? 'checked' : ''}> ${esc(({en:'World 2 · Allow Run Away',ms:'Dunia 2 · Benarkan lari',zh:'世界二 · 允许逃跑'})[s.lang] || 'World 2 · Allow Run Away')}</label>
+<p class="tip">${esc(({en:'Off by default. Finish each battle or puzzle you start. Applies to both heroes on this tablet.',ms:'Dimatikan secara lalai. Selesaikan setiap pertempuran atau teka-teki yang dimulakan. Untuk kedua-dua pemain pada tablet ini.',zh:'默认关闭。开始战斗或答题后必须完成。适用于本平板上的两位玩家。'})[s.lang] || 'Off by default. Finish each battle or puzzle you start.')}</p>
 <label class="chk"><input type="checkbox" data-change="comp" ${s.comp !== false ? 'checked' : ''}> ${esc(t('pp.comp'))}</label><p class="tip" style="margin-top:-4px">${esc(t('pp.compTip'))}</p>
 <label class="f">${esc(t('pp.bright'))} <select data-change="bright">${['dark', 'mid', 'bright'].map(v => opt(v, t('bright.' + v), s.bright)).join('')}</select></label>
 <h3>${esc(t('pp.sec.bed'))}</h3><p class="tip" id="bedSum"></p>
@@ -73,6 +82,7 @@ function showPanel() {
 <label class="chk"><input type="checkbox" data-change="notify" ${chk(s.notify)}> ${esc(t('pp.notify'))}</label><p class="badmsg" id="notifyMsg"></p>
 <div class="row" style="justify-content:flex-start"><button type="button" class="btn2 small" data-act="bed-plus">${esc(t('pp.bedPlus'))}</button><button type="button" class="btn2 small" data-act="bed-skip">${esc(t('pp.bedSkip'))}</button></div>
 <p class="tip">${esc(t('pp.bedTip'))}</p>
+${remoteSection}
 <h3>${esc(t('pp.sec.net'))}</h3><p class="tip">${esc(t('pp.familyTip'))}</p>
 <label class="f">${esc(t('pp.family'))} <input id="famIn" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(s.family || '')}"></label>
 <div class="row" style="justify-content:flex-start"><button type="button" class="btn2 small" data-act="fam-new">${esc(t('pp.newCode'))}</button><button type="button" class="btn small" data-act="fam-save">${esc(t('pp.saveCode'))}</button><span id="famMsg"></span></div>
@@ -94,7 +104,32 @@ function showPanel() {
   persist().then(ok => { const el = $('ppStore'); if (el) el.textContent = t(ok ? 'pp.storage.ok' : 'pp.storage.no'); });
   offlineReady().then(ok => { const el = $('ppOff'); if (el) el.textContent = t(ok ? 'pp.offline.ok' : 'pp.offline.no'); });
   appButtons();
+  if (paired.configured) {
+    const status = $('remotePairMessage');
+    status.textContent = paired.name ? paired.name + ' · ' + paired.state : paired.state;
+    if (paired.active) {
+      const lockedFields = [];
+      if (parentPreference('bed', null)) lockedFields.push('[data-change="bed"]','[data-act="bed-plus"]','[data-act="bed-skip"]');
+      if (parentPreference('learning', null)) lockedFields.push('[data-change="subj"]','[data-change="max"]','[data-change="time"]','[data-change="rotate"]','[data-change="read"]');
+      if (parentPreference('world2RunAway', null) !== null) lockedFields.push('[data-change="world2RunAway"]');
+      if (lockedFields.length) {
+        document.querySelectorAll(lockedFields.join(',')).forEach(el => { el.disabled = true; });
+        status.textContent += ' · Managed settings can be changed in the Parent Dashboard.';
+      }
+    }
+  }
 }
+onAct('parent-pair', async (_, button) => {
+  const line = $('remotePairMessage');
+  if (!G.menu || !line || button.disabled) return;
+  button.disabled = true;
+  try {
+    const { code } = await pairTablet();
+    if (line.isConnected) line.textContent = 'Enter this code in the Parent Dashboard: ' + code;
+  } catch (error) {
+    if (line.isConnected) line.textContent = error.message;
+  } finally { button.disabled = false; }
+});
 
 function appButtons() {
   const box = $('ppAppBtns'); if (!box) return; box.textContent = '';
@@ -199,6 +234,7 @@ onAct('isl-reset', a => {
   if (islSure !== i) { islSure = i; fillIsland(); return; }
   islSure = -1; p.isl = newIsl(); if (i === G.store.cur && G.area === 'island') { p.area = 'island'; } save(); questHud(); fillIsland();
 });
+onAct('change:world2RunAway', el => { G.store.settings.world2RunAway = el.checked; save(); });
 onAct('change:comp', el => { G.store.settings.comp = el.checked; save(); });
 onAct('change:bright', el => { G.store.settings.bright = el.value; save(); });
 export { closeModal };

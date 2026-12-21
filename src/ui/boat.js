@@ -25,7 +25,9 @@ export function openBoat() {
   };
   const lang = G.store?.settings?.lang || 'en';
   const [title, lead] = key ? [t(key), t(key + '.lead')] : copy[lang] || copy.en;
-  openModal(`<h2>${esc(title)}</h2>${BOAT}<p class="lead">${esc(lead)}</p><div class="row"><button type="button" class="btn" data-act="sail" data-arg="${to}">${esc(t('boat.go'))}</button><button type="button" class="btn2" data-act="close">${esc(t('boat.stay'))}</button></div>`);
+  const islandLabel = { en:'Paradise Island', ms:'Pulau Syurga', zh:'天堂岛' }[lang] || 'Paradise Island';
+  const extra = G.area === 'forest' && to === 'world2' && boatOpen(P()) ? `<button type="button" class="btn2" data-act="sail" data-arg="island">${esc(islandLabel)}</button>` : '';
+  openModal(`<h2>${esc(title)}</h2>${BOAT}<p class="lead">${esc(lead)}</p><div class="row"><button type="button" class="btn" data-act="sail" data-arg="${to}">${esc(t('boat.go'))}</button>${extra}<button type="button" class="btn2" data-act="close">${esc(t('boat.stay'))}</button></div>`);
 }
 
 // Two tablets (step I4): when the friend sails, offer to follow on a tap.

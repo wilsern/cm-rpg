@@ -19,7 +19,7 @@ try{
  },{sample,beta});
  const page=await ctx.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://localhost:8798/?test=1');await page.waitForFunction(()=>!!window.__cmrpg);
- assert.equal(await page.title(),'小勇士大冒险');
+ assert.equal(await page.title(),'Little Heroes’ Big Adventure');
  assert.equal(await page.locator('[data-act="play-world2"]').count(),0);
  const before=await page.evaluate(async()=>{
   const {G}=window.__cmrpg,{KEY_V1,KEY_V2}=await import('/src/systems/save-manager.js'),{hostId}=await import('/src/net/protocol.js'),{world2Unlocked}=await import('/src/world/world2-mission.js');

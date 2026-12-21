@@ -1,3 +1,4 @@
+import { petAssist, activePet } from '../systems/cards.js';
 import { G, P, float, burst } from '../app/game-state.js';
 import { W2_PLACES, W2_SPIRIT_LEAVES, W2_ENEMIES, W2_BOSS, PET_VILLAGE, PET_STATIONS } from './world2-map.js';
 import { WORLD2_STORY, world2Text, world2Chapter } from './world2-story.js';
@@ -176,7 +177,9 @@ onAct('w2Pick', arg => {
           const damage=answerDamage(q.player,(q.id==='shadow-king'?20:8)+Math.min(8,Math.max(0,atk(q.player)-1)),q);
           q.firstDone=true;
           q.power=q.armed?0:Math.min(POWER_MAX,q.power+1);
-          q.hp=Math.max(0,q.hp-damage*(q.charged?2:1));
+          const assist=petAssist(q.player);
+          q.hp=Math.max(0,q.hp-damage*(q.charged?2:1)-assist);
+          if(assist){const a=activePet(q.player);float(G.hero.x,G.hero.y-95,a.species.emoji+' +'+assist,'#c9f4a0');}
           q.armed=false;
           burst(G.hero.x,G.hero.y-45,28,q.player.char==='coco'?'#d8a0ff':q.player.char==='mimi'?'#9fe38a':'#ffd27a',140,.7,3);
           q.charged=false;

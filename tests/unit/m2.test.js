@@ -8,6 +8,8 @@ import { Retry } from '../../src/net/reconnect.js';
 import { host, hostBegin } from '../../src/net/host-authority.js';
 import { fix } from '../../src/systems/migrate-v1.js';
 import { V1_SAMPLE } from './migrate.test.js';
+import { world2Unlocked, world2State, world2Objective, claimSpiritLeaf, advanceWorld2, cleanWorld2 } from '../../src/world/world2-mission.js';
+import { newPlayer } from '../../src/characters/character-data.js';
 
 test('protocol: unknown or malformed messages are dropped', () => {
   eq(clean(null), null); eq(clean({ t: 'nope' }), null); eq(clean({ t: 'hit', e: 'x' }), null);
@@ -43,6 +45,23 @@ test('host session: same-family restart preserves reward sequence and dedupe IDs
 test('protocol: island rock-clear request is accepted, unknown island actions are dropped', () => {
   eq(clean({ t: 'isl', a: 'rock-clear' }).a, 'rock-clear');
   eq(clean({ t: 'isl', a: 'erase-world' }), null);
+});
+test('World 2: Paradise Island completion is required and unlock is per player', () => {
+  const a = newPlayer('A', '#e0453a', 'luna'), b = newPlayer('B', '#4388d8', 'mimi');
+  a.isl.claimed = ['arrive','elder','frag1','frag2','frag3','cave','guardian'];
+  eq(world2Unlocked(a), false, 'must return to the Elder and complete home objective');
+  a.isl.claimed.push('home');
+  eq(world2Unlocked(a), true); eq(world2Unlocked(b), false, 'second player stays locked');
+  eq(world2Objective(a), 'entrance'); eq(world2Objective(b), 'entrance');
+  ok(claimSpiritLeaf(a, 'leaf1')); ok(!claimSpiritLeaf(b, 'leaf1'));
+  eq(advanceWorld2(a, 'entrance'), [10,10]);
+  eq(advanceWorld2(a, 'fairy'), [20,15]);
+  eq(advanceWorld2(a, 'leaf1'), [30,20]);
+  eq(world2State(a).leaves, ['leaf1']);
+});
+test('World 2: save repair removes invalid leaves and recalculates sequential stage', () => {
+  const s = cleanWorld2({ claimed:['entrance','fairy','shadow-king','not-a-stage'], leaves:['leaf1','bad','leaf1'], sideQuests:['side-mushroom','<script>'], bossDefeated:false });
+  eq([s.stage,s.claimed,s.leaves,s.sideQuests,s.bossDefeated], [2,['entrance','fairy'],['leaf1'],['side-mushroom'],false]);
 });
 test('reconnect: 5 tries, 3 seconds apart', () => {
   const r = new Retry(); eq(r.gap, 3000); let n = 0; while (r.next()) n++; eq(n, 5);

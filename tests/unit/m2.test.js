@@ -202,3 +202,28 @@ test('Legendary vault protects full bags and prevents duplicate rewards',()=>{
  p.bag.pop();ok(claimTwinLegendary(p,item));eq(p.gold,100);
  eq(claimTwinLegendary(p,item),false);
 });
+
+import { makeLegendaryWeapon, itemName } from '../../src/combat/loot.js';
+import { legendaryEquipped, legendarySpecialDamage } from '../../src/characters/classes.js';
+
+test('Guardian wire fields reject invalid health, shields and battle identifiers',()=>{
+ const h=cleanWorld2Pose({x:1,y:1,a:'world2',guardianId:'g-test',guardian:5,guardianHP:0,guardianLife:1,guardianShield:2,guardianPet:'leaf'});
+ eq([h.guardianId,h.guardian,h.guardianHP,h.guardianLife,h.guardianShield,h.guardianPet],['g-test',5,0,1,2,'leaf']);
+ const bad=cleanWorld2Pose({x:1,y:1,guardianId:'<bad>',guardian:6,guardianHP:-1,guardianLife:0,guardianShield:3,guardianPet:'unknown'});
+ eq([bad.guardianId,bad.guardian,bad.guardianHP,bad.guardianLife,bad.guardianShield,bad.guardianPet],[null,null,null,null,null,null]);
+});
+test('Legendary weapon names, class matching and special damage',()=>{
+ for(const [char,name] of [['luna','Celestial Sword'],['mimi','Moonlight Bow'],['coco','Starlight Staff']]){
+  const p=newPlayer('Hero','#ffffff',char),w=makeLegendaryWeapon(p);
+  eq([w.s,w.r,w.legend,itemName(w,'en')],['weapon',3,char,name]);
+  p.eq.weapon=w;ok(legendaryEquipped(p));
+  eq(legendarySpecialDamage(p,20,{armed:true,firstDone:true}),70);
+  eq(legendarySpecialDamage(p,20,{armed:false,firstDone:true}),20);
+  p.char=char==='luna'?'mimi':'luna';eq(legendaryEquipped(p),false);
+  eq(legendarySpecialDamage(p,20,{armed:true,firstDone:true}),60);
+ }
+});
+test('Legendary identity survives save migration',()=>{
+ const d=structuredClone(V1_SAMPLE);d.players[0].bag=[makeLegendaryWeapon({char:'coco',lvl:15})];
+ const p=fix(d).players[0];eq(p.bag[0].legend,'coco');eq(itemName(p.bag[0],'en'),'Starlight Staff');
+});

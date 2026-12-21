@@ -1,8 +1,8 @@
 import { G, P, float, burst } from '../app/game-state.js';
 import { W2_PLACES, W2_SPIRIT_LEAVES, W2_ENEMIES, W2_BOSS } from './world2-map.js';
 import { WORLD2_STORY, world2Text, world2Chapter } from './world2-story.js';
-import { world2Objective, world2RoomOpen, visitWorld2Room, claimSpiritLeaf, advanceWorld2 } from './world2-mission.js';
-import { getLang } from '../i18n/index.js';
+import { world2Doors, world2SideQuestAvailable, claimWorld2SideQuest, world2Objective, world2RoomOpen, visitWorld2Room, claimSpiritLeaf, advanceWorld2 } from './world2-mission.js';
+import { getLang, t } from '../i18n/index.js';
 import { save } from '../systems/save-manager.js';
 import { gainXp } from '../combat/rewards.js';
 import { hud, questHud, toast } from '../ui/hud.js';
@@ -16,8 +16,8 @@ const PLACE_BY_STAGE = { entrance:'entrance', fairy:'village', ruins:'ruins', 's
 let active = null;
 const lang = () => getLang();
 const txt = v => world2Text(v, lang());
-function reward(id) {
-  const pay = advanceWorld2(P(), id); if (!pay) return false;
+function reward(id,side) {
+  const pay = side ? (claimWorld2SideQuest(P(),side.id) && side.reward) : advanceWorld2(P(), id); if (!pay) return false;
   const [xp,gold] = pay; P().gold += gold; gainXp(xp);
   save(); hud(); questHud(); fanfare();
   float(G.hero.x,G.hero.y-130,'+'+xp+' XP  +'+gold+' gold','#ffe27a');
@@ -32,8 +32,7 @@ function openChapter(id) {
   const room = WORLD2_STORY.rooms.find(r=>r.id===roomId);
   const intro = id==='entrance' ? txt(WORLD2_STORY.guide.intro) : txt(chapter.dialogue);
   const action=({entrance:{en:'Begin journey',ms:'Mulakan perjalanan',zh:'开始旅程'},fairy:{en:'Tune the Moon Bell',ms:'Laraskan Loceng Bulan',zh:'调校月亮钟'},ruins:{en:'Restore the runes',ms:'Pulihkan rune',zh:'修复符文'}}[id]||{});
-  const later=({en:'Later',ms:'Nanti',zh:'稍后'})[lang()]||'Later';
-  openModal(`<h2>${esc(id==='entrance'?txt(WORLD2_STORY.guide.name):txt(chapter.title))}</h2><p class="lead">${esc(intro)}</p><p>${esc(txt(chapter.goal))}</p><p class="tip">${esc(txt(room.feature))}</p><div class="row"><button type="button" class="btn" data-act="w2Continue">${esc(action[lang()]||action.en)}</button><button type="button" class="btn2" data-act="close">${esc(later)}</button></div>`);
+  openModal(`<h2>${esc(id==='entrance'?txt(WORLD2_STORY.guide.name):txt(chapter.title))}</h2><p class="lead">${esc(intro)}</p><p>${esc(txt(chapter.goal))}</p><p class="tip">${esc(txt(room.feature))}</p><div class="row"><button type="button" class="btn" data-act="w2Continue">${esc(action[lang()]||action.en)}</button>${id==='entrance' ? `<button type="button" class="btn2" data-act="close">${local('Later','Nanti','稍后')}</button>` : exitButton()}</div>`);
 }
 onAct('w2Continue',()=>{
   if(!active)return;
@@ -50,11 +49,35 @@ const notes = [
 const runes = ['☀', '☾', '★'];
 const local = (en,ms,zh) => txt({en,ms,zh});
 let puzzle = null;
-function startPuzzle(id) {
+function exitButton() {
+  return G.store.settings.world2RunAway === true
+    ? `<button type="button" class="btn2" data-act="w2Run">${esc(t('battle.run'))}</button>` : '';
+}
+onAct('w2Run', () => {
+  if (G.area!=='world2' || G.mode!=='modal' || G.store.settings.world2RunAway!==true || (!active && !puzzle)) return;
+  active=null;
+  puzzle=null;
+  closeModal();
+});
+const sideChallenge = {
+  'side-mushroom':'mushroom-sprite', 'side-wolf':'forest-wolf',
+  'side-grotto':'leaf1', 'side-ruins':'leaf2',
+  'side-lake':'leaf4', 'side-sprite':'fairy'
+};
+let lastDoor=null;
+onAct('w2Enter',id=>{
+  if(G.area!=='world2'||G.mode!=='modal'||id!==lastDoor) return;
+  const door=world2Doors(P(),W2_PLACES).find(d=>d.quest.id===id);
+  if(!door) return;
+  visitWorld2Room(P(),door.room.id);
+  save();
+  startPuzzle(sideChallenge[id],door.quest);
+});
+function startPuzzle(id,side=null) {
   const sequence = runes.map(() => Math.floor(Math.random()*runes.length));
   const enemy = id==='leaf3' ? W2_ENEMIES.find(e=>e.id==='thorn-beetle')
-    : id==='shadow-king' ? W2_BOSS : null;
-  puzzle = { enemy, hp:enemy?.hp, hearts:enemy?.attack*3, charged:false, id, player:P(), step:0, nests:[true,false,true], sequence, preview:true };
+    : id==='shadow-king' ? W2_BOSS : W2_ENEMIES.find(e=>e.id===id);
+  puzzle = { side, enemy, hp:enemy?.hp, hearts:enemy?.attack*3, charged:false, id, player:P(), step:0, nests:[true,false,true], sequence, preview:true };
   showPuzzle();
 }
 function showPuzzle(feedback='') {
@@ -63,7 +86,9 @@ function showPuzzle(feedback='') {
   if (puzzle.enemy) {
     const {hp,hearts,enemy,charged} = puzzle;
     const danger = step%2===1;
-    prompt = (id==='leaf3' ? local('Thorn Beetle','Kumbang Duri','荆棘甲虫') :
+    prompt = (id==='forest-wolf' ? local('Forest Wolf','Serigala Hutan','森林狼') :
+      id==='mushroom-sprite' ? local('Mushroom Sprite','Semangat Cendawan','蘑菇精灵') :
+      id==='leaf3' ? local('Thorn Beetle','Kumbang Duri','荆棘甲虫') :
       local('Shadow Thorn King','Raja Duri Bayang','暗影荆棘王')) +
       ' · HP ' + hp + '/' + enemy.hp + ' · ' + '♥'.repeat(hearts/enemy.attack);
     feedback = !hearts ? local('Rest and try again!','Berehat dan cuba lagi!','休息一下，再试一次！')
@@ -93,26 +118,27 @@ function showPuzzle(feedback='') {
     prompt = sequence.map((v,i)=>i<step?runes[v]:'?').join(' → ');
     labels = runes;
   }
-  const chapter = world2Chapter(id);
+  const room = puzzle.side && WORLD2_STORY.rooms.find(r=>r.id===puzzle.side.room);
+  const chapter = room ? {title:room.name,dialogue:room.feature} : world2Chapter(id);
   const buttons = labels.map((label,i)=>
     `<button type="button" class="btn" data-act="w2Pick" data-arg="${i}">${esc(String(label))}</button>`).join('');
   openModal(`<h2>${esc(txt(chapter.title))}</h2>
     <p>${esc(txt(chapter.dialogue))}</p>
     <h2>${esc(prompt)}</h2><p role="status">${esc(feedback)}</p>
     <div class="row">${buttons}</div>
-    <div class="row"><button type="button" class="btn2" data-act="close">${local('Later','Nanti','稍后')}</button></div>`);
+    <div class="row">${exitButton()}</div>`);
 }
 onAct('w2Pick', arg => {
   const q = puzzle, i = Number(arg);
   if (!q || G.area!=='world2' || G.mode!=='modal' || q.player!==P() ||
-      world2Objective(P())!==q.id || !Number.isInteger(i) || i<0 || i>(q.id==='ruins'?3:2)) return;
+      (q.side ? !world2SideQuestAvailable(P(),q.side.id) : world2Objective(P())!==q.id) || !Number.isInteger(i) || i<0 || i>(q.id==='ruins'?3:2)) return;
   const retry = local('Try again','Cuba lagi','再试一次');
   if (q.enemy) {
-    if (!q.hearts) return startPuzzle(q.id);
+    if (!q.hearts) return startPuzzle(q.id,q.side);
     if (i>1) return;
     const danger = q.step%2===1;
     if (i===0) {
-      const damage = q.id==='leaf3' ? 8 : 20;
+      const damage = q.id==='shadow-king' ? 20 : 8;
       q.hp = Math.max(0,q.hp-damage*(q.charged?2:1));
       q.charged=false;
       if (danger && q.hp) q.hearts-=q.enemy.attack;
@@ -146,6 +172,7 @@ onAct('w2Pick', arg => {
   }
   puzzle=null;
   closeModal();
+  if(q.side) return reward(q.id,q.side);
   const leaf = W2_SPIRIT_LEAVES.find(l=>l.id===q.id);
   if (leaf) collectLeaf(leaf);
   else if (reward(q.id) && q.id==='shadow-king' && G.mode==='play') {
@@ -168,6 +195,18 @@ export function world2Tick() {
   const p=P(), hero=G.hero, objective=world2Objective(p);
   // Collect the Spirit Leaves by walking close to their glowing markers, in story order.
   puzzle=null;
+  active=null;
+  const door=world2Doors(p,W2_PLACES).find(d=>Math.hypot(hero.x-d.x,hero.y-d.y)<38);
+  if(!door) lastDoor=null;
+  else if(lastDoor!==door.quest.id) {
+    const {quest,room}=door;
+    lastDoor=quest.id;
+    openModal(`<h2>★ ${esc(txt(room.name))}</h2><p>${esc(txt(room.feature))}</p>
+      <p>+${quest.reward[0]} XP · 🪙 ${quest.reward[1]}</p>
+      <div class="row"><button class="btn" data-act="w2Enter" data-arg="${quest.id}">${local('Enter','Masuk','进入')}</button>
+      <button class="btn2" data-act="close">${local('Later','Nanti','稍后')}</button></div>`);
+    return true;
+  }
   const leaf=W2_SPIRIT_LEAVES.find(l=>Math.hypot(hero.x-l.x,hero.y-l.y)<42&&!p.w2?.leaves?.includes(l.id));
   if (!leaf || leaf.id!==objective) lastLeaf=null;
   else {

@@ -1,9 +1,10 @@
+import { makeItem, itemName } from '../combat/loot.js';
 // Card album and the pet screen (M4). Each card shows the monster and its name in Chinese, Malay and English,
 // each with a read-aloud button, whatever the interface language.
 import { G, P } from '../app/game-state.js';
 import { esc } from '../app/util.js';
 import { t, LANGS, LANG_NAMES, getLang } from '../i18n/index.js';
-import { ALL_CARDS, MONSTER_CARDS, petReady, PET_SPECIES, adoptPet, trainPet, petEvolution, earnTreat, feedPet, playPet, renamePet, activePet, HOME_OPTIONS, cleanPetHome, decoratePetHome, bathePet, finishPetRace, PET_TREASURES, claimPetTreasure, PET_POWERS, petTreasureGold, claimTwinGate, claimTwinRescue, claimTwinGuardian } from '../systems/cards.js';
+import { ALL_CARDS, MONSTER_CARDS, petReady, PET_SPECIES, adoptPet, trainPet, petEvolution, earnTreat, feedPet, playPet, renamePet, activePet, HOME_OPTIONS, cleanPetHome, decoratePetHome, bathePet, finishPetRace, PET_TREASURES, claimPetTreasure, PET_POWERS, petTreasureGold, claimTwinGate, claimTwinRescue, claimTwinGuardian, claimTwinLegendary } from '../systems/cards.js';
 import { save } from '../systems/save-manager.js';
 import { makeQ } from '../learning/questions.js';
 import { showQ, later, setMsg } from './quiz.js';
@@ -110,6 +111,7 @@ export function openPetStation(id){
  if(id==='twin-rescue')return twinRescue();
  if(id==='twin-combo')return twinCombo();
  if(id==='twin-guardian')return twinGuardian();
+ if(id==='twin-legendary')return twinLegendary();
  if(id.startsWith('hunt-'))return treasureHunt(id.slice(5));
  if(!pet||!P().sanctuary?.pets?.[pet]||id==='adoption')return sanctuary();
  if(id==='garden'){if(feedPet(P(),pet)){save();fanfare();}return sanctuary();}
@@ -308,3 +310,18 @@ onAct('guardian-check',()=>{
  const won=claimTwinGuardian(q.p),saved=won?save():true;if(won)fanfare();
  openModal(`<h2>🏆 ${esc(pl('Guardian defeated!','Penjaga ditewaskan!','守护者已击败！'))}</h2><p id="twinGuardianProgress" data-step="5">❤️ 0/100</p><p>${won?'🪙 +80 · 🍎 +3':esc(pl('Reward already collected','Ganjaran sudah dituntut','奖励已领取'))}</p><p>${esc(saved?pl('Wait here until your twin collects her reward.','Tunggu kembar menuntut ganjaran.','请等待姐妹领取奖励。'):pl('Save failed. Tell a parent.','Gagal menyimpan. Beritahu ibu bapa.','保存失败，请告诉家长。'))}</p><button class="btn" data-act="close">${esc(t('btn.close'))}</button>`);
 });
+
+function twinLegendary(){
+ const p=P(),eligible=!!activePet(p)&&p.sanctuary.guardianClaimed&&(p.w2?.stage||0)>=2,claimed=eligible&&p.sanctuary.legendaryClaimed,full=p.bag.length>=12;
+ openModal(`<h2>🏆 ${esc(pl('Twin Legendary Vault','Peti Legenda Kembar','姐妹传奇宝库'))}</h2><p>${esc(!eligible?pl('Defeat the Twin Guardian first.','Tewaskan Penjaga Kembar dahulu.','请先击败姐妹守护者。'):claimed?pl('Legendary adventure completed!','Pengembaraan legenda selesai!','传奇冒险已完成！'):full?pl('Your bag is full. Free one slot and return.','Beg penuh. Kosongkan satu ruang dan kembali.','背包已满，请腾出一格后返回。'):pl('Claim a legendary weapon, 100 gold and three pet treats.','Tuntut senjata legenda, 100 emas dan tiga makanan haiwan.','领取传奇武器、100金币和三个宠物零食。'))}</p>${eligible&&!claimed&&!full?'<button class="btn" data-act="twin-legendary-claim">'+esc(pl('Open treasure','Buka harta','开启宝藏'))+'</button>':''}<button class="btn2" data-act="close">${esc(t('btn.close'))}</button>`);
+}
+onAct('twin-legendary-claim',()=>{
+ const p=P();if(G.area!=='world2'||!activePet(p)||!p.sanctuary.guardianClaimed||p.sanctuary.legendaryClaimed||p.bag.length>=12)return twinLegendary();
+ const item=makeItem(Math.min(25,Math.max(15,p.lvl)),3);
+ item.s='weapon';item.b=Math.floor(Math.random()*5);item.name=itemName(item,'zh');
+ const oldGold=p.gold,oldTreats=p.sanctuary.pets[p.sanctuary.active].treats;
+ if(!claimTwinLegendary(p,item))return twinLegendary();
+ if(!save()){p.bag=p.bag.filter(x=>x!==item);p.gold=oldGold;p.sanctuary.pets[p.sanctuary.active].treats=oldTreats;p.sanctuary.legendaryClaimed=false;openModal(`<h2>${esc(pl('Save failed','Gagal menyimpan','保存失败'))}</h2><p>${esc(pl('Try again or tell a parent.','Cuba lagi atau beritahu ibu bapa.','请重试或告诉家长。'))}</p><button class="btn" data-act="twin-legendary-retry">${esc(pl('Retry','Cuba lagi','重试'))}</button></div>`);return;}
+ fanfare();openModal(`<h2>🏆 ${esc(pl('Legendary adventure completed!','Pengembaraan legenda selesai!','传奇冒险已完成！'))}</h2><p>⚔️ ${esc(itemName(item))}</p><p>🪙 +100 · 🍎 +3</p><button class="btn" data-act="close">${esc(t('btn.close'))}</button>`);
+});
+onAct('twin-legendary-retry',twinLegendary);

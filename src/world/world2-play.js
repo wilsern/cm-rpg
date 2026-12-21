@@ -3,6 +3,8 @@ import { W2_PLACES, W2_SPIRIT_LEAVES, W2_ENEMIES, W2_BOSS } from './world2-map.j
 import { WORLD2_STORY, world2Text, world2Chapter } from './world2-story.js';
 import { world2Doors, world2SideQuestAvailable, claimWorld2SideQuest, world2Objective, world2RoomOpen, visitWorld2Room, claimSpiritLeaf, advanceWorld2 } from './world2-mission.js';
 import { getLang, t } from '../i18n/index.js';
+import { makeQ } from '../learning/questions.js';
+import { showQ, setMsg, later } from '../ui/quiz.js';
 import { save } from '../systems/save-manager.js';
 import { gainXp } from '../combat/rewards.js';
 import { hud, questHud, toast } from '../ui/hud.js';
@@ -134,14 +136,32 @@ onAct('w2Pick', arg => {
       (q.side ? !world2SideQuestAvailable(P(),q.side.id) : world2Objective(P())!==q.id) || !Number.isInteger(i) || i<0 || i>(q.id==='ruins'?3:2)) return;
   const retry = local('Try again','Cuba lagi','再试一次');
   if (q.enemy) {
+    if (q.answering) return;
     if (!q.hearts) return startPuzzle(q.id,q.side);
     if (i>1) return;
     const danger = q.step%2===1;
     if (i===0) {
-      const damage = q.id==='shadow-king' ? 20 : 8;
-      q.hp = Math.max(0,q.hp-damage*(q.charged?2:1));
-      q.charged=false;
-      if (danger && q.hp) q.hearts-=q.enemy.attack;
+      q.answering=true;
+      openModal(`<h2>${esc(local('Answer to attack','Jawab untuk menyerang','答对才能攻击'))}</h2><p>HP ${q.hp}/${q.enemy.hp}</p><div id="qbox"></div><div class="row">${exitButton()}</div>`);
+      showQ(makeQ(), ok => {
+        if (puzzle!==q || q.player!==P() || G.area!=='world2') return;
+        if (ok) {
+          const damage=q.id==='shadow-king'?20:8;
+          q.hp=Math.max(0,q.hp-damage*(q.charged?2:1));
+          q.charged=false;
+          if (danger && q.hp) q.hearts=Math.max(0,q.hearts-q.enemy.attack);
+        } else q.hearts=Math.max(0,q.hearts-q.enemy.attack);
+        q.step++;
+        save();
+        setMsg(ok?local('Attack successful!','Serangan berjaya!','攻击成功！'):local('Try again!','Cuba lagi!','再试一次！'),ok?'good':'bad');
+        later(()=>{
+          if(puzzle!==q || q.player!==P() || G.area!=='world2') return;
+          q.answering=false;
+          if(q.hp) showPuzzle();
+          else finishPuzzle(q);
+        },1000);
+      });
+      return;
     } else if (danger) q.charged=true;
     q.step++;
     if (q.hp) return showPuzzle();
@@ -170,6 +190,10 @@ onAct('w2Pick', arg => {
     beep([523,659,784][q.step],.14);
     if (++q.step<3) return showPuzzle();
   }
+  finishPuzzle(q);
+});
+function finishPuzzle(q) {
+  if(puzzle!==q || q.player!==P()) return;
   puzzle=null;
   closeModal();
   if(q.side) return reward(q.id,q.side);
@@ -181,7 +205,7 @@ onAct('w2Pick', arg => {
       <p class="lead">${esc(txt(WORLD2_STORY.guide.complete))}</p>
       <button class="btn" data-act="close">${local('Continue','Teruskan','继续')}</button>`);
   }
-});
+}
 
 let lastPlace=null, lastLeaf=null;
 function collectLeaf(leaf) {

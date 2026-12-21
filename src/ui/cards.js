@@ -3,7 +3,7 @@
 import { G, P } from '../app/game-state.js';
 import { esc } from '../app/util.js';
 import { t, LANGS, LANG_NAMES, getLang } from '../i18n/index.js';
-import { ALL_CARDS, MONSTER_CARDS, petReady, PET_SPECIES, adoptPet, trainPet, petEvolution, earnTreat, feedPet, playPet, renamePet, activePet, HOME_OPTIONS, cleanPetHome, decoratePetHome, bathePet, finishPetRace, PET_TREASURES, claimPetTreasure, PET_POWERS, petTreasureGold } from '../systems/cards.js';
+import { ALL_CARDS, MONSTER_CARDS, petReady, PET_SPECIES, adoptPet, trainPet, petEvolution, earnTreat, feedPet, playPet, renamePet, activePet, HOME_OPTIONS, cleanPetHome, decoratePetHome, bathePet, finishPetRace, PET_TREASURES, claimPetTreasure, PET_POWERS, petTreasureGold, claimTwinGate } from '../systems/cards.js';
 import { save } from '../systems/save-manager.js';
 import { makeQ } from '../learning/questions.js';
 import { showQ, later, setMsg } from './quiz.js';
@@ -106,6 +106,7 @@ export function openPetStation(id){
  const pet=P().sanctuary?.active;
  if(id==='nursery')return petHome();
  if(id==='race')return raceStart();
+ if(id==='twin-gate')return twinGate();
  if(id.startsWith('hunt-'))return treasureHunt(id.slice(5));
  if(!pet||!P().sanctuary?.pets?.[pet]||id==='adoption')return sanctuary();
  if(id==='garden'){if(feedPet(P(),pet)){save();fanfare();}return sanctuary();}
@@ -183,3 +184,31 @@ function treasureHunt(id){
  });
  }next();
 }
+
+let gateRun=null;
+function twinGate(){
+ const p=P(),a=activePet(p);
+ gateRun=null;
+ if(!a||(p.w2?.stage||0)<2)return sanctuary();
+ openModal(`<h2>💎 ${esc(pl('Twin Crystal Gate','Pintu Kristal Kembar','姐妹水晶门'))}</h2><p>${esc(pl('Both tablets must connect and each player must answer three questions.','Kedua-dua tablet mesti bersambung dan setiap pemain menjawab tiga soalan.','两台平板连接后，每人答对三题。'))}</p><p>${p.sanctuary.gateClaimed?'✓ '+esc(pl('Reward already collected','Ganjaran sudah dituntut','奖励已领取')):''}</p><button class="btn" data-act="twin-gate-start">${esc(pl('Activate crystal','Aktifkan kristal','激活水晶'))}</button><button class="btn2" data-act="close">${esc(t('btn.close'))}</button>`);
+}
+onAct('twin-gate-start',()=>{
+ const p=P();if(!activePet(p)||(p.w2?.stage||0)<2||G.area!=='world2')return;
+ if(!partnerHere()||net.partner.a!=='world2'){twinGate();return;}
+ const q=gateRun={p,step:0,conn:net.pm.conn};
+ function next(){
+ if(gateRun!==q||P()!==p||G.area!=='world2')return;
+ if(q.step===3){gateReady(q);return;}
+ openModal(`<h2>💎 ${esc(pl('Crystal challenge','Cabaran kristal','水晶挑战'))} ${q.step+1}/3</h2><div id="qbox"></div><button class="btn2" data-act="close">${esc(t('btn.cancel'))}</button>`);
+ showQ(makeQ(),ok=>{if(gateRun!==q||P()!==p)return;if(ok)q.step++;setMsg(ok?pl('Crystal charging!','Kristal dicas!','水晶充能！'):pl('Try again','Cuba lagi','再试一次'),ok?'good':'bad');later(next,800);});
+ }next();
+});
+function gateReady(q){
+ openModal(`<h2>💎 ${esc(pl('Your crystal is ready!','Kristal anda sedia!','你的水晶已激活！'))}</h2><p id="twinGateReady">💎 + 💎</p><p>${esc(pl('Wait for your twin, then check the gate. Stay on this screen until both have collected their rewards.','Tunggu kembar, kemudian semak pintu. Kekal di skrin sehingga kedua-duanya menuntut ganjaran.','等待姐妹完成，再检查大门。双方领取奖励前请留在此页面。'))}</p><button class="btn" data-act="twin-gate-check">${esc(pl('Check gate','Semak pintu','检查大门'))}</button><button class="btn2" data-act="close">${esc(t('btn.close'))}</button>`);
+}
+onAct('twin-gate-check',()=>{
+ const q=gateRun;if(!q||q.p!==P()||q.step!==3||G.area!=='world2'||!document.getElementById('twinGateReady'))return;
+ if(q.conn!==net.pm.conn||!partnerHere()||net.partner.a!=='world2'||!net.partner.gate){gateReady(q);return;}
+ const won=claimTwinGate(q.p);if(won){save();fanfare();}
+ openModal(`<h2>🏆 ${esc(pl('Twin gate opened!','Pintu kembar dibuka!','姐妹之门开启！'))}</h2><p id="twinGateReady">💎 💎</p><p>${won?'🪙 +30 · 🍎 +1':esc(pl('Reward already collected','Ganjaran sudah dituntut','奖励已领取'))}</p><p>${esc(pl('Stay here until your twin collects her reward.','Tunggu sehingga kembar menuntut ganjaran.','请等待姐妹领取奖励。'))}</p><button class="btn" data-act="close">${esc(t('btn.close'))}</button>`);
+});

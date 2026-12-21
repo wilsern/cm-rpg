@@ -35,7 +35,16 @@ export function useRenderer(want) {
   return switching;
 }
 
-export const draw = () => impl.draw();
+export const draw = () => {
+  // World 2's first environment is intentionally 2D. Release the heavier WebGL scene on entry
+  // so tablets with limited memory never show the wrong world or retain two renderers.
+  if (G.area === 'world2' && kind === 'three') {
+    try { impl.dispose(); } catch (e) { /* renderer may already be disposed */ }
+    impl = r2d; kind = 'canvas';
+    document.body.dataset.renderer = kind; G.renderer = kind;
+  }
+  return impl.draw();
+};
 export const screenToWorld = (x, y) => impl.screenToWorld(x, y);
 export const drawPortrait = () => r2d.drawPortrait();
 // Joystick direction (screen up = -y) to world direction: 2D is the identity; 3D turns it by the camera's angle.

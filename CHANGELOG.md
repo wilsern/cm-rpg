@@ -1,5 +1,27 @@
 # Changelog
 
+## 2.5.0 — 2026-12-22 — Enchanted Forest stable release
+
+- World 2: eight story missions, sixteen optional rooms, painted forest assets and a final boss.
+- Shared Twin Rune Trial and animated pet feeding, training, racing and illustrated Pet House.
+- Production save keys, family codes, PWA identity and normal Paradise Island prerequisite retained. Beta saves remain separate.
+- Production browser regression tests and automated offline checks gate this release.
+
+## 2.2.3-netfix — 2026-12-21 — Multiplayer and island mission stability
+
+### Fixed
+
+- Same-family host network retries retain the logical session ID, reward sequence, reward replay log, and processed guest-event IDs. Changing the family code starts a clean host session.
+- Increased the in-memory reward replay window from 50 to 500 messages and processed-event deduplication from 500 to 5,000 IDs.
+- Island kill rewards and mission objectives now settle when the guest is in a menu or reconnecting, not only while actively walking.
+- The guest informs the host when its saved mission has cleared the Rock Guardians; the host removes any remaining group members and stops respawning them.
+
+### Validation
+
+- Added browser unit coverage for same-family host restart retention, family-code reset, and the validated island request.
+- Desktop/browser and real Android tablet reconnect tests remain required before merging/deploying this branch.
+
+
 ## 2.1.0-m3 — 2026-12-19 — Milestone 3: 3D renderer (heroes still temporary)
 
 You reported M1, M2 and M4 as "all good" on 19 Dec. The tablet measurements in the plan (FPS, battery, heat) have not been recorded yet.

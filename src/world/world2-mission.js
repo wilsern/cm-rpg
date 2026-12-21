@@ -1,6 +1,7 @@
 // World 2 mission progression. State is stored per player, never shared between tablet profiles.
 import { complete as paradiseComplete } from './mission.js';
 import { W2_SPIRIT_LEAVES } from './world2-map.js';
+import { WORLD2_STORY } from './world2-story.js';
 export const W2_STAGES = ['entrance','fairy','leaf1','leaf2','leaf3','ruins','leaf4','shadow-king'];
 export const W2_REWARDS = {
   entrance:[10,10], fairy:[20,15], leaf1:[30,20], leaf2:[35,25], leaf3:[40,30],
@@ -40,8 +41,24 @@ export function advanceWorld2(p,id) {
   if(id==='shadow-king') s.bossDefeated=true;
   return W2_REWARDS[id] || null;
 }
+export function world2RoomOpen(p,roomId) {
+  if (!world2Unlocked(p)) return false;
+  const room = WORLD2_STORY.rooms.find(r => r.id === roomId);
+  if (!room) return false;
+  const placeIndex = ['entrance','village','mushroom','lake','crystal','ruins','canopy','heart'].indexOf(room.place);
+  return placeIndex >= 0 && world2State(p).stage >= Math.min(placeIndex, 7);
+}
+export function visitWorld2Room(p,roomId) {
+  if (!world2RoomOpen(p,roomId)) return false;
+  const s=world2State(p); if(s.rooms.includes(roomId)) return false;
+  s.rooms.push(roomId); return true;
+}
+export function world2SideQuestAvailable(p,id) {
+  const q = WORLD2_STORY.sideQuests.find(x => x.id === id);
+  return !!q && world2RoomOpen(p,q.room) && !world2State(p).sideQuests.includes(id);
+}
 export function claimWorld2SideQuest(p,id) {
-  if(!world2Unlocked(p) || !/^side-[a-z-]{2,24}$/.test(id)) return false;
+  if(!world2SideQuestAvailable(p,id)) return false;
   const s=world2State(p); if(s.sideQuests.includes(id)||s.sideQuests.length>=6) return false;
   s.sideQuests.push(id); return true;
 }

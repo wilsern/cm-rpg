@@ -33,9 +33,13 @@ let lastPa = null;
 export function followTick() {
   const pt = partnerSrc.get(); if (!pt) { lastPa = null; return; }
   const pa = pt.a === 'island' ? 'island' : pt.a === 'world2' ? 'world2' : 'forest';
-  if (lastPa && pa !== lastPa && pa !== (G.area || 'forest') && G.mode === 'play' && G.playing && (pa === 'forest' || boatOpen())) {
-    const lead = t(pa === 'island' ? 'travel.island' : 'travel.forest', { n: pt.n });
-    openModal(`<h2>${esc(t(pa === 'island' ? 'boat.toIsland' : 'boat.toForest'))}</h2>${BOAT}<p class="lead">${esc(lead)}</p><div class="row"><button type="button" class="btn" data-act="sail" data-arg="${pa}">${esc(t('travel.follow'))}</button><button type="button" class="btn2" data-act="close">${esc(t('travel.stay'))}</button></div>`);
+  if (lastPa && pa !== lastPa && pa !== (G.area || 'forest') && G.mode === 'play' && G.playing && (pa === 'forest' || pa === 'world2' && world2Unlocked(P()) || pa === 'island' && boatOpen())) {
+    const isW2 = pa === 'world2';
+    const lang = G.store?.settings?.lang || 'en';
+    const w2 = { en:['Enchanted Forest','Your friend has entered the Enchanted Forest. Travel there too?'], ms:['Hutan Ajaib','Rakan anda telah memasuki Hutan Ajaib. Mahu ikut bersama?'], zh:['魔法森林','你的伙伴已进入魔法森林。要一起前往吗？'] }[lang] || ['Enchanted Forest','Your friend has entered the Enchanted Forest. Travel there too?'];
+    const lead = isW2 ? w2[1] : t(pa === 'island' ? 'travel.island' : 'travel.forest', { n: pt.n });
+    const title = isW2 ? w2[0] : t(pa === 'island' ? 'boat.toIsland' : 'boat.toForest');
+    openModal(`<h2>${esc(title)}</h2>${BOAT}<p class="lead">${esc(lead)}</p><div class="row"><button type="button" class="btn" data-act="sail" data-arg="${pa}">${esc(t('travel.follow'))}</button><button type="button" class="btn2" data-act="close">${esc(t('travel.stay'))}</button></div>`);
   }
   lastPa = pa;
 }

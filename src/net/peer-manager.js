@@ -1,7 +1,7 @@
 // One PeerManager owns the PeerJS peer and its single data connection. Every handler is attached here and
 // removed on close, and the old peer is destroyed before a new one starts, so listeners never double up.
 // Status: off | starting | waiting (host, no partner) | connecting | connected | retry | failed
-import { clean, hostId, guestId } from './protocol.js';
+import { clean, hostId, guestId, guestPrefix, PEER_APP } from './protocol.js';
 import { Retry } from './reconnect.js';
 
 let loading = null;
@@ -80,12 +80,12 @@ export class PeerManager {
     peer.on('open', () => {
       if (gen !== this.gen) return;
       if (this.role === 'host') { this.retry.reset(); if (!this.conn) this._status('waiting'); return; }
-      this._attach(peer.connect(hostId(this.code), { reliable: true, serialization: 'json', metadata: { app: 'cmrpg' } }), gen);
+      this._attach(peer.connect(hostId(this.code), { reliable: true, serialization: 'json', metadata: { app: PEER_APP } }), gen);
     });
     peer.on('connection', conn => {
       if (gen !== this.gen || this.role !== 'host') return;
-      const okId = typeof conn.peer === 'string' && conn.peer.startsWith(`cmrpg-${this.code.toLowerCase()}-guest-`);
-      if (!okId || conn.metadata?.app !== 'cmrpg') { try { conn.close(); } catch (e) { /* ignore */ } return; }
+      const okId = typeof conn.peer === 'string' && conn.peer.startsWith(guestPrefix(this.code));
+      if (!okId || conn.metadata?.app !== PEER_APP) { try { conn.close(); } catch (e) { /* ignore */ } return; }
       this._attach(conn, gen);
     });
     // Lost the connection server only: an open game connection keeps working; re-register in the background.

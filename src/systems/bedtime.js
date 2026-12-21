@@ -1,6 +1,7 @@
 // Bedtime: set in the Parent Panel. Play stops at bedtime and the game shows a sleep screen until the wake time.
 // The night before a school day uses the school-night time; other nights use the weekend time.
 // In two-tablet play the host's bedtime also ends the guest's session, and the guest cannot cancel it.
+import { parentPreference } from '../parent-control/tablet.js';
 import { G } from '../app/game-state.js';
 import { esc } from '../app/util.js';
 import { t } from '../i18n/index.js';
@@ -17,7 +18,7 @@ const WARN_MS = 5 * 60e3;
 
 // What the host tells the guest (relative times, so the two tablets' clocks do not need to agree).
 export function bedForWire() {
-  const s = G.store.settings, st = bedState(s.bed, s.bedExtra);
+  const s = G.store.settings, st = localBedState();
   const lim = v => Math.max(-864e5, Math.min(864e5, Number.isFinite(v) ? v : 864e5));
   return { a: st.active, ms: lim(st.ms), end: st.endAt ? lim(st.endAt - Date.now()) : 0, wk: s.bed.wake };   // wk: the host's wake time, shown as is
 }
@@ -30,8 +31,13 @@ function remoteState() {
   return { active: end > 0 && (remote.a || ms <= 0), ms, endAt: Date.now() + Math.max(0, end), wk: remote.wk };
 }
 
+function localBedState() {
+  const s = G.store.settings;
+  return bedState(parentPreference('bed', null) ? null : s.bed, s.bedExtra);
+}
+
 export function bedNow() {
-  const s = G.store.settings, loc = bedState(s.bed, s.bedExtra), r = remoteState();
+  const loc = localBedState(), r = remoteState();
   if (r && r.active) return { active: true, remote: true, endAt: r.endAt, wk: r.wk, ms: 0 };
   if (loc.active) return { active: true, remote: false, endAt: loc.endAt, ms: 0 };
   return { active: false, remote: !!(r && r.ms < loc.ms), ms: Math.min(loc.ms, r && r.ms > 0 ? r.ms : Infinity) };

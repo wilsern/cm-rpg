@@ -13,6 +13,7 @@ import { hud, toast } from '../ui/hud.js';
 import { openMenu } from '../ui/hero-select.js';
 import { startLoop, slowTick } from './loop.js';
 import { resumeNet } from '../net/session.js';
+import { initRemoteParentControls } from '../parent-control/game.js';
 import { badge, notice } from '../systems/notices.js';
 
 load();
@@ -25,6 +26,7 @@ wireControls();
 hud();
 openMenu();
 badge();
+initRemoteParentControls();
 resumeNet();     // reconnects as host or guest if this tablet was in two-tablet play last time
 slowTick();      // shows the sleep screen at once if it is bedtime
 startLoop();

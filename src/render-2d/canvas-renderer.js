@@ -12,6 +12,7 @@ import { W, H, TOWN, FIRE, SHOP, LAIR, OBEL, FOR, PATHS, rnd, pk, inTown, onPath
 import { RAR_COLORS } from '../combat/loot.js';
 import { stageNeed } from '../combat/combat-rules.js';
 import { SPRITES, spritesReady, loadSprites } from './sprites.js';
+import { drawWorld2 } from './world2-2d.js';
 
 // The other tablet's hero, when one is connected and playing (set by the net session).
 const partnerShown = () => { const pt = G.partner; return pt && pt.p && (pt.a || 'forest') === 'forest' && performance.now() - pt.at < 3000 ? pt : null; };
@@ -137,7 +138,7 @@ let cv=null,ctx=null,lightC=null,lc=null,cw=800,ch=500,dpr=1,scale=1,ro=null;
 export function resize(){const r=cv.getBoundingClientRect();dpr=Math.min(2,window.devicePixelRatio||1);cw=r.width||800;ch=r.height||500;cv.width=Math.round(cw*dpr);cv.height=Math.round(ch*dpr);lightC.width=cv.width;lightC.height=cv.height;scale=cw<640?cw/520:cw/880}
 const DARK={dark:.62,mid:.45,bright:.18};
 function label(c,txt,x,y,col,size=14){c.font=`800 ${size}px system-ui,"PingFang SC",sans-serif`;c.textAlign='center';c.lineWidth=3.5;c.strokeStyle='#000';c.strokeText(txt,x,y);c.fillStyle=col;c.fillText(txt,x,y)}
-export function draw(){if(G.area==='island')return drawIsland(ctx,cw,ch,dpr,scale);
+export function draw(){if(G.area==='world2')return drawWorld2(ctx,cw,ch,dpr,scale);if(G.area==='island')return drawIsland(ctx,cw,ch,dpr,scale);
   const c=ctx,vw=cw/scale,vh=ch/scale,p=P();G.camX=clamp(G.hero.x-vw/2,0,Math.max(0,W-vw));G.camY=clamp(G.hero.y-vh/2,0,Math.max(0,H-vh));
   c.setTransform(dpr,0,0,dpr,0,0);c.fillStyle='#0b0908';c.fillRect(0,0,cw,ch);
   c.setTransform(dpr*scale,0,0,dpr*scale,-G.camX*dpr*scale,-G.camY*dpr*scale);

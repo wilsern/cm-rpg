@@ -1,3 +1,4 @@
+import { parentPreference } from '../parent-control/tablet.js';
 // Question generators from V1. Prompts follow the interface language; the content stays as in V1
 // (meanings are given in Chinese, and word and character questions are read aloud with the Chinese voice, as before).
 import { G, P } from '../app/game-state.js';
@@ -16,7 +17,7 @@ export function near(ans, n) {
 }
 
 export function qMath() {
-  const p = P(), cap = Math.max(6, Math.min(G.store.settings.max, 8 + p.lvl * 2)), r = Math.random(), lang = VOICE[getLang()];
+  const p = P(), cap = Math.max(6, Math.min(parentPreference('learning', G.store.settings).max, 8 + p.lvl * 2)), r = Math.random(), lang = VOICE[getLang()];
   let a, b, ans, text, say;
   if (r < .12) {
     a = ri(0, cap); do { b = ri(0, cap); } while (b === a); ans = Math.max(a, b);
@@ -43,7 +44,7 @@ export function qZh() {
 
 // Subjects the parent switched on; with weekday rotation, maths plus that day's language.
 export function subjPool(day = new Date().getDay()) {
-  const s = G.store.settings; let pool = SUBJECTS.filter(k => s.subj[k]);
+  const s = parentPreference('learning', G.store.settings); let pool = SUBJECTS.filter(k => s.subj[k]);
   if (!pool.length) pool = ['math'];
   if (s.rotate) { const L = ['zh', 'zh', 'ms', 'en', 'zh', 'ms', 'en'][day]; const f = pool.filter(k => k === 'math' || k === L); if (f.length) pool = f; }
   return pool;

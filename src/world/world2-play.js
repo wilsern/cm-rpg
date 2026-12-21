@@ -4,7 +4,7 @@ import { W2_PLACES, W2_SPIRIT_LEAVES, W2_ENEMIES, W2_BOSS, PET_VILLAGE, PET_STAT
 import { WORLD2_STORY, world2Text, world2Chapter } from './world2-story.js';
 import { world2Doors, world2SideQuestAvailable, claimWorld2SideQuest, world2Objective, world2RoomOpen, visitWorld2Room, claimSpiritLeaf, advanceWorld2 } from './world2-mission.js';
 import { getLang, t } from '../i18n/index.js';
-import { clsOf, answerDamage, POWER_MAX } from '../characters/classes.js';
+import { clsOf, legendarySpecialDamage, legendaryEquipped, POWER_MAX } from '../characters/classes.js';
 import { makeItem, itemName } from '../combat/loot.js';
 import { atk } from '../combat/combat-rules.js';
 import { makeQ } from '../learning/questions.js';
@@ -100,6 +100,11 @@ function startPuzzle(id,side=null) {
   showPuzzle();
 }
 function attackName(p, special=false) {
+  if(special&&legendaryEquipped(p))return {
+    luna:local('Celestial Slash','Libasan Langit','天星斩'),
+    mimi:local('Moonlight Arrow','Anak Panah Cahaya Bulan','月光箭'),
+    coco:local('Starlight Explosion','Letupan Cahaya Bintang','星光爆破')
+  }[p.char];
   const names={
     luna: special?local('Sword Storm','Ribut Pedang','剑刃风暴'):local('Sword Slash','Libasan Pedang','剑斩'),
     mimi: special?local('Triple Arrow','Tiga Anak Panah','三重箭'):local('Arrow Shot','Tembakan Anak Panah','弓箭射击'),
@@ -174,8 +179,9 @@ onAct('w2Pick', arg => {
       showQ(makeQ(), ok => {
         if (puzzle!==q || q.player!==P() || G.area!=='world2') return;
         if (ok) {
-          const damage=answerDamage(q.player,(q.id==='shadow-king'?20:8)+Math.min(8,Math.max(0,atk(q.player)-1)),q);
+          const damage=legendarySpecialDamage(q.player,(q.id==='shadow-king'?20:8)+Math.min(8,Math.max(0,atk(q.player)-1)),q);
           q.firstDone=true;
+          if(q.armed&&legendaryEquipped(q.player))float(G.hero.x,G.hero.y-120,attackName(q.player,true),'#ffe58c');
           q.power=q.armed?0:Math.min(POWER_MAX,q.power+1);
           q.petCorrect=(q.petCorrect||0)+1;
           const effect=petBattleEffect(q.player,q.petCorrect,danger);

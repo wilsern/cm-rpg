@@ -1,5 +1,6 @@
 // World 2's lightweight 2D map renderer. It deliberately uses a cached painted ground
 // and the existing hero sprites so tablet performance stays predictable.
+import { activePet, petEvolution } from '../systems/cards.js';
 import { G, P } from '../app/game-state.js';
 import { W2W, W2H, W2_PLACES, W2_PATHS, W2_SPIRIT_LEAVES, PET_VILLAGE, PET_STATIONS } from '../world/world2-map.js';
 import { drawHero, label, ell, circ } from './canvas-renderer.js';
@@ -97,6 +98,13 @@ export function drawWorld2(ctx,cw,ch,dpr,scale) {
   }
   if(G.playing) {
     const h=G.hero;
+    const companion=activePet(p);
+    if(companion){
+      const x=h.x-(h.face||1)*48,y=h.y+12;
+      ell(ctx,x,y+5,18,7,'rgba(0,0,0,.25)');
+      label(ctx,companion.species.emoji,x,y-15+Math.sin(G.T*4)*4,'#fff',24+petEvolution(companion.pet)*4);
+      label(ctx,companion.pet.name||companion.species.name[getLang()]||companion.species.name.en,x,y+23,'#e9ffcb',13);
+    }
     drawHero(ctx,h.x,h.y-(h.jz||0),p,h.walk,h.face,1,h.dir||'front');
     label(ctx,p.name,h.x,h.y-110,'#fff0c0',16);
   }

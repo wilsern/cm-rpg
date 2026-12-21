@@ -23,3 +23,31 @@ export const petReady = p => MONSTER_CARDS.every(k => (p.cards || []).includes(k
 // Unlocks the pet when the set is complete. Returns true the first time.
 export function checkPet(p) { if (!p.pet && petReady(p)) { p.pet = PET_ID; return true; } return false; }
 export const cleanCards = list => (Array.isArray(list) ? [...new Set(list.filter(c => ALL_CARDS.includes(c)))] : []);
+
+ // World 2 sanctuary: adoption is earned through story milestones, not purchases.
+export const PET_SPECIES=[
+ {id:'leaf',stage:2,emoji:'🐇',name:{en:'Leaf Bunny',ms:'Arnab Daun',zh:'叶子兔'}},
+ {id:'aqua',stage:4,emoji:'🐉',name:{en:'Aqua Dragon',ms:'Naga Air',zh:'水龙'}},
+ {id:'flame',stage:5,emoji:'🐲',name:{en:'Flame Dragon',ms:'Naga Api',zh:'火龙'}},
+ {id:'frost',stage:6,emoji:'🦊',name:{en:'Frost Fox',ms:'Rubah Ais',zh:'冰狐'}},
+ {id:'griffin',stage:7,emoji:'🦅',name:{en:'Golden Griffin',ms:'Grifin Emas',zh:'金狮鹫'}},
+ {id:'unicorn',stage:8,emoji:'🦄',name:{en:'Starlight Unicorn',ms:'Unicorn Bintang',zh:'星光独角兽'}}
+];
+export function cleanSanctuary(raw){
+ const pets={};
+ for(const s of PET_SPECIES) if(raw?.pets?.[s.id]) pets[s.id]={bond:Math.min(30,Math.max(0,raw.pets[s.id].bond|0))};
+ return {pets,active:Object.hasOwn(pets,raw?.active)?raw.active:null};
+}
+export function adoptPet(p,id){
+ const s=PET_SPECIES.find(x=>x.id===id);
+ if(!s || (p.w2?.stage||0)<s.stage) return false;
+ p.sanctuary=cleanSanctuary(p.sanctuary);
+ if(p.sanctuary.pets[id]) return false;
+ p.sanctuary.pets[id]={bond:0};p.sanctuary.active=id;return true;
+}
+export function trainPet(p,id){
+ const pet=p.sanctuary?.pets?.[id];
+ if(!pet||pet.bond>=30)return false;
+ pet.bond++;return true;
+}
+export const petEvolution=pet=>pet.bond>=30?3:pet.bond>=10?2:1;

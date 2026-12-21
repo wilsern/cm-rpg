@@ -5,7 +5,7 @@ import zh from '../i18n/zh.js';
 import { cleanBed, BED_DEF } from './bedtime-rules.js';
 import { cleanNotices } from './notices.js';
 import { validCode } from '../net/protocol.js';
-import { cleanCards, petReady, PET_ID } from './cards.js';
+import { cleanCards, petReady, PET_ID, cleanSanctuary } from './cards.js';
 import { STAGE_COUNT } from '../world/stages.js';
 import { POWER_MAX } from '../characters/classes.js';
 import { WEAPON_MAX } from '../combat/weapons.js';
@@ -71,6 +71,7 @@ export function fix(d) {
     n.round = Math.max(1, n.round | 0); n.power = Math.min(POWER_MAX, Math.max(0, n.power | 0));
     n.cards = cleanCards(n.cards); n.pet = n.pet === PET_ID && petReady(n) ? PET_ID : null;
     n.isl = cleanIsl(n.isl);   // island mission progress (step I2); old saves start the island at step 1
+    n.sanctuary = cleanSanctuary(n.sanctuary);
     n.w2 = cleanWorld2(n.w2); // World 2 progress is independent per child and migrates safely from older saves
     n.area = n.area === 'world2' && world2Unlocked(n) ? 'world2' : n.area === 'island' && (n.round > 1 || n.stage >= 2) ? 'island' : 'forest';   // preserve World 2 only after Paradise Island is complete
     return n;

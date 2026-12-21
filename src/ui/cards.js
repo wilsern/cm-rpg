@@ -310,6 +310,16 @@ function guardianCombo(q){
  return {key,names:COMBO_NAMES[key]||['Friendship Burst','Letupan Persahabatan','友谊爆发'],damage:({'flame|frost':20,'aqua|leaf':10,'griffin|unicorn':15,'flame|unicorn':20})[key]||10};
 }
 function guardianHP(q){const other=guardianPeer(q)?.guardian;const combo=guardianCombo(q);return Math.max(q.step===5&&other===5?0:1,100-10*(q.step+(Number.isInteger(other)?other:0))-(combo?.damage||0));}
+function guardianEffect(kind,character){
+ const arena=document.getElementById('guardianEffects');if(!arena)return;
+ const symbols={luna:'⚔️',mimi:'🏹',coco:'✨',heal:'💚',shield:'🛡️',combo:'🌟',hit:'💥'};
+ const el=document.createElement('span');el.textContent=symbols[kind==='attack'?character:kind]||'✨';
+ el.style.cssText='position:absolute;left:12%;top:30%;font-size:32px;pointer-events:none;z-index:1';
+ arena.append(el);
+ if(typeof el.animate!=='function'||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){setTimeout(()=>el.remove(),450);return;}
+ const frames=kind==='attack'?[{left:'12%',opacity:1,transform:'scale(.7)'},{left:'78%',opacity:1,transform:'scale(1.3)'},{left:'82%',opacity:0,transform:'scale(.6)'}]:[{left:'48%',opacity:0,transform:'translateY(12px) scale(.5)'},{left:'48%',opacity:1,transform:'translateY(-8px) scale(1.4)'},{left:'48%',opacity:0,transform:'translateY(-30px) scale(1)'}];
+ const animation=el.animate(frames,{duration:650,easing:'ease-out'});animation.onfinish=()=>el.remove();animation.oncancel=()=>el.remove();setTimeout(()=>el.remove(),800);
+}
 function refreshGuardian(q){
  const el=document.getElementById('twinGuardianProgress');
  if(!el||el.dataset.battle!==q.id||G.mode!=='modal'||guardianRun!==q){stopGuardianRefresh();return;}
@@ -319,7 +329,7 @@ function refreshGuardian(q){
  q.lastHP=hp;el.dataset.hp=String(hp);el.textContent='❤️ '+hp+'/100 · '+q.step+'/5';
  const bar=document.getElementById('guardianBossBar');if(bar)bar.value=hp;
  const combo=guardianCombo(q);
- if(combo&&!q.blessed){q.blessed=true;if(combo.key==='aqua|leaf')q.life=Math.min(5,q.life+2);if(combo.key==='griffin|unicorn'||combo.key==='flame|unicorn')q.shield=2;}
+ if(combo&&!q.blessed){q.blessed=true;guardianEffect('combo');if(combo.key==='aqua|leaf'){q.life=Math.min(5,q.life+2);guardianEffect('heal');}if(combo.key==='griffin|unicorn'||combo.key==='flame|unicorn'){q.shield=2;guardianEffect('shield');}}
  el.dataset.life=String(q.life);el.dataset.shield=String(q.shield);
  const info=document.getElementById('guardianLife');if(info)info.textContent=q.p.name+' · 💚 '+q.life+'/5 · 🛡️ '+q.shield;
  const peer=guardianPeer(q),remote=document.getElementById('guardianRemote');if(remote)remote.textContent=peer&&Number.isInteger(peer.guardianLife)?peer.n+' · 💚 '+peer.guardianLife+'/5 · 🛡️ '+(peer.guardianShield??0)+' · '+peer.guardian+'/5':pl('Waiting for twin…','Menunggu kembar…','等待姐妹加入…');
@@ -330,11 +340,11 @@ function guardianScreen(q){
  if(guardianRun!==q||P()!==q.p||G.area!=='world2')return;
  if(!guardianValid(q))return guardianPause(q);
  const hp=net.role==='guest'?(guardianPeer(q)?.guardianHP??100):guardianHP(q);
- openModal(`<h2>🌳 ${esc(pl('Forest Guardian','Penjaga Hutan','森林守护者'))}</h2><p id="twinGuardianProgress" data-step="${q.step}" data-pet="${q.pet}" data-battle="${q.id}" data-hp="${hp}" data-life="${q.life}" data-shield="${q.shield}">❤️ ${hp}/100 · ${q.step}/5</p><p id="guardianMagic"></p><p id="guardianLife">💚 ${q.life}/5 · 🛡️ ${q.shield}</p><p id="guardianRemote"></p><progress id="guardianBossBar" max="100" value="${hp}"></progress>${q.step<5?'<div id="qbox"></div>':'<button class="btn" data-act="guardian-check">'+esc(pl('Check victory','Semak kemenangan','确认胜利'))+'</button>'}<button class="btn2" data-act="close">${esc(t('btn.cancel'))}</button>`);
+ openModal(`<h2>🌳 ${esc(pl('Forest Guardian','Penjaga Hutan','森林守护者'))}</h2><p id="twinGuardianProgress" data-step="${q.step}" data-pet="${q.pet}" data-battle="${q.id}" data-hp="${hp}" data-life="${q.life}" data-shield="${q.shield}">❤️ ${hp}/100 · ${q.step}/5</p><div id="guardianEffects" aria-hidden="true" style="position:relative;height:76px;overflow:hidden;display:flex;align-items:center;justify-content:space-between;padding:0 12%;font-size:32px"><span>${q.p.char==='mimi'?'🏹':q.p.char==='coco'?'🪄':'⚔️'}</span><span>🌳</span></div><p id="guardianMagic"></p><p id="guardianLife">💚 ${q.life}/5 · 🛡️ ${q.shield}</p><p id="guardianRemote"></p><progress id="guardianBossBar" max="100" value="${hp}"></progress>${q.step<5?'<div id="qbox"></div>':'<button class="btn" data-act="guardian-check">'+esc(pl('Check victory','Semak kemenangan','确认胜利'))+'</button>'}<button class="btn2" data-act="close">${esc(t('btn.cancel'))}</button>`);
  stopGuardianRefresh();guardianTimer=setInterval(()=>refreshGuardian(q),200);refreshGuardian(q);
  if(q.step<5)showQ(makeQ(),ok=>{
  if(!guardianValid(q))return guardianPause(q);
- if(ok)q.step++;else if(q.shield>0)q.shield--;else q.life=Math.max(1,q.life-1);
+ if(ok){q.step++;guardianEffect('attack',q.p.char);}else if(q.shield>0){q.shield--;guardianEffect('shield');}else{q.life=Math.max(1,q.life-1);guardianEffect('hit');}
  refreshGuardian(q);
  setMsg(ok?pl('Attack!','Serang!','攻击！'):pl('Try again','Cuba lagi','再试一次'),ok?'good':'bad');later(()=>guardianScreen(q),800);
  });

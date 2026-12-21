@@ -10,6 +10,10 @@ import { fix } from '../../src/systems/migrate-v1.js';
 import { V1_SAMPLE } from './migrate.test.js';
 import { world2Unlocked, world2State, world2Objective, claimSpiritLeaf, advanceWorld2, cleanWorld2, world2RoomOpen, visitWorld2Room, world2SideQuestAvailable, claimWorld2SideQuest } from '../../src/world/world2-mission.js';
 import { newPlayer } from '../../src/characters/character-data.js';
+import { G } from '../../src/app/game-state.js';
+import { setArea, arrival } from '../../src/world/areas.js';
+import { W2W, W2H, W2_ARRIVE } from '../../src/world/world2-map.js';
+import { W, H, setWorldSize, FW, FH } from '../../src/world/map.js';
 
 test('protocol: unknown or malformed messages are dropped', () => {
   eq(clean(null), null); eq(clean({ t: 'nope' }), null); eq(clean({ t: 'hit', e: 'x' }), null);
@@ -60,6 +64,23 @@ test('World 2: Paradise Island completion is required and unlock is per player',
   eq(advanceWorld2(a, 'fairy'), [20,15]);
   eq(advanceWorld2(a, 'leaf1'), [30,20]);
   eq(world2State(a).leaves, ['leaf1']);
+});
+test('World 2 area: gated area selection changes world bounds and arrival safely', () => {
+  const oldStore = G.store, oldArea = G.area;
+  const p = newPlayer('A', '#e0453a', 'luna');
+  G.store = { players:[p], cur:0 };
+  try {
+    eq(setArea('world2'), 'forest', 'locked player cannot enter World 2');
+    p.isl.claimed = ['arrive','elder','frag1','frag2','frag3','cave','guardian','home'];
+    eq(setArea('world2'), 'world2');
+    eq([W,H], [W2W,W2H]);
+    eq(arrival('world2'), W2_ARRIVE);
+    eq(setArea('forest'), 'forest');
+    eq([W,H], [FW,FH]);
+  } finally {
+    G.store = oldStore; G.area = oldArea;
+    setWorldSize(FW,FH);
+  }
 });
 test('World 2 rooms and side quests: locked areas stay closed and visits/rewards are one-time', () => {
   const p = newPlayer('A', '#e0453a', 'luna');

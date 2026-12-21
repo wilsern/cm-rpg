@@ -95,5 +95,30 @@ export function claimPetTreasure(p,id){
  if(!t||!a||(p.w2?.stage||0)<t.stage)return false;
  const found=cleanTreasures(p.sanctuary.treasures);
  if(found.includes(id))return false;
- p.sanctuary.treasures=[...found,id];p.gold+=t.gold;earnTreat(p,a.species.id);return true;
+ p.sanctuary.treasures=[...found,id];p.gold+=petTreasureGold(p,t.gold);earnTreat(p,a.species.id);return true;
 }
+
+export const PET_POWERS={
+ leaf:{en:'Nature Healing',ms:'Penyembuhan Alam',zh:'自然治愈'},
+ aqua:{en:'Water Shield',ms:'Perisai Air',zh:'水之护盾'},
+ flame:{en:'Fire Blast',ms:'Letupan Api',zh:'火焰爆发'},
+ frost:{en:'Ice Freeze',ms:'Pembekuan Ais',zh:'冰冻术'},
+ griffin:{en:'Treasure Sense',ms:'Deria Harta',zh:'寻宝感应'},
+ unicorn:{en:'Starlight Protection',ms:'Perlindungan Bintang',zh:'星光守护'}
+};
+export function petBattleEffect(p,correctCount,danger){
+ const a=activePet(p),e={damage:0,heal:0,shield:0,freeze:false,trigger:false};
+ if(!a)return e;
+ const n=petEvolution(a.pet),id=a.species.id;
+ e.damage=n;
+ if(correctCount%3!==0)return e;
+ e.trigger=true;
+ if(id==='leaf')e.heal=n*2;
+ if(id==='aqua')e.shield=n*2;
+ if(id==='flame')e.damage+=n*2;
+ if(id==='frost')e.freeze=!!danger;
+ if(id==='unicorn'){e.heal=n;e.shield=n;}
+ if(id==='griffin')e.trigger=false;
+ return e;
+}
+export function petTreasureGold(p,base){const a=activePet(p);return base+(a?.species.id==='griffin'?petEvolution(a.pet)*5:0);}

@@ -56,5 +56,6 @@ export const PET_STATIONS=[
  {id:'hunt-star',x:250,y:190,emoji:'🎁',name:{en:'Starlight Vault',ms:'Peti Bintang',zh:'星光宝库'}},
  {id:'twin-gate',x:940,y:760,emoji:'💎',name:{en:'Twin Crystal Gate',ms:'Pintu Kristal Kembar',zh:'姐妹水晶门'}},
  {id:'twin-rescue',x:1130,y:650,emoji:'🐣',name:{en:'Twin Rescue Grove',ms:'Hutan Penyelamatan Kembar',zh:'姐妹救援树林'}},
+ {id:'twin-combo',x:1320,y:650,emoji:'✨',name:{en:'Twin Magic Arena',ms:'Arena Sihir Kembar',zh:'姐妹魔法竞技场'}},
  {id:'training',x:560,y:760,emoji:'⭐',name:{en:'Training Arena',ms:'Arena Latihan',zh:'训练场'}}
 ];

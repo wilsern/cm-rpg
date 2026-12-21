@@ -3,7 +3,7 @@
 import { G, P } from '../app/game-state.js';
 import { esc } from '../app/util.js';
 import { t, LANGS, LANG_NAMES, getLang } from '../i18n/index.js';
-import { ALL_CARDS, MONSTER_CARDS, petReady, PET_SPECIES, adoptPet, trainPet, petEvolution, earnTreat, feedPet, playPet, renamePet, activePet, HOME_OPTIONS, cleanPetHome, decoratePetHome, bathePet, finishPetRace } from '../systems/cards.js';
+import { ALL_CARDS, MONSTER_CARDS, petReady, PET_SPECIES, adoptPet, trainPet, petEvolution, earnTreat, feedPet, playPet, renamePet, activePet, HOME_OPTIONS, cleanPetHome, decoratePetHome, bathePet, finishPetRace, PET_TREASURES, claimPetTreasure } from '../systems/cards.js';
 import { save } from '../systems/save-manager.js';
 import { makeQ } from '../learning/questions.js';
 import { showQ, later, setMsg } from './quiz.js';
@@ -105,6 +105,7 @@ export function openPetStation(id){
  const pet=P().sanctuary?.active;
  if(id==='nursery')return petHome();
  if(id==='race')return raceStart();
+ if(id.startsWith('hunt-'))return treasureHunt(id.slice(5));
  if(!pet||!P().sanctuary?.pets?.[pet]||id==='adoption')return sanctuary();
  if(id==='garden'){if(feedPet(P(),pet)){save();fanfare();}return sanctuary();}
  if(id==='playground'){playground={p:P(),id:pet,step:0,target:Math.floor(Math.random()*3)};return showPlayground();}
@@ -158,3 +159,22 @@ onAct('pet-race-go',()=>{
  });
  }checkpoint();
 });
+
+function treasureHunt(id){
+ const p=P(),a=activePet(p),tgt=PET_TREASURES.find(t=>t.id===id);
+ if(!a||!tgt||(p.w2?.stage||0)<tgt.stage||p.sanctuary.treasures?.includes(id)){
+ openModal(`<h2>🔎 ${esc(pl('Pet treasure hunt','Mencari harta','宠物寻宝'))}</h2><p>${esc(pl(!a?'Choose an adopted pet first.':'Treasure already found or still locked.',!a?'Pilih haiwan dahulu.':'Harta sudah ditemui atau dikunci.',!a?'请先选择已领养的宠物。':'宝藏已找到或尚未解锁。'))}</p><button class="btn2" data-act="close">${esc(t('btn.close'))}</button>`);return;
+ }
+ let step=0,done=false;
+ function next(){
+ if(done||P()!==p||G.area!=='world2')return;
+ openModal(`<h2>🔎 ${esc(tgt.name[getLang()]||tgt.name.en)}</h2><p>${a.species.emoji} ${esc(pl('Your pet found a locked chest!','Haiwan menemui peti berkunci!','宠物发现了上锁的宝箱！'))} ${step+1}/3</p><div id="qbox"></div><button class="btn2" data-act="close">${esc(t('btn.cancel'))}</button>`);
+ showQ(makeQ(),ok=>{
+ if(done||P()!==p||G.area!=='world2')return;
+ if(ok)step++;
+ if(step===3){done=true;const claimed=claimPetTreasure(p,id);if(claimed){save();fanfare();}
+ openModal(`<h2>🎁 ${esc(pl(claimed?'Treasure found!':'Already claimed',claimed?'Harta ditemui!':'Sudah dituntut',claimed?'找到宝藏！':'已领取'))}</h2><p>${claimed?'🪙 +'+tgt.gold+' · 🍎 +1':''}</p><button class="btn" data-act="close">${esc(t('btn.close'))}</button>`);
+ }else{setMsg(ok?pl('Lock opened!','Kunci dibuka!','解锁成功！'):pl('Try again','Cuba lagi','再试一次'),ok?'good':'bad');later(next,800);}
+ });
+ }next();
+}

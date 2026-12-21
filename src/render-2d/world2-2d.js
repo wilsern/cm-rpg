@@ -1,7 +1,7 @@
 // World 2's lightweight 2D map renderer. It deliberately uses a cached painted ground
 // and the existing hero sprites so tablet performance stays predictable.
 import { G, P } from '../app/game-state.js';
-import { W2W, W2H, W2_PLACES, W2_PATHS, W2_SPIRIT_LEAVES } from '../world/world2-map.js';
+import { W2W, W2H, W2_PLACES, W2_PATHS, W2_SPIRIT_LEAVES, PET_VILLAGE, PET_STATIONS } from '../world/world2-map.js';
 import { drawHero, label, ell, circ } from './canvas-renderer.js';
 import { world2Doors } from '../world/world2-mission.js';
 import { getLang } from '../i18n/index.js';
@@ -71,6 +71,16 @@ export function drawWorld2(ctx,cw,ch,dpr,scale) {
     ell(ctx,place.x,place.y+8,place.r*.22,place.r*.08,'rgba(0,0,0,.25)');
     ctx.strokeStyle='rgba(215,255,190,.35)';ctx.lineWidth=5;ctx.beginPath();ctx.arc(place.x,place.y,Math.min(52,place.r*.28),0,7);ctx.stroke();
     label(ctx,PLACE_NAMES[place.id]?.[getLang()]||place.name,place.x,place.y-place.r*.25,col,20);
+  }
+  if((p.w2?.stage||0)>=PET_VILLAGE.stage){
+    label(ctx,PET_VILLAGE.name[getLang()]||PET_VILLAGE.name.en,PET_VILLAGE.x,PET_VILLAGE.y,'#fff0b4',24);
+    for(const st of PET_STATIONS){
+      ell(ctx,st.x,st.y+10,48,26,'#b7c78a');
+      ctx.fillStyle='#f2d9a2';ctx.fillRect(st.x-24,st.y-38,48,42);
+      ctx.fillStyle='#b87583';ctx.beginPath();ctx.moveTo(st.x-32,st.y-38);ctx.lineTo(st.x,st.y-66);ctx.lineTo(st.x+32,st.y-38);ctx.closePath();ctx.fill();
+      label(ctx,st.emoji,st.x,st.y-12,'#fff',24);
+      label(ctx,st.name[getLang()]||st.name.en,st.x,st.y+40,'#fff0b4',15);
+    }
   }
   for(const door of world2Doors(p,W2_PLACES)) {
     const {x,y,room}=door;

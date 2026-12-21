@@ -2,7 +2,7 @@
 // Every message from the other tablet goes through clean() before use: unknown types and bad fields are dropped.
 import { clamp } from '../app/util.js';
 import { FW, FH } from '../world/map.js';
-const W = 2600, H = 1800;   // big enough for both areas (heroes); monsters use the forest size
+const W = 2400, H = 1600;   // big enough for both areas (heroes); monsters use the forest size
 
 export const PROTO = 3;   // 2 = M4: demon king's critical count, pet and round in poses, combo message
                           // 3 = Paradise Island: area in poses, island enemies in snapshots, island requests, area in rewards
@@ -31,7 +31,7 @@ const int = (v, lo, hi) => clamp(Math.round(num(v, lo, hi)), lo, hi);
 export function cleanPose(h) {
   if (!h || typeof h !== 'object' || !Number.isFinite(+h.x) || !Number.isFinite(+h.y)) return null;
   return {
-    x: num(h.x, 0, W), y: num(h.y, 0, H), f: h.f < 0 ? -1 : 1, d: DIRS.includes(h.d) ? h.d : 'front', w: !!h.w,
+    x: num(h.x, 0, h.a==='world2'?2600:W), y: num(h.y, 0, h.a==='world2'?1800:H), f: h.f < 0 ? -1 : 1, d: DIRS.includes(h.d) ? h.d : 'front', w: !!h.w,
     b: id(h.b), n: str(h.n, 12) || '?', c: /^#[0-9a-f]{6}$/i.test(h.c) ? h.c : '#888888',
     ch: CHARS.includes(h.ch) ? h.ch : 'luna', l: int(h.l, 1, 99), s: int(h.s, 1, 99), p: !!h.p, pt: !!h.pt, r: int(h.r, 1, 99),
     a: ['island','world2'].includes(h.a) ? h.a : 'forest', guardian: Number.isInteger(h.guardian)&&h.guardian>=0&&h.guardian<=5?h.guardian:null, comboPet: ['leaf','aqua','flame','frost','griffin','unicorn'].includes(h.comboPet)?h.comboPet:null, rescue: h.rescue===true, gate: h.gate===true, race: Number.isInteger(h.race)&&h.race>=0&&h.race<=5?h.race:null   // island step I1: which area the hero is in

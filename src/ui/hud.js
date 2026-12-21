@@ -36,7 +36,7 @@ export function questHud() {
 
 export function bossHud() {
   const b = G.mons.find(m => m.boss);
-  const show = b && G.playing && G.area !== 'island' && Math.hypot(G.hero.x - b.rx, G.hero.y - b.ry) < 650;
+  const show = b && G.playing && G.area !== 'island' && G.area !== 'world2' && Math.hypot(G.hero.x - b.rx, G.hero.y - b.ry) < 650;
   $('bossbar').hidden = !show;
   if (show) { $('bossname').textContent = t('boss.bar', { name: t('boss.' + b.k), n: b.lvl }); $('bossfill').style.width = (b.hp / b.max * 100) + '%'; }
 }

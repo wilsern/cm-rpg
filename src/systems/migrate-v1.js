@@ -11,7 +11,7 @@ import { POWER_MAX } from '../characters/classes.js';
 import { WEAPON_MAX } from '../combat/weapons.js';
 
 import { cleanIsl } from '../world/mission.js';
-import { cleanWorld2 } from '../world/world2-mission.js';
+import { cleanWorld2, world2Unlocked } from '../world/world2-mission.js';
 export const SAVE_VERSION = 2;
 export const DEFSET = { max: 20, subj: { math: true, zh: true, ms: true, en: true }, rotate: false, read: true, bright: 'mid', time: 20, lang: 'zh', pin: null, renderer: 'canvas',
   family: null, peer: null, netRole: 'solo', bed: { ...BED_DEF }, bedExtra: 0, notify: false,   // M2: two tablets, bedtime, notifications

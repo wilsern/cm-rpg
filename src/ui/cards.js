@@ -289,9 +289,10 @@ onAct('twin-combo-cast',()=>{
  openModal(`<h2>✨ ${esc(pl(...names))}</h2><p id="twinComboReady" data-pet="${q.id}">🌟 💫 🌟</p><p>${esc(pl('Combined magic successful! Stay until your twin casts too.','Gabungan sihir berjaya! Tunggu kembar anda.','合体魔法成功！请等待姐妹施法。'))}</p><button class="btn" data-act="close">${esc(t('btn.close'))}</button>`);
 });
 
-let guardianRun=null;
+let guardianRun=null,guardianTimer=null;
+function stopGuardianRefresh(){if(guardianTimer!==null){clearInterval(guardianTimer);guardianTimer=null;}}
 function twinGuardian(){
- guardianRun=null;const p=P(),a=activePet(p);
+ stopGuardianRefresh();guardianRun=null;const p=P(),a=activePet(p);
  const ready=!!a&&p.sanctuary.rescueClaimed&&rescueConnected()&&G.area==='world2';
  openModal(`<h2>🌳 ${esc(pl('Twin Forest Guardian','Penjaga Hutan Kembar','姐妹森林守护者'))}</h2><p>${esc(pl('Complete the rescue and connect both tablets. Each hero must land five correct-answer attacks.','Selesaikan penyelamatan dan sambungkan tablet. Setiap wira perlu lima jawapan betul.','完成救援并连接平板，每位勇士答对五题发动攻击。'))}</p>${ready?'<button class="btn" data-act="guardian-start">'+esc(pl('Challenge guardian','Cabar penjaga','挑战守护者'))+'</button>':''}<button class="btn2" data-act="close">${esc(t('btn.close'))}</button>`);
 }
@@ -301,17 +302,32 @@ function guardianCombo(q){
  const peer=guardianPeer(q),other=peer?.guardianPet;
  if(q.step<3||!Number.isInteger(peer?.guardian)||peer.guardian<3||!PET_SPECIES.some(s=>s.id===other))return null;
  const key=[q.pet,other].sort().join('|');
- return {names:COMBO_NAMES[key]||['Friendship Burst','Letupan Persahabatan','友谊爆发'],damage:({'flame|frost':20,'aqua|leaf':10,'griffin|unicorn':15,'flame|unicorn':20})[key]||10};
+ return {key,names:COMBO_NAMES[key]||['Friendship Burst','Letupan Persahabatan','友谊爆发'],damage:({'flame|frost':20,'aqua|leaf':10,'griffin|unicorn':15,'flame|unicorn':20})[key]||10};
 }
 function guardianHP(q){const other=guardianPeer(q)?.guardian;const combo=guardianCombo(q);return Math.max(q.step===5&&other===5?0:1,100-10*(q.step+(Number.isInteger(other)?other:0))-(combo?.damage||0));}
+function refreshGuardian(q){
+ const el=document.getElementById('twinGuardianProgress');
+ if(!el||el.dataset.battle!==q.id||G.mode!=='modal'||guardianRun!==q){stopGuardianRefresh();return;}
+ if(!guardianValid(q)){stopGuardianRefresh();return twinGuardian();}
+ if(q.finished)return;
+ const hp=net.role==='host'?guardianHP(q):(guardianPeer(q)?.guardianHP??100);
+ el.dataset.hp=String(hp);el.textContent='❤️ '+hp+'/100 · '+q.step+'/5';
+ const bar=document.getElementById('guardianBossBar');if(bar)bar.value=hp;
+ const combo=guardianCombo(q);
+ if(combo&&!q.blessed){q.blessed=true;if(combo.key==='aqua|leaf')q.life=Math.min(5,q.life+2);if(combo.key==='griffin|unicorn'||combo.key==='flame|unicorn')q.shield=2;}
+ const info=document.getElementById('guardianLife');if(info)info.textContent='💚 '+q.life+'/5 · 🛡️ '+q.shield;
+ const magic=document.getElementById('guardianMagic');if(magic)magic.textContent=combo?'✨ '+pl(...combo.names)+' · −'+combo.damage+' HP':'';
+}
 function guardianScreen(q){
  if(guardianRun!==q||P()!==q.p||G.area!=='world2')return;
  if(!guardianValid(q))return twinGuardian();
  const hp=net.role==='guest'?(guardianPeer(q)?.guardianHP??100):guardianHP(q);
- openModal(`<h2>🌳 ${esc(pl('Forest Guardian','Penjaga Hutan','森林守护者'))}</h2><p id="twinGuardianProgress" data-step="${q.step}" data-pet="${q.pet}" data-battle="${q.id}" data-hp="${hp}">❤️ ${hp}/100 · ${q.step}/5</p>${guardianCombo(q)?`<p>✨ ${esc(pl(...guardianCombo(q).names))} · −${guardianCombo(q).damage} HP</p>`:""}<progress max="100" value="${hp}"></progress>${q.step<5?'<div id="qbox"></div>':'<button class="btn" data-act="guardian-check">'+esc(pl('Check victory','Semak kemenangan','确认胜利'))+'</button>'}<button class="btn2" data-act="close">${esc(t('btn.cancel'))}</button>`);
+ openModal(`<h2>🌳 ${esc(pl('Forest Guardian','Penjaga Hutan','森林守护者'))}</h2><p id="twinGuardianProgress" data-step="${q.step}" data-pet="${q.pet}" data-battle="${q.id}" data-hp="${hp}">❤️ ${hp}/100 · ${q.step}/5</p><p id="guardianMagic"></p><p id="guardianLife">💚 ${q.life}/5 · 🛡️ ${q.shield}</p><progress id="guardianBossBar" max="100" value="${hp}"></progress>${q.step<5?'<div id="qbox"></div>':'<button class="btn" data-act="guardian-check">'+esc(pl('Check victory','Semak kemenangan','确认胜利'))+'</button>'}<button class="btn2" data-act="close">${esc(t('btn.cancel'))}</button>`);
+ stopGuardianRefresh();refreshGuardian(q);guardianTimer=setInterval(()=>refreshGuardian(q),200);
  if(q.step<5)showQ(makeQ(),ok=>{
  if(!guardianValid(q))return twinGuardian();
- if(ok)q.step++;
+ if(ok)q.step++;else if(q.shield>0)q.shield--;else q.life=Math.max(1,q.life-1);
+ refreshGuardian(q);
  setMsg(ok?pl('Attack!','Serang!','攻击！'):pl('Try again','Cuba lagi','再试一次'),ok?'good':'bad');later(()=>guardianScreen(q),800);
  });
 }
@@ -319,7 +335,7 @@ onAct('guardian-start',()=>{
  const p=P();if(!activePet(p)||!p.sanctuary.rescueClaimed||!rescueConnected()||G.area!=='world2')return twinGuardian();
  const id=net.role==='host'?'g-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,9):net.partner?.guardianId;
  if(!id){twinGuardian();const note=document.createElement('p');note.textContent=pl('Ask the host to start the guardian first.','Minta hos memulakan penjaga dahulu.','请主机先开启守护者挑战。');document.querySelector('[data-act="guardian-start"]')?.before(note);return;}
- guardianRun={p,id,step:0,pet:activePet(p).species.id,conn:net.pm.conn};guardianScreen(guardianRun);
+ guardianRun={p,id,step:0,life:5,shield:0,blessed:false,pet:activePet(p).species.id,conn:net.pm.conn};guardianScreen(guardianRun);
 });
 onAct('guardian-check',()=>{
  const q=guardianRun;if(!q||!document.getElementById('twinGuardianProgress')||q.step!==5)return;
@@ -330,7 +346,7 @@ onAct('guardian-check',()=>{
  if(!saved){q.p.gold=oldGold;if(pet)pet.treats=oldTreats;q.p.sanctuary.guardianClaimed=false;
  guardianScreen(q);const marker=document.getElementById('twinGuardianProgress');
  if(marker){const warning=document.createElement('p');warning.textContent=pl('Save failed. Please retry or tell a parent.','Gagal menyimpan. Cuba lagi atau beritahu ibu bapa.','保存失败，请重试或告诉家长。');marker.after(warning);}return;}
- if(won)fanfare();
+ if(won)fanfare();q.finished=true;stopGuardianRefresh();
  openModal(`<h2>🏆 ${esc(pl('Guardian defeated!','Penjaga ditewaskan!','守护者已击败！'))}</h2><p id="twinGuardianProgress" data-step="5" data-pet="${q.pet}" data-battle="${q.id}" data-hp="0">❤️ 0/100</p><p>${won?'🪙 +80 · 🍎 +3':esc(pl('Reward already collected','Ganjaran sudah dituntut','奖励已领取'))}</p><p>${esc(saved?pl('Wait here until your twin collects her reward.','Tunggu kembar menuntut ganjaran.','请等待姐妹领取奖励。'):pl('Save failed. Tell a parent.','Gagal menyimpan. Beritahu ibu bapa.','保存失败，请告诉家长。'))}</p><button class="btn" data-act="close">${esc(t('btn.close'))}</button>`);
 });
 

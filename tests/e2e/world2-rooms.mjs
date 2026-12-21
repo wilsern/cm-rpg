@@ -111,7 +111,7 @@ try{
  console.log('PASS offline save, rewards and second hero isolation');
  // Test existing completed/partially completed heroes and mobile translations.
  await page.setViewportSize({width:390,height:844});
- await page.evaluate(()=>{const {G,i18n,menu}=window.__cmrpg;G.store.settings.lang='zh';i18n.setLang('zh');menu.play(1,'world2');});
+ await page.evaluate(()=>{const {G,i18n,menu}=window.__cmrpg;G.store.settings.lang='zh';i18n.setLang('zh');const hero=G.store.players[1];hero.isl={step:8,claimed:['arrive','elder','frag1','frag2','frag3','cave','guardian','home','charm'],seen:[],shells:[],talked:[],gates:[]};hero.area='world2';menu.play(1);});
  await scene('巡守员小屋');
  const bounds=await page.locator('#w2RoomCanvas').boundingBox();assert(bounds.width<=390&&bounds.width>250);
  await click('w2Continue');

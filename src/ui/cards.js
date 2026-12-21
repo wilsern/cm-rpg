@@ -3,7 +3,7 @@
 import { G, P } from '../app/game-state.js';
 import { esc } from '../app/util.js';
 import { t, LANGS, LANG_NAMES, getLang } from '../i18n/index.js';
-import { ALL_CARDS, MONSTER_CARDS, petReady, PET_SPECIES, adoptPet, trainPet, petEvolution } from '../systems/cards.js';
+import { ALL_CARDS, MONSTER_CARDS, petReady, PET_SPECIES, adoptPet, trainPet, petEvolution, earnTreat, feedPet, playPet } from '../systems/cards.js';
 import { save } from '../systems/save-manager.js';
 import { makeQ } from '../learning/questions.js';
 import { showQ, later, setMsg } from './quiz.js';
@@ -55,17 +55,48 @@ export { closeModal, G };
 
 const pl=(en,ms,zh)=>({en,ms,zh})[getLang()]||en;
 function sanctuary(){
+ playground=null;
  const p=P();
  openModal(`<h2>🐾 ${esc(pl('Pet Sanctuary','Santuari Haiwan','宠物乐园'))}</h2><p>${esc(pl('Complete forest missions to meet new pets. Answer questions to bond with them.','Selesaikan misi hutan dan jawab soalan untuk menjalin ikatan.','完成森林任务遇见宠物，答题培养亲密度。'))}</p>${PET_SPECIES.map(s=>{
  const pet=p.sanctuary?.pets?.[s.id], ready=(p.w2?.stage||0)>=s.stage;
- return `<div class="li"><b>${s.emoji} ${esc(s.name[getLang()]||s.name.en)}</b><span>${pet?'★ '+petEvolution(pet)+' · ♥ '+pet.bond+'/30':ready?esc(pl('Ready to adopt','Sedia diambil','可以领养')):'🔒 '+s.stage}</span></div><div class="row">${pet?`<button class="btn2" data-act="pet-select" data-arg="${s.id}">${p.sanctuary.active===s.id?'✓ ':''}${esc(pl('Choose','Pilih','选择'))}</button><button class="btn" data-act="pet-train" data-arg="${s.id}" ${pet.bond>=30?'disabled':''}>${esc(pl('Play & train','Main & latih','玩耍与训练'))}</button>`:ready?`<button class="btn" data-act="pet-adopt" data-arg="${s.id}">${esc(pl('Adopt','Ambil','领养'))}</button>`:''}</div>`;
+ return `<div class="li"><b>${s.emoji} ${esc(s.name[getLang()]||s.name.en)}</b><span>${pet?'★ '+petEvolution(pet)+' · ♥ '+pet.bond+'/30':ready?esc(pl('Ready to adopt','Sedia diambil','可以领养')):'🔒 '+s.stage}</span></div><div class="row">${pet?`<button class="btn2" data-act="pet-select" data-arg="${s.id}">${p.sanctuary.active===s.id?'✓ ':''}${esc(pl('Choose','Pilih','选择'))}</button><button class="btn" data-act="pet-train" data-arg="${s.id}" >${esc(pl('Play & train','Main & latih','玩耍与训练'))}</button><button class="btn2" data-act="pet-feed" data-arg="${s.id}" ${!pet.treats?'disabled':''}>🍎 ${esc(pl('Feed','Beri makan','喂食'))} (${pet.treats||0})</button><button class="btn2" data-act="pet-play" data-arg="${s.id}">🎾 ${esc(pl('Playground','Taman permainan','游乐场'))}</button>:ready?`<button class="btn" data-act="pet-rescue" data-arg="${s.id}">${esc(pl('Rescue & adopt','Selamatkan & ambil','救援并领养'))}</button>`:''}</div>`;
  }).join('')}<button class="btn2" data-act="cards">${esc(t('cards.back'))}</button>`);
 }
 onAct('sanctuary',sanctuary);
-onAct('pet-adopt',id=>{if(adoptPet(P(),id)){save();fanfare();}sanctuary();});
+onAct('pet-rescue',id=>{
+ const p=P(), species=PET_SPECIES.find(s=>s.id===id);
+ if(!species||(p.w2?.stage||0)<species.stage||p.sanctuary?.pets?.[id])return;
+ let count=0;
+ const next=()=>{
+ openModal(`<h2>${species.emoji} ${esc(pl('Rescue mission','Misi menyelamat','救援任务'))} ${count+1}/3</h2><p>${esc(pl('Answer to open the magical cage!','Jawab untuk membuka sangkar ajaib!','答题打开魔法笼！'))}</p><div id="qbox"></div><button class="btn2" data-act="sanctuary">${esc(t('btn.cancel'))}</button>`);
+ showQ(makeQ(),ok=>{
+ if(P()!==p)return;
+ if(ok)count++;
+ if(count===3){if(adoptPet(p,id)){save();fanfare();}setMsg(pl('Pet rescued and adopted!','Haiwan diselamatkan!','救援成功，已领养！'),'good');later(sanctuary,1000);}
+ else {setMsg(ok?pl('Great job!','Bagus!','真棒！'):pl('Try again','Cuba lagi','再试一次'),ok?'good':'bad');later(next,900);}
+ });
+ };next();
+});
 onAct('pet-select',id=>{if(P().sanctuary?.pets?.[id]){P().sanctuary.active=id;save();}sanctuary();});
 onAct('pet-train',id=>{
- const p=P();if(!p.sanctuary?.pets?.[id]||p.sanctuary.pets[id].bond>=30)return;
+ const p=P();if(!p.sanctuary?.pets?.[id])return;
  openModal(`<h2>🐾 ${esc(pl('Play with your pet','Main bersama haiwan','陪宠物玩耍'))}</h2><div id="qbox"></div><button class="btn2" data-act="sanctuary">${esc(t('btn.cancel'))}</button>`);
- showQ(makeQ(),ok=>{if(P()!==p)return;if(ok){trainPet(p,id);save();fanfare();}setMsg(ok?pl('Bond +1!','Ikatan +1!','亲密度 +1！'):pl('Try again','Cuba lagi','再试一次'),ok?'good':'bad');later(sanctuary,1000);});
+ showQ(makeQ(),ok=>{if(P()!==p)return;if(ok){trainPet(p,id);earnTreat(p,id);save();fanfare();}setMsg(ok?pl('Training complete! Treat +1','Latihan selesai! Snek +1','训练完成！零食 +1'):pl('Try again','Cuba lagi','再试一次'),ok?'good':'bad');later(sanctuary,1000);});
+});
+
+onAct('pet-feed',id=>{if(feedPet(P(),id)){save();fanfare();}sanctuary();});
+let playground=null;
+onAct('pet-play',id=>{
+ if(!P().sanctuary?.pets?.[id])return;
+ playground={p:P(),id,step:0,target:Math.floor(Math.random()*3)};
+ showPlayground();
+});
+function showPlayground(){
+ const q=playground;
+ openModal(`<h2>🎾 ${esc(pl('Catch the ball','Tangkap bola','接球游戏'))} ${q.step+1}/5</h2><p>${esc(pl('Tap the ball to play with your pet!','Ketik bola untuk bermain!','点击球陪宠物玩！'))}</p><div class="row">${[0,1,2].map(i=>`<button class="btn" data-act="pet-catch" data-arg="${i}">${i===q.target?'🎾':'🌼'}</button>`).join('')}</div><button class="btn2" data-act="sanctuary">${esc(t('btn.cancel'))}</button>`);
+}
+onAct('pet-catch',arg=>{
+ const q=playground;if(!q||q.p!==P()||G.mode!=='modal'||Number(arg)!==q.target)return;
+ if(++q.step===5){playground=null;playPet(q.p,q.id);save();fanfare();sanctuary();return;}
+ q.target=Math.floor(Math.random()*3);showPlayground();
 });

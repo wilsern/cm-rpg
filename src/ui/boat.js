@@ -48,6 +48,7 @@ onAct('sail', to => {
   const a = sail(to === 'island' ? 'island' : to === 'world2' ? 'world2' : 'forest');
   save(); closeModal(); hud(); questHud();
   beep(520, .12); beep(780, .16, .12);
-  float(G.hero.x, G.hero.y - 100, t(a === 'island' ? 'boat.arrivedIsland' : 'boat.arrivedForest'), '#9fe8ff');
+  const arrived = a === 'world2' ? ({ en:'Welcome to the Enchanted Forest!', ms:'Selamat datang ke Hutan Ajaib!', zh:'欢迎来到魔法森林！' }[G.store?.settings?.lang || 'en']) : t(a === 'island' ? 'boat.arrivedIsland' : 'boat.arrivedForest');
+  float(G.hero.x, G.hero.y - 100, arrived, '#9fe8ff');
   if (a === 'island') setTimeout(announce, 900);   // the current mission goal
 });

@@ -35,8 +35,8 @@ export const PET_SPECIES=[
 ];
 export function cleanSanctuary(raw){
  const pets={};
- for(const s of PET_SPECIES) if(raw?.pets?.[s.id]) pets[s.id]={name:cleanPetName(raw.pets[s.id].name),bond:Math.min(30,Math.max(0,raw.pets[s.id].bond|0)), treats:Math.min(20,Math.max(0,raw.pets[s.id].treats|0)), fed:Math.min(999,Math.max(0,raw.pets[s.id].fed|0)), plays:Math.min(999,Math.max(0,raw.pets[s.id].plays|0))};
- return {pets,active:Object.hasOwn(pets,raw?.active)?raw.active:null};
+ for(const s of PET_SPECIES) if(raw?.pets?.[s.id]) pets[s.id]={name:cleanPetName(raw.pets[s.id].name), baths:Math.min(999,Math.max(0,raw.pets[s.id].baths|0)),bond:Math.min(30,Math.max(0,raw.pets[s.id].bond|0)), treats:Math.min(20,Math.max(0,raw.pets[s.id].treats|0)), fed:Math.min(999,Math.max(0,raw.pets[s.id].fed|0)), plays:Math.min(999,Math.max(0,raw.pets[s.id].plays|0))};
+ return {pets,home:cleanPetHome(raw?.home),active:Object.hasOwn(pets,raw?.active)?raw.active:null};
 }
 export function adoptPet(p,id){
  const s=PET_SPECIES.find(x=>x.id===id);
@@ -69,3 +69,8 @@ export function cleanPetName(value){return typeof value==='string'?Array.from(va
 export function renamePet(p,id,value){const pet=p.sanctuary?.pets?.[id];if(!pet)return false;pet.name=cleanPetName(value);return true;}
 export function activePet(p){const id=p.sanctuary?.active,species=PET_SPECIES.find(s=>s.id===id),pet=p.sanctuary?.pets?.[id];return species&&pet?{species,pet}:null;}
 export function petAssist(p){const a=activePet(p);if(!a)return 0;return petEvolution(a.pet);}
+
+export const HOME_OPTIONS={bed:['🛏️','🧺','☁️'],rug:['🌿','🌸','🌈'],toy:['🎾','🧸','⭐']};
+export function cleanPetHome(raw){return Object.fromEntries(Object.keys(HOME_OPTIONS).map(k=>[k,Number.isInteger(raw?.[k])&&raw[k]>=0&&raw[k]<3?raw[k]:0]));}
+export function decoratePetHome(p,key){if(!Object.hasOwn(HOME_OPTIONS,key)||!p.sanctuary||!Object.keys(p.sanctuary.pets||{}).length)return false;p.sanctuary.home=cleanPetHome(p.sanctuary.home);p.sanctuary.home[key]=(p.sanctuary.home[key]+1)%3;return true;}
+export function bathePet(p,id){const pet=p.sanctuary?.pets?.[id];if(!pet)return false;pet.baths=Math.min(999,(pet.baths||0)+1);return true;}

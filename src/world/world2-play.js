@@ -4,6 +4,8 @@ import { WORLD2_STORY, world2Text, world2Chapter } from './world2-story.js';
 import { world2Doors, world2SideQuestAvailable, claimWorld2SideQuest, world2Objective, world2RoomOpen, visitWorld2Room, claimSpiritLeaf, advanceWorld2 } from './world2-mission.js';
 import { getLang, t } from '../i18n/index.js';
 import { clsOf, answerDamage, POWER_MAX } from '../characters/classes.js';
+import { makeItem, itemName } from '../combat/loot.js';
+import { atk } from '../combat/combat-rules.js';
 import { makeQ } from '../learning/questions.js';
 import { showQ, setMsg, later } from '../ui/quiz.js';
 import { save } from '../systems/save-manager.js';
@@ -22,9 +24,22 @@ const txt = v => world2Text(v, lang());
 function reward(id,side) {
   const pay = side ? (claimWorld2SideQuest(P(),side.id) && side.reward) : advanceWorld2(P(), id); if (!pay) return false;
   const [xp,gold] = pay; P().gold += gold; gainXp(xp);
-  save(); hud(); questHud(); fanfare();
+  // Milestone treasure is awarded once, with the same saved quest claim.
+  const rarity=side ? 1 : id==='shadow-king' ? 3 : id==='leaf3'||id==='leaf4' ? 2 : null;
+  let treasure='';
+  if(rarity!==null){
+    const p=P(), item=makeItem(Math.min(25,Math.max(15,p.lvl)),rarity);
+    if(p.bag.length<12){
+      p.bag.push(item);
+      treasure=local('Treasure: ','Harta: ','宝藏：')+itemName(item);
+    }else{
+      p.gold+=item.price;
+      treasure=local('Bag full — treasure converted to gold: ','Beg penuh — harta ditukar kepada emas: ','背包已满，宝藏兑换金币：')+item.price;
+    }
+  }
+  const saved=save(); hud(); questHud(); fanfare();
   float(G.hero.x,G.hero.y-130,'+'+xp+' XP  +'+gold+' gold','#ffe27a');
-  toast(({en:'World 2 progress saved',ms:'Kemajuan Dunia 2 disimpan',zh:'世界二进度已保存'})[lang()] || 'World 2 progress saved');
+  toast(saved ? (treasure||local('World 2 progress saved','Kemajuan Dunia 2 disimpan','世界二进度已保存')) : local('Save failed — progress is not stored. Tell a parent.','Gagal menyimpan — beritahu ibu bapa.','保存失败，请告诉家长。'));
   return true;
 }
 function openChapter(id) {
@@ -158,7 +173,7 @@ onAct('w2Pick', arg => {
       showQ(makeQ(), ok => {
         if (puzzle!==q || q.player!==P() || G.area!=='world2') return;
         if (ok) {
-          const damage=answerDamage(q.player,q.id==='shadow-king'?20:8,q);
+          const damage=answerDamage(q.player,(q.id==='shadow-king'?20:8)+Math.min(8,Math.max(0,atk(q.player)-1)),q);
           q.firstDone=true;
           q.power=q.armed?0:Math.min(POWER_MAX,q.power+1);
           q.hp=Math.max(0,q.hp-damage*(q.charged?2:1));

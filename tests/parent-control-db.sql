@@ -6,7 +6,7 @@ create schema extensions;
 create schema auth;
 create table auth.users(id uuid primary key);
 create function auth.uid() returns uuid language sql as $$
-  select nullif(current_setting('test.user',true),'')::uuid
+  select nullif(current_setting('test.parent_uid',true),'')::uuid
 $$;
 \ir ../supabase/migrations/202612210001_parent_control.sql
 insert into auth.users values ('00000000-0000-0000-0000-000000000001'), ('00000000-0000-0000-0000-000000000002');
@@ -19,7 +19,7 @@ do $$ begin
 end $$;
 reset role;
 set role authenticated;
-set test.user = '00000000-0000-0000-0000-000000000001';
+set test.parent_uid = '00000000-0000-0000-0000-000000000001';
 select public.rpg_parent_control('pair',jsonb_build_object('code',:'code','name','Tablet 1','requestId',gen_random_uuid()))->>'device' as tablet \gset
 select public.rpg_parent_control('pair',jsonb_build_object('code',:'code_two','name','Tablet 2','requestId',gen_random_uuid()))->>'device' as tablet_two \gset
 select set_config('test.tablet',:'tablet',false);
@@ -28,12 +28,12 @@ do $$ begin
   if (public.rpg_parent_control('pair',jsonb_build_object('code',current_setting('test.code'),'name','Again','requestId',gen_random_uuid()))->>'error') is null then raise exception 'pairing replay worked'; end if;
   if has_function_privilege(current_user,'public.rpg_tablet_control(text,jsonb)','EXECUTE') then raise exception 'role can call tablet API'; end if;
 end $$;
-set test.user = '00000000-0000-0000-0000-000000000002';
+set test.parent_uid = '00000000-0000-0000-0000-000000000002';
 do $$ begin
   if jsonb_array_length(public.rpg_parent_control('list')->'devices') <> 0 then raise exception 'cross-family visibility'; end if;
   if public.rpg_parent_control('lock',jsonb_build_object('device',current_setting('test.tablet'),'on',true,'requestId',gen_random_uuid()))->>'error' is null then raise exception 'cross-family control'; end if;
 end $$;
-set test.user = '00000000-0000-0000-0000-000000000001';
+set test.parent_uid = '00000000-0000-0000-0000-000000000001';
 select public.rpg_parent_control('lock','{"on":true,"requestId":"00000000-0000-0000-0000-000000000003"}')->>'revision' as revision \gset
 select set_config('test.revision',:'revision',false);
 do $$ begin
@@ -56,7 +56,7 @@ do $$ declare response jsonb; begin
 end $$;
 reset role;
 set role authenticated;
-set test.user = '00000000-0000-0000-0000-000000000001';
+set test.parent_uid = '00000000-0000-0000-0000-000000000001';
 do $$ begin
   if public.rpg_parent_control('revoke',jsonb_build_object('device',current_setting('test.tablet'),'requestId',gen_random_uuid()))->>'ok' <> 'true' then raise exception 'revocation failed'; end if;
 end $$;

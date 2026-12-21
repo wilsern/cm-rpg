@@ -22,6 +22,7 @@ let modeKey = null;
 let warned = null;
 let handlers;
 let durable = false;
+let applied = false;
 
 function estimatedNow() {
   const estimate = serverAtSync ? serverAtSync + elapsedAtStart + performance.now() - monoAtSync : Date.now();
@@ -89,7 +90,7 @@ async function poll(force = false) {
     const response = await tabletRequest('sync', {
       secret,
       ack: sendingAck ? snapshot.revision : null,
-      outcome: sendingAck ? (durable ? 'applied' : 'failed') : null,
+      outcome: sendingAck ? (applied ? 'applied' : 'failed') : null,
       status: statusForServer()
     });
     if (secret !== (record.pending || record.secret)) return;
@@ -156,9 +157,9 @@ export function tickParentControl() {
     durable = persistRecord();
     checkpoint = mono;
   }
+  applied = durable;
   if (current.reason) {
-    const saved = handlers.restrict(current.reason);
-    if (newlyApplied && !saved) durable = false;
+    applied = handlers.restrict(current.reason) && durable;
   } else {
     handlers.release();
     const warning = current.remaining !== null && current.remaining <= 300 ? 'playtime'

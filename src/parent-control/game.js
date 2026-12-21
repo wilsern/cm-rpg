@@ -23,6 +23,7 @@ function restrict(reason) {
     restrictedSave = save();
     void keepAwake(false);
   }
+  if (!restrictedSave) restrictedSave = save();
   if (!G.menu && !document.getElementById('remote-restriction')) {
     const title = reason === 'bedtime' ? localized('Time for bed','Masa tidur','该睡觉了') :
       reason === 'playtime' ? localized('Playtime is finished','Masa bermain telah tamat','今天的游戏时间结束了') :

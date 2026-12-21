@@ -1,5 +1,5 @@
 import { parentConfigured, parentRequest, request } from '../src/parent-control/api.js';
-import { policyStatus } from '../src/parent-control/policy.js';
+import { dayKey, policyStatus } from '../src/parent-control/policy.js';
 
 const element = id => document.getElementById(id);
 let session = null;
@@ -134,7 +134,8 @@ function node(tag, text) {
 function formatStatus(tablet) {
   const st = tablet.status ?? {};
   const available = tablet.lastSeen && serverTime - Date.parse(tablet.lastSeen) < 35000;
-  const limits = policyStatus({ family, device: tablet.policy }, serverTime, st.used ?? 0);
+  const today = dayKey(serverTime, family.play?.reset ?? 0);
+  const limits = policyStatus({ family, device: tablet.policy }, serverTime, st.day === today ? st.used ?? 0 : 0);
   const remaining = limits.remaining === null ? 'Unlimited' : Math.ceil(limits.remaining / 60) + ' min';
   return {
     online: !!available,
@@ -195,7 +196,7 @@ function updateForms() {
   }
   if (family.play) {
     const fields = element('play-policy').elements;
-    fields.weekday.value = family.play.weekend === undefined ? 0 : family.play.weekday;
+    fields.weekday.value = family.play.weekday;
     fields.weekend.value = family.play.weekend;
     fields.reset.value = showTime(family.play.reset);
   }

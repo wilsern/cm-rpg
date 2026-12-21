@@ -3,7 +3,7 @@
 import { G, P } from '../app/game-state.js';
 import { esc } from '../app/util.js';
 import { t, LANGS, LANG_NAMES, getLang } from '../i18n/index.js';
-import { ALL_CARDS, MONSTER_CARDS, petReady, PET_SPECIES, adoptPet, trainPet, petEvolution, earnTreat, feedPet, playPet, renamePet, activePet, HOME_OPTIONS, cleanPetHome, decoratePetHome, bathePet, finishPetRace, PET_TREASURES, claimPetTreasure } from '../systems/cards.js';
+import { ALL_CARDS, MONSTER_CARDS, petReady, PET_SPECIES, adoptPet, trainPet, petEvolution, earnTreat, feedPet, playPet, renamePet, activePet, HOME_OPTIONS, cleanPetHome, decoratePetHome, bathePet, finishPetRace, PET_TREASURES, claimPetTreasure, PET_POWERS, petTreasureGold } from '../systems/cards.js';
 import { save } from '../systems/save-manager.js';
 import { makeQ } from '../learning/questions.js';
 import { showQ, later, setMsg } from './quiz.js';
@@ -59,7 +59,7 @@ export function sanctuary(){
  const p=P();
  openModal(`<h2>🐾 ${esc(pl('Pet Sanctuary','Santuari Haiwan','宠物乐园'))}</h2><p>${esc(pl('Complete forest missions to meet new pets. Answer questions to bond with them.','Selesaikan misi hutan dan jawab soalan untuk menjalin ikatan.','完成森林任务遇见宠物，答题培养亲密度。'))}</p>${PET_SPECIES.map(s=>{
  const pet=p.sanctuary?.pets?.[s.id], ready=(p.w2?.stage||0)>=s.stage;
- return `<div class="li"><b>${s.emoji} ${esc(pet?.name||s.name[getLang()]||s.name.en)}</b><span>${pet?'★ '+petEvolution(pet)+' · ♥ '+pet.bond+'/30':ready?esc(pl('Ready to adopt','Sedia diambil','可以领养')):'🔒 '+s.stage}</span></div><div class="row">${pet?`<button class="btn2" data-act="pet-rename" data-arg="${s.id}">${esc(pl('Name','Nama','取名'))}</button><button class="btn2" data-act="pet-select" data-arg="${s.id}">${p.sanctuary.active===s.id?'✓ ':''}${esc(pl('Choose','Pilih','选择'))}</button><button class="btn" data-act="pet-train" data-arg="${s.id}" >${esc(pl('Play & train','Main & latih','玩耍与训练'))}</button><button class="btn2" data-act="pet-feed" data-arg="${s.id}" ${!pet.treats?'disabled':''}>🍎 ${esc(pl('Feed','Beri makan','喂食'))} (${pet.treats||0})</button><button class="btn2" data-act="pet-play" data-arg="${s.id}">🎾 ${esc(pl('Playground','Taman permainan','游乐场'))}</button>:ready?`<button class="btn" data-act="pet-rescue" data-arg="${s.id}">${esc(pl('Rescue & adopt','Selamatkan & ambil','救援并领养'))}</button>`:''}</div>`;
+ return `<div class="li"><b>${s.emoji} ${esc(pet?.name||s.name[getLang()]||s.name.en)}</b><small>${esc(PET_POWERS[s.id][getLang()]||PET_POWERS[s.id].en)}</small><span>${pet?'★ '+petEvolution(pet)+' · ♥ '+pet.bond+'/30':ready?esc(pl('Ready to adopt','Sedia diambil','可以领养')):'🔒 '+s.stage}</span></div><div class="row">${pet?`<button class="btn2" data-act="pet-rename" data-arg="${s.id}">${esc(pl('Name','Nama','取名'))}</button><button class="btn2" data-act="pet-select" data-arg="${s.id}">${p.sanctuary.active===s.id?'✓ ':''}${esc(pl('Choose','Pilih','选择'))}</button><button class="btn" data-act="pet-train" data-arg="${s.id}" >${esc(pl('Play & train','Main & latih','玩耍与训练'))}</button><button class="btn2" data-act="pet-feed" data-arg="${s.id}" ${!pet.treats?'disabled':''}>🍎 ${esc(pl('Feed','Beri makan','喂食'))} (${pet.treats||0})</button><button class="btn2" data-act="pet-play" data-arg="${s.id}">🎾 ${esc(pl('Playground','Taman permainan','游乐场'))}</button>:ready?`<button class="btn" data-act="pet-rescue" data-arg="${s.id}">${esc(pl('Rescue & adopt','Selamatkan & ambil','救援并领养'))}</button>`:''}</div>`;
  }).join('')}<button class="btn" data-act="pet-race">🏁 ${esc(pl('Pet Race','Lumba Haiwan','宠物赛跑'))}</button><button class="btn" data-act="pet-home">🏡 ${esc(pl('Pet Home','Rumah Haiwan','宠物之家'))}</button><button class="btn2" data-act="cards">${esc(t('cards.back'))}</button>`);
 }
 onAct('sanctuary',sanctuary);
@@ -172,8 +172,8 @@ function treasureHunt(id){
  showQ(makeQ(),ok=>{
  if(done||P()!==p||G.area!=='world2')return;
  if(ok)step++;
- if(step===3){done=true;const claimed=claimPetTreasure(p,id);if(claimed){save();fanfare();}
- openModal(`<h2>🎁 ${esc(pl(claimed?'Treasure found!':'Already claimed',claimed?'Harta ditemui!':'Sudah dituntut',claimed?'找到宝藏！':'已领取'))}</h2><p>${claimed?'🪙 +'+tgt.gold+' · 🍎 +1':''}</p><button class="btn" data-act="close">${esc(t('btn.close'))}</button>`);
+ if(step===3){done=true;const gold=petTreasureGold(p,tgt.gold);const claimed=claimPetTreasure(p,id);if(claimed){save();fanfare();}
+ openModal(`<h2>🎁 ${esc(pl(claimed?'Treasure found!':'Already claimed',claimed?'Harta ditemui!':'Sudah dituntut',claimed?'找到宝藏！':'已领取'))}</h2><p>${claimed?'🪙 +'+gold+' · 🍎 +1':''}</p><button class="btn" data-act="close">${esc(t('btn.close'))}</button>`);
  }else{setMsg(ok?pl('Lock opened!','Kunci dibuka!','解锁成功！'):pl('Try again','Cuba lagi','再试一次'),ok?'good':'bad');later(next,800);}
  });
  }next();

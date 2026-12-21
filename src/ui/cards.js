@@ -108,6 +108,7 @@ export function openPetStation(id){
  if(id==='race')return raceStart();
  if(id==='twin-gate')return twinGate();
  if(id==='twin-rescue')return twinRescue();
+ if(id==='twin-combo')return twinCombo();
  if(id.startsWith('hunt-'))return treasureHunt(id.slice(5));
  if(!pet||!P().sanctuary?.pets?.[pet]||id==='adoption')return sanctuary();
  if(id==='garden'){if(feedPet(P(),pet)){save();fanfare();}return sanctuary();}
@@ -240,4 +241,39 @@ onAct('twin-rescue-check',()=>{
  if(!net.partner.rescue)return rescueReady(q);
  const won=claimTwinRescue(q.p),saved=won?save():true;if(won)fanfare();
  openModal(`<h2>🐦 ${esc(pl('Forest bird rescued!','Burung hutan diselamatkan!','森林小鸟获救！'))}</h2><p id="twinRescueReady">💚 💚</p><p>${won?'🪙 +40 · 🍎 +2':esc(pl('Reward already collected','Ganjaran sudah dituntut','奖励已领取'))}</p><p>${esc(saved?pl('Stay here until your twin collects her reward.','Tunggu kembar menuntut ganjaran.','请等待姐妹领取奖励。'):pl('Save failed. Tell a parent.','Gagal menyimpan. Beritahu ibu bapa.','保存失败，请告诉家长。'))}</p><button class="btn" data-act="close">${esc(t('btn.close'))}</button>`);
+});
+
+const COMBO_NAMES={
+ 'flame|frost':['Elemental Storm','Ribut Elemen','元素风暴'],
+ 'aqua|leaf':['Forest Restoration','Pemulihan Hutan','森林复苏'],
+ 'griffin|unicorn':['Celestial Blessing','Berkat Langit','星空祝福'],
+ 'flame|unicorn':['Phoenix Guardian','Penjaga Phoenix','凤凰守护']
+};
+let comboRun=null;
+function twinCombo(){
+ comboRun=null;
+ const p=P(),a=activePet(p),ready=!!a&&p.sanctuary.rescueClaimed&&rescueConnected()&&G.area==='world2';
+ openModal(`<h2>✨ ${esc(pl('Twin Magic Training','Latihan Sihir Kembar','姐妹魔法训练'))}</h2><p>${esc(pl('Complete Twin Pet Rescue, connect both tablets and answer three questions each to combine your magic.','Selesaikan misi penyelamatan, sambungkan tablet dan jawab tiga soalan setiap seorang.','完成姐妹救援，连接平板，每人答对三题即可合体施法。'))}</p>${ready?'<button class="btn" data-act="twin-combo-start">'+esc(pl('Train together','Berlatih bersama','一起训练'))+'</button>':''}<button class="btn2" data-act="close">${esc(t('btn.close'))}</button>`);
+}
+onAct('twin-combo-start',()=>{
+ const p=P(),a=activePet(p);if(!a||!p.sanctuary.rescueClaimed||!rescueConnected()||G.area!=='world2')return twinCombo();
+ const q=comboRun={p,id:a.species.id,conn:net.pm.conn,step:0};
+ function next(){
+ if(comboRun!==q||P()!==p||G.area!=='world2')return;
+ if(!rescueConnected()||q.conn!==net.pm.conn)return twinCombo();
+ if(q.step===3)return comboReady(q);
+ openModal(`<h2>✨ ${esc(pl('Charge magic','Cas sihir','魔法充能'))} ${q.step+1}/3</h2><div id="qbox"></div><button class="btn2" data-act="close">${esc(t('btn.cancel'))}</button>`);
+ showQ(makeQ(),ok=>{if(comboRun!==q||P()!==p)return;if(ok)q.step++;setMsg(ok?pl('Magic charged!','Sihir dicas!','充能成功！'):pl('Try again','Cuba lagi','再试一次'),ok?'good':'bad');later(next,800);});
+ }next();
+});
+function comboReady(q){
+ openModal(`<h2>✨ ${esc(pl('Magic ready!','Sihir sedia!','魔法就绪！'))}</h2><p id="twinComboReady" data-pet="${q.id}">⭐⭐⭐</p><button class="btn" data-act="twin-combo-cast">${esc(pl('Combine magic','Gabungkan sihir','合体施法'))}</button><button class="btn2" data-act="close">${esc(t('btn.close'))}</button>`);
+}
+onAct('twin-combo-cast',()=>{
+ const q=comboRun;if(!q||q.p!==P()||q.step!==3||G.area!=='world2'||!document.getElementById('twinComboReady'))return;
+ if(!rescueConnected()||q.conn!==net.pm.conn)return twinCombo();
+ const other=net.partner.comboPet;if(!PET_SPECIES.some(s=>s.id===other))return comboReady(q);
+ const names=COMBO_NAMES[[q.id,other].sort().join('|')]||['Friendship Burst','Letupan Persahabatan','友谊爆发'];
+ fanfare();
+ openModal(`<h2>✨ ${esc(pl(...names))}</h2><p id="twinComboReady" data-pet="${q.id}">🌟 💫 🌟</p><p>${esc(pl('Combined magic successful! Stay until your twin casts too.','Gabungan sihir berjaya! Tunggu kembar anda.','合体魔法成功！请等待姐妹施法。'))}</p><button class="btn" data-act="close">${esc(t('btn.close'))}</button>`);
 });

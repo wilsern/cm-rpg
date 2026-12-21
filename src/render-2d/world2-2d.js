@@ -3,6 +3,7 @@
 import { G, P } from '../app/game-state.js';
 import { W2W, W2H, W2_PLACES, W2_PATHS, W2_SPIRIT_LEAVES } from '../world/world2-map.js';
 import { drawHero, label, ell, circ } from './canvas-renderer.js';
+import { world2Doors } from '../world/world2-mission.js';
 import { getLang } from '../i18n/index.js';
 
 const PLACE_NAMES = {
@@ -70,6 +71,15 @@ export function drawWorld2(ctx,cw,ch,dpr,scale) {
     ell(ctx,place.x,place.y+8,place.r*.22,place.r*.08,'rgba(0,0,0,.25)');
     ctx.strokeStyle='rgba(215,255,190,.35)';ctx.lineWidth=5;ctx.beginPath();ctx.arc(place.x,place.y,Math.min(52,place.r*.28),0,7);ctx.stroke();
     label(ctx,PLACE_NAMES[place.id]?.[getLang()]||place.name,place.x,place.y-place.r*.25,col,20);
+  }
+  for(const door of world2Doors(p,W2_PLACES)) {
+    const {x,y,room}=door;
+    ctx.save();
+    ctx.fillStyle='#283b43'; ctx.strokeStyle='#ffdd87'; ctx.lineWidth=3;
+    ctx.beginPath(); ctx.arc(x,y,22,0,Math.PI*2); ctx.fill(); ctx.stroke();
+    label(ctx,'★',x,y+6,'#ffdd87',21);
+    label(ctx,room.name[getLang()]||room.name.en,x,y+46,'#fff0b4',15);
+    ctx.restore();
   }
   for(const leaf of W2_SPIRIT_LEAVES) {
     const claimed=p.w2?.leaves?.includes(leaf.id);

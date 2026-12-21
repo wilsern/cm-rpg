@@ -320,20 +320,21 @@ function guardianEffect(kind,character){
  const frames=kind==='attack'?[{left:'12%',opacity:1,transform:'scale(.7)'},{left:'78%',opacity:1,transform:'scale(1.3)'},{left:'82%',opacity:0,transform:'scale(.6)'}]:[{left:'48%',opacity:0,transform:'translateY(12px) scale(.5)'},{left:'48%',opacity:1,transform:'translateY(-8px) scale(1.4)'},{left:'48%',opacity:0,transform:'translateY(-30px) scale(1)'}];
  const animation=el.animate(frames,{duration:650,easing:'ease-out'});animation.onfinish=()=>el.remove();animation.oncancel=()=>el.remove();setTimeout(()=>el.remove(),800);
 }
+function guardianText(el,value){if(el&&el.textContent!==value)el.textContent=value;}
 function refreshGuardian(q){
  const el=document.getElementById('twinGuardianProgress');
  if(!el||el.dataset.battle!==q.id||G.mode!=='modal'||guardianRun!==q){stopGuardianRefresh();return;}
  if(!guardianValid(q))return guardianPause(q);
  if(q.finished)return;
  const hp=net.role==='host'?guardianHP(q):(guardianPeer(q)?.guardianHP??100);
- q.lastHP=hp;el.dataset.hp=String(hp);el.textContent='❤️ '+hp+'/100 · '+q.step+'/5';
- const bar=document.getElementById('guardianBossBar');if(bar)bar.value=hp;
+ q.lastHP=hp;if(el.dataset.hp!==String(hp))el.dataset.hp=String(hp);guardianText(el,'❤️ '+hp+'/100 · '+q.step+'/5');
+ const bar=document.getElementById('guardianBossBar');if(bar&&bar.value!==hp)bar.value=hp;
  const combo=guardianCombo(q);
  if(combo&&!q.blessed){q.blessed=true;guardianEffect('combo');if(combo.key==='aqua|leaf'){q.life=Math.min(5,q.life+2);guardianEffect('heal');}if(combo.key==='griffin|unicorn'||combo.key==='flame|unicorn'){q.shield=2;guardianEffect('shield');}}
- el.dataset.life=String(q.life);el.dataset.shield=String(q.shield);
- const info=document.getElementById('guardianLife');if(info)info.textContent=q.p.name+' · 💚 '+q.life+'/5 · 🛡️ '+q.shield;
- const peer=guardianPeer(q),remote=document.getElementById('guardianRemote');if(remote)remote.textContent=peer&&Number.isInteger(peer.guardianLife)?peer.n+' · 💚 '+peer.guardianLife+'/5 · 🛡️ '+(peer.guardianShield??0)+' · '+peer.guardian+'/5':pl('Waiting for twin…','Menunggu kembar…','等待姐妹加入…');
- const magic=document.getElementById('guardianMagic');if(magic)magic.textContent=combo?'✨ '+pl(...combo.names)+' · −'+combo.damage+' HP':'';
+ if(el.dataset.life!==String(q.life))el.dataset.life=String(q.life);if(el.dataset.shield!==String(q.shield))el.dataset.shield=String(q.shield);
+ const info=document.getElementById('guardianLife');guardianText(info,q.p.name+' · 💚 '+q.life+'/5 · 🛡️ '+q.shield);
+ const peer=guardianPeer(q),remote=document.getElementById('guardianRemote');guardianText(remote,peer&&Number.isInteger(peer.guardianLife)?peer.n+' · 💚 '+peer.guardianLife+'/5 · 🛡️ '+(peer.guardianShield??0)+' · '+peer.guardian+'/5':pl('Waiting for twin…','Menunggu kembar…','等待姐妹加入…'));
+ const magic=document.getElementById('guardianMagic');guardianText(magic,combo?'✨ '+pl(...combo.names)+' · −'+combo.damage+' HP':'');
  if(q.step===5&&peer?.guardian===5&&hp===0&&!q.autoAttempted&&!q.transitioning){q.autoAttempted=true;queueMicrotask(()=>{if(guardianRun===q&&guardianValid(q)&&document.getElementById('twinGuardianProgress')?.dataset.battle===q.id)guardianCollect();});}
 }
 function guardianScreen(q){

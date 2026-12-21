@@ -36,7 +36,7 @@ export const PET_SPECIES=[
 export function cleanSanctuary(raw){
  const pets={};
  for(const s of PET_SPECIES) if(raw?.pets?.[s.id]) pets[s.id]={name:cleanPetName(raw.pets[s.id].name), races:Math.min(999,Math.max(0,raw.pets[s.id].races|0)),bestRace:Math.min(3600,Math.max(0,raw.pets[s.id].bestRace|0)), baths:Math.min(999,Math.max(0,raw.pets[s.id].baths|0)),bond:Math.min(30,Math.max(0,raw.pets[s.id].bond|0)), treats:Math.min(20,Math.max(0,raw.pets[s.id].treats|0)), fed:Math.min(999,Math.max(0,raw.pets[s.id].fed|0)), plays:Math.min(999,Math.max(0,raw.pets[s.id].plays|0))};
- return {pets,home:cleanPetHome(raw?.home),active:Object.hasOwn(pets,raw?.active)?raw.active:null};
+ return {pets,treasures:cleanTreasures(raw?.treasures),home:cleanPetHome(raw?.home),active:Object.hasOwn(pets,raw?.active)?raw.active:null};
 }
 export function adoptPet(p,id){
  const s=PET_SPECIES.find(x=>x.id===id);
@@ -81,4 +81,19 @@ export function finishPetRace(p,id,seconds){
  pet.races=Math.min(999,(pet.races||0)+1);
  pet.bestRace=pet.bestRace?Math.min(pet.bestRace,time):time;
  earnTreat(p,id);earnTreat(p,id);return true;
+}
+
+export const PET_TREASURES=[
+ {id:'moss',stage:2,gold:15,name:{en:'Mossy Hollow',ms:'Lurah Lumut',zh:'苔藓洞'}},
+ {id:'lake',stage:4,gold:25,name:{en:'Moonlit Cove',ms:'Teluk Bulan',zh:'月光湾'}},
+ {id:'crystal',stage:5,gold:35,name:{en:'Crystal Cache',ms:'Harta Kristal',zh:'水晶宝藏'}},
+ {id:'star',stage:8,gold:60,name:{en:'Starlight Vault',ms:'Peti Bintang',zh:'星光宝库'}}
+];
+export function cleanTreasures(raw){return Array.isArray(raw)?[...new Set(raw.filter(id=>PET_TREASURES.some(t=>t.id===id)))]:[];}
+export function claimPetTreasure(p,id){
+ const t=PET_TREASURES.find(t=>t.id===id),a=activePet(p);
+ if(!t||!a||(p.w2?.stage||0)<t.stage)return false;
+ const found=cleanTreasures(p.sanctuary.treasures);
+ if(found.includes(id))return false;
+ p.sanctuary.treasures=[...found,id];p.gold+=t.gold;earnTreat(p,a.species.id);return true;
 }

@@ -5,14 +5,15 @@ import zh from '../i18n/zh.js';
 import { cleanBed, BED_DEF } from './bedtime-rules.js';
 import { cleanNotices } from './notices.js';
 import { validCode } from '../net/protocol.js';
-import { cleanCards, petReady, PET_ID } from './cards.js';
+import { cleanCards, petReady, PET_ID, cleanSanctuary } from './cards.js';
 import { STAGE_COUNT } from '../world/stages.js';
 import { POWER_MAX } from '../characters/classes.js';
 import { WEAPON_MAX } from '../combat/weapons.js';
 
 import { cleanIsl } from '../world/mission.js';
+import { cleanWorld2, world2Unlocked } from '../world/world2-mission.js';
 export const SAVE_VERSION = 2;
-export const DEFSET = { max: 20, subj: { math: true, zh: true, ms: true, en: true }, rotate: false, read: true, bright: 'mid', time: 20, lang: 'zh', pin: null, renderer: 'canvas',
+export const DEFSET = { world2RunAway: false, max: 20, subj: { math: true, zh: true, ms: true, en: true }, rotate: false, read: true, bright: 'mid', time: 20, lang: 'zh', pin: null, renderer: 'canvas',
   family: null, peer: null, netRole: 'solo', bed: { ...BED_DEF }, bedExtra: 0, notify: false,   // M2: two tablets, bedtime, notifications
   gfx: 'auto', gfxRec: null, controls: 'tap',   // M3: 3D quality profile (and the measured recommendation), joystick
   comp: true };   // island step I3: companions in single-player
@@ -30,6 +31,7 @@ function fixItem(it) {
   }
   const out = { id: String(it.id || Date.now().toString(36) + Math.random().toString(36).slice(2, 7)), s: it.s, r, p, b,
     name: String(it.name || PRE[r] + BASES[it.s][b]), price: Math.max(1, it.price | 0 || 2 + p * 2 + r * 2) };
+  if(it.s==='weapon'&&r===3&&['luna','mimi','coco'].includes(it.legend))out.legend=it.legend;
   if (it.s === 'weapon' && (it.lv | 0) > 1) out.lv = Math.min(WEAPON_MAX, it.lv | 0);   // M4 weapon level
   return out;
 }
@@ -39,6 +41,7 @@ export function fix(d) {
   const s = Object.assign(structuredClone(DEFSET), d.settings || {});
   s.subj = Object.assign({ math: true, zh: true, ms: true, en: true }, s.subj || {});
   if (!['zh', 'ms', 'en'].includes(s.lang)) s.lang = 'zh';
+  s.world2RunAway = s.world2RunAway === true;
   s.comp = s.comp !== false;
   if (![10, 20, 50, 100].includes(+s.max)) s.max = 20;
   if (![0, 10, 15, 20, 30].includes(+s.time)) s.time = 20;
@@ -69,7 +72,9 @@ export function fix(d) {
     n.round = Math.max(1, n.round | 0); n.power = Math.min(POWER_MAX, Math.max(0, n.power | 0));
     n.cards = cleanCards(n.cards); n.pet = n.pet === PET_ID && petReady(n) ? PET_ID : null;
     n.isl = cleanIsl(n.isl);   // island mission progress (step I2); old saves start the island at step 1
-    n.area = n.area === 'island' && (n.round > 1 || n.stage >= 2) ? 'island' : 'forest';   // the island only once its boat is open
+    n.sanctuary = cleanSanctuary(n.sanctuary);
+    n.w2 = cleanWorld2(n.w2); // World 2 progress is independent per child and migrates safely from older saves
+    n.area = n.area === 'world2' && world2Unlocked(n) ? 'world2' : n.area === 'island' && (n.round > 1 || n.stage >= 2) ? 'island' : 'forest';   // preserve World 2 only after Paradise Island is complete
     return n;
   });
   const seen = Array.isArray(d.seen) ? d.seen.filter(x => typeof x === 'string' && x.length < 40).slice(-200) : [];

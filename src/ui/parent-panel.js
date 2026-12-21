@@ -61,6 +61,8 @@ function showPanel() {
 <label class="f">${esc(t('pp.max'))} <select data-change="max">${[10, 20, 50, 100].map(v => opt(v, v, s.max)).join('')}</select></label>
 <label class="f">${esc(t('pp.time'))} <select data-change="time">${[0, 10, 15, 20, 30].map(v => opt(v, v ? t('pp.secs', { n: v }) : t('pp.noTimer'), s.time)).join('')}</select></label><p class="tip" style="margin-top:-4px">${esc(t('pp.timeTip'))}</p>
 <label class="chk"><input type="checkbox" data-change="read" ${s.read ? 'checked' : ''}> ${esc(t('pp.read'))}</label>
+<label class="chk"><input type="checkbox" data-change="world2RunAway" ${s.world2RunAway === true ? 'checked' : ''}> ${esc(({en:'World 2 · Allow Run Away',ms:'Dunia 2 · Benarkan lari',zh:'世界二 · 允许逃跑'})[s.lang] || 'World 2 · Allow Run Away')}</label>
+<p class="tip">${esc(({en:'Off by default. Finish each battle or puzzle you start. Applies to both heroes on this tablet.',ms:'Dimatikan secara lalai. Selesaikan setiap pertempuran atau teka-teki yang dimulakan. Untuk kedua-dua pemain pada tablet ini.',zh:'默认关闭。开始战斗或答题后必须完成。适用于本平板上的两位玩家。'})[s.lang] || 'Off by default. Finish each battle or puzzle you start.')}</p>
 <label class="chk"><input type="checkbox" data-change="comp" ${s.comp !== false ? 'checked' : ''}> ${esc(t('pp.comp'))}</label><p class="tip" style="margin-top:-4px">${esc(t('pp.compTip'))}</p>
 <label class="f">${esc(t('pp.bright'))} <select data-change="bright">${['dark', 'mid', 'bright'].map(v => opt(v, t('bright.' + v), s.bright)).join('')}</select></label>
 <h3>${esc(t('pp.sec.bed'))}</h3><p class="tip" id="bedSum"></p>
@@ -199,6 +201,7 @@ onAct('isl-reset', a => {
   if (islSure !== i) { islSure = i; fillIsland(); return; }
   islSure = -1; p.isl = newIsl(); if (i === G.store.cur && G.area === 'island') { p.area = 'island'; } save(); questHud(); fillIsland();
 });
+onAct('change:world2RunAway', el => { G.store.settings.world2RunAway = el.checked; save(); });
 onAct('change:comp', el => { G.store.settings.comp = el.checked; save(); });
 onAct('change:bright', el => { G.store.settings.bright = el.value; save(); });
 export { closeModal };

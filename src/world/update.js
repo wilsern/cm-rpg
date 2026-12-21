@@ -3,6 +3,9 @@ import { G, P, float, burst } from '../app/game-state.js';
 import { ri, clamp } from '../app/util.js';
 import { t } from '../i18n/index.js';
 import { W, H, SPD, FIRE, SHOP, SMITH, LAIR, OBEL, solids, inTown, nearLair, inCove, FDOCK } from './map.js';
+import { W2_ARRIVE } from './world2-map.js';
+import { world2Unlocked } from './world2-mission.js';
+import { world2Tick } from './world2-play.js';
 import { isolids, islandMove, IDOCK, inSky, onStone, walkable, dynSolids } from './island.js';
 import { islandTick } from './island-play.js';
 import { simIsland, touching } from './island-mons.js';
@@ -29,9 +32,9 @@ export function update(dt) {
   for (const q of G.parts) { q.t += dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vx *= .97; q.vy *= .97; }
   G.parts = G.parts.filter(q => q.t < q.l);
   const isl = onIsland();
-  if (!isl && Math.random() < dt * 16) burst(FIRE.x + ri(-10, 10), FIRE.y - 24, 1, '#ffb040', 20, 1.3, 2, 70);
-  if (!isl && G.mons.some(m => m.boss) && Math.random() < dt * 8) burst(LAIR.x + ri(-90, 90), LAIR.y + ri(-60, 60), 1, '#ff4a1a', 10, 1.5, 2, 40);
-  if (G.isHost) { simMons(dt); simIsland(dt); }
+  if (!isl && G.area !== 'world2' && Math.random() < dt * 16) burst(FIRE.x + ri(-10, 10), FIRE.y - 24, 1, '#ffb040', 20, 1.3, 2, 70);
+  if (!isl && G.area !== 'world2' && G.mons.some(m => m.boss) && Math.random() < dt * 8) burst(LAIR.x + ri(-90, 90), LAIR.y + ri(-60, 60), 1, '#ff4a1a', 10, 1.5, 2, 40);
+  if (G.isHost) { if (G.area !== 'world2' || G.partner?.a === 'forest') simMons(dt); simIsland(dt); }
   else { const k = Math.min(1, dt * 10); for (const m of [...G.mons, ...G.imons]) { if (G.foe === m) continue; m.rx += (m.x - m.rx) * k; m.ry += (m.y - m.ry) * k; } for (const m of G.imons) { m.ph = (m.ph || 0) + dt; if (m.flash > 0) m.flash -= dt; } }
   if (G.mode !== 'play' || !G.playing) return;
 
@@ -60,15 +63,25 @@ export function update(dt) {
     if (inSky(hero.x, hero.y) && !onStone(hero.x, hero.y)) { const s = hero.safe || { x: 450, y: 520 }; hero.x = s.x; hero.y = s.y; hero.tx = null; float(hero.x, hero.y - 100, t('isl.whoops'), '#bfeaff'); burst(hero.x, hero.y - 20, 20, '#ffffff', 90, .6, 3); beep(330, .12); }
     else if (walkable(hero.x, hero.y)) hero.safe = { x: hero.x, y: hero.y };
   }
-  for (const o of isl ? [...isolids, ...dynSolids()] : solids) { const ex = hero.x - o.x, ey = hero.y - o.y, d = Math.hypot(ex, ey); if (d < o.r && d > 0) { hero.x = o.x + ex / d * o.r; hero.y = o.y + ey / d * o.r; } }
+  for (const o of G.area === 'world2' ? [] : isl ? [...isolids, ...dynSolids()] : solids) { const ex = hero.x - o.x, ey = hero.y - o.y, d = Math.hypot(ex, ey); if (d < o.r && d > 0) { hero.x = o.x + ex / d * o.r; hero.y = o.y + ey / d * o.r; } }
   tickCompanions(); followTick();
+
+  // World 2 currently has a safe exploration loop; its entrance marker returns to the previous world hub.
+  if (G.area === 'world2') {
+    if (world2Tick(dt)) return;
+    const d = Math.hypot(hero.x - W2_ARRIVE.x, hero.y - W2_ARRIVE.y);
+    if (d < 62 && !hero.atDock) { hero.atDock = true; openBoat(); return; }
+    if (d > 82) hero.atDock = false;
+    pickDrops(p, 'world2');
+    return;
+  }
 
   // the boat: walk to the end of the pier
   const dock = isl ? IDOCK : FDOCK;
   if (Math.hypot(hero.x - dock.x, hero.y - dock.y) < 34) {
     if (!hero.atDock) {
       hero.atDock = true;
-      if (isl || boatOpen(p)) { openBoat(); return; }
+      if (isl || boatOpen(p) || world2Unlocked(p)) { openBoat(); return; }
       if (G.T - G.warnT > 2) { G.warnT = G.T; float(hero.x, hero.y - 90, t('float.boatLocked'), '#9fd0ff'); }
     }
   } else hero.atDock = false;

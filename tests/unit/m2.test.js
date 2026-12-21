@@ -46,6 +46,8 @@ test('protocol: island rock-clear request is accepted, unknown island actions ar
   eq(clean({ t: 'isl', a: 'rock-clear' }).a, 'rock-clear');
   eq(clean({ t: 'isl', a: 'erase-world' }), null);
 });
+import { WORLD2_STORY, world2Room, world2Chapter, world2Text } from '../../src/world/world2-story.js';
+
 test('World 2: Paradise Island completion is required and unlock is per player', () => {
   const a = newPlayer('A', '#e0453a', 'luna'), b = newPlayer('B', '#4388d8', 'mimi');
   a.isl.claimed = ['arrive','elder','frag1','frag2','frag3','cave','guardian'];
@@ -58,6 +60,23 @@ test('World 2: Paradise Island completion is required and unlock is per player',
   eq(advanceWorld2(a, 'fairy'), [20,15]);
   eq(advanceWorld2(a, 'leaf1'), [30,20]);
   eq(world2State(a).leaves, ['leaf1']);
+});
+test('World 2 story: eight chapters, 24 rooms and all three languages', () => {
+  eq(WORLD2_STORY.chapters.length, 8);
+  eq(WORLD2_STORY.rooms.length, 24);
+  eq(WORLD2_STORY.sideQuests.length, 6);
+  for (const lang of ['en','ms','zh']) {
+    ok(world2Text(WORLD2_STORY.title, lang).length > 0, 'title ' + lang);
+    ok(world2Text(WORLD2_STORY.premise, lang).length > 20, 'premise ' + lang);
+    for (const ch of WORLD2_STORY.chapters) {
+      ok(world2Text(ch.title, lang).length > 0, 'chapter title ' + ch.id + ' ' + lang);
+      ok(world2Text(ch.goal, lang).length > 0, 'chapter goal ' + ch.id + ' ' + lang);
+      ok(world2Text(ch.dialogue, lang).length > 0, 'chapter dialogue ' + ch.id + ' ' + lang);
+    }
+    for (const room of WORLD2_STORY.rooms) ok(world2Text(room.name, lang).length > 0, 'room ' + room.id + ' ' + lang);
+  }
+  eq(world2Room('heart-chamber').place, 'heart');
+  eq(world2Chapter('shadow-king').id, 'shadow-king');
 });
 test('World 2: save repair removes invalid leaves and recalculates sequential stage', () => {
   const s = cleanWorld2({ claimed:['entrance','fairy','shadow-king','not-a-stage'], leaves:['leaf1','bad','leaf1'], sideQuests:['side-mushroom','<script>'], bossDefeated:false });

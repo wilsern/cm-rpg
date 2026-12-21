@@ -46,37 +46,37 @@ export function adoptPet(p,id){
  p.sanctuary.pets[id]={bond:0,treats:3,fed:0,plays:0};p.sanctuary.active=id;return true;
 }
 export function trainPet(p,id){
- const pet=p.sanctuary?.pets?.[id];
+ const pet=PET_SPECIES.some(s=>s.id===id)?p.sanctuary?.pets?.[id]:null;
  if(!pet||pet.bond>=30)return false;
  pet.bond++;return true;
 }
 export const petEvolution=pet=>pet.bond>=30?3:pet.bond>=10?2:1;
 
 export function earnTreat(p,id){
- const pet=p.sanctuary?.pets?.[id];if(!pet)return false;
+ const pet=PET_SPECIES.some(s=>s.id===id)?p.sanctuary?.pets?.[id]:null;if(!pet)return false;
  pet.treats=Math.min(20,(pet.treats||0)+1);return true;
 }
 export function feedPet(p,id){
- const pet=p.sanctuary?.pets?.[id];if(!pet||!pet.treats)return false;
+ const pet=PET_SPECIES.some(s=>s.id===id)?p.sanctuary?.pets?.[id]:null;if(!pet||!pet.treats)return false;
  pet.treats--;pet.fed=Math.min(999,(pet.fed||0)+1);return true;
 }
 export function playPet(p,id){
- const pet=p.sanctuary?.pets?.[id];if(!pet)return false;
+ const pet=PET_SPECIES.some(s=>s.id===id)?p.sanctuary?.pets?.[id]:null;if(!pet)return false;
  pet.plays=Math.min(999,(pet.plays||0)+1);earnTreat(p,id);return true;
 }
 
 export function cleanPetName(value){return typeof value==='string'?Array.from(value.replace(/[\u0000-\u001f\u007f]/g,'').trim()).slice(0,16).join(''):'';}
-export function renamePet(p,id,value){const pet=p.sanctuary?.pets?.[id];if(!pet)return false;pet.name=cleanPetName(value);return true;}
+export function renamePet(p,id,value){const pet=PET_SPECIES.some(s=>s.id===id)?p.sanctuary?.pets?.[id]:null;if(!pet)return false;pet.name=cleanPetName(value);return true;}
 export function activePet(p){const id=p.sanctuary?.active,species=PET_SPECIES.find(s=>s.id===id),pet=p.sanctuary?.pets?.[id];return species&&pet?{species,pet}:null;}
 export function petAssist(p){const a=activePet(p);if(!a)return 0;return petEvolution(a.pet);}
 
 export const HOME_OPTIONS={bed:['🛏️','🧺','☁️'],rug:['🌿','🌸','🌈'],toy:['🎾','🧸','⭐']};
 export function cleanPetHome(raw){return Object.fromEntries(Object.keys(HOME_OPTIONS).map(k=>[k,Number.isInteger(raw?.[k])&&raw[k]>=0&&raw[k]<3?raw[k]:0]));}
 export function decoratePetHome(p,key){if(!Object.hasOwn(HOME_OPTIONS,key)||!p.sanctuary||!Object.keys(p.sanctuary.pets||{}).length)return false;p.sanctuary.home=cleanPetHome(p.sanctuary.home);p.sanctuary.home[key]=(p.sanctuary.home[key]+1)%3;return true;}
-export function bathePet(p,id){const pet=p.sanctuary?.pets?.[id];if(!pet)return false;pet.baths=Math.min(999,(pet.baths||0)+1);return true;}
+export function bathePet(p,id){const pet=PET_SPECIES.some(s=>s.id===id)?p.sanctuary?.pets?.[id]:null;if(!pet)return false;pet.baths=Math.min(999,(pet.baths||0)+1);return true;}
 
 export function finishPetRace(p,id,seconds){
- const pet=p.sanctuary?.pets?.[id];if(!pet||!Number.isFinite(seconds)||seconds<0)return false;
+ const pet=PET_SPECIES.some(s=>s.id===id)?p.sanctuary?.pets?.[id]:null;if(!pet||!Number.isFinite(seconds)||seconds<0)return false;
  const time=Math.max(1,Math.min(3600,Math.ceil(seconds)));
  pet.races=Math.min(999,(pet.races||0)+1);
  pet.bestRace=pet.bestRace?Math.min(pet.bestRace,time):time;
@@ -111,7 +111,7 @@ export function petBattleEffect(p,correctCount,danger){
  if(!a)return e;
  const n=petEvolution(a.pet),id=a.species.id;
  e.damage=n;
- if(correctCount%3!==0)return e;
+ if(!Number.isInteger(correctCount)||correctCount<1||correctCount%3!==0)return e;
  e.trigger=true;
  if(id==='leaf')e.heal=n*2;
  if(id==='aqua')e.shield=n*2;

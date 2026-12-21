@@ -65,7 +65,7 @@ const lagoonCrabs = () => { if (!grp('lagoon').length) CRAB_POSTS.forEach(o => m
 function groups(p, dt) {
   const s = isl(p);
   if (G.area === 'island' && objective(p) === 'frag1' && !s.gates.includes('lagoon') && !grp('lagoon').length && !G.lagoonUp) { G.lagoonUp = true; lagoonCrabs(); }
-  if (!grp('rock').length) { rockT -= dt; if (rockT <= 0) { ROCK_POSTS.forEach(o => makeMon('rockg', o.x, o.y, { grp: 'rock', lv: 1 })); rockT = 90; } }
+  if (!s.gates.includes('rockg') && !G.islandRockCleared && !grp('rock').length) { rockT -= dt; if (rockT <= 0) { ROCK_POSTS.forEach(o => makeMon('rockg', o.x, o.y, { grp: 'rock', lv: 1 })); rockT = 90; } }
 }
 
 // The cave: three waves of Crystal Bats and Forest Goblins, then the Crystal Guardian.
@@ -78,6 +78,7 @@ export function startWaves() {
 export function islRequest(a, x, y) {
   if (a === 'waves') startWaves();
   else if (a === 'lagoon') lagoonCrabs();
+  else if (a === 'rock-clear') { G.islandRockCleared = true; G.imons = G.imons.filter(m => m.grp !== 'rock'); }
   else if (a === 'tutor' && !G.imons.some(m => m.grp === 'tutor')) makeMon('bslime', walkable(x + 140, y - 30) ? x + 140 : x + 60, walkable(x + 140, y - 30) ? y - 30 : y + 60, { grp: 'tutor', lv: -9, leash: 120 });
 }
 function spawnWave(i) {

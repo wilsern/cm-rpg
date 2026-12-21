@@ -5,6 +5,7 @@ import { bedState, cleanBed, isSchoolDay } from '../../src/systems/bedtime-rules
 import { cleanNotices, NOTICE_MAX } from '../../src/systems/notices.js';
 import { serverOpts } from '../../src/net/peer-manager.js';
 import { Retry } from '../../src/net/reconnect.js';
+import { host, hostBegin } from '../../src/net/host-authority.js';
 import { fix } from '../../src/systems/migrate-v1.js';
 import { V1_SAMPLE } from './migrate.test.js';
 
@@ -30,6 +31,18 @@ test('protocol: different versions refuse to connect', () => {
   ok(versionsMatch({ p: PROTO, v: '2.0.0-m2' }, '2.0.0-m2'));
   ok(!versionsMatch({ p: PROTO, v: '2.0.0-m1.2' }, '2.0.0-m2'));
   ok(!versionsMatch({ p: PROTO + 1, v: '2.0.0-m2' }, '2.0.0-m2'));
+});
+test('host session: same-family restart preserves reward sequence and dedupe IDs; new family resets', () => {
+  hostBegin('ABCDEFGH'); const sid = host.sid;
+  host.n = 7; host.log.push({ t: 'reward', n: 7, r: sid + '-7' }); host.eidSet.add('guest-42'); host.eids.push('guest-42');
+  hostBegin('ABCDEFGH');
+  eq([host.sid, host.n, host.log.length, host.eidSet.has('guest-42')], [sid, 7, 1, true]);
+  hostBegin('ZXCVBNMQ');
+  eq([host.sid === sid, host.n, host.log.length, host.eidSet.size], [false, 0, 0, 0]);
+});
+test('protocol: island rock-clear request is accepted, unknown island actions are dropped', () => {
+  eq(clean({ t: 'isl', a: 'rock-clear' }).a, 'rock-clear');
+  eq(clean({ t: 'isl', a: 'erase-world' }), null);
 });
 test('reconnect: 5 tries, 3 seconds apart', () => {
   const r = new Retry(); eq(r.gap, 3000); let n = 0; while (r.next()) n++; eq(n, 5);

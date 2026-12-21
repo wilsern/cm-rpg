@@ -13,6 +13,7 @@ export const G = {
   imons: [],              // Paradise Island's enemies (world/island-mons.js); the forest's stay in mons
   wave: { n: 0 },         // the Crystal Cave's waves (0 = not started)
   lagoonUp: false,
+  islandRockCleared: false,       // host-world flag: once the Rock Guardians are defeated, they never respawn
   area: 'forest',         // 'forest' or 'island' (Paradise Island); set by world/areas.js
   rewarded: new Set(),    // monster ids already paid out (no double rewards)
   isHost: true,           // false only while this tablet is the guest in two-tablet play

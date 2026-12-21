@@ -72,7 +72,7 @@ export function clean(m) {
     case 'pose': { const h = cleanPose(m.h); return h ? { t: 'pose', h } : null; }
     case 'snap': return Array.isArray(m.m) ? { t: 'snap', q: int(m.q, 0, 1e9), m: m.m.slice(0, 40).map(cleanMon).filter(Boolean), im: Array.isArray(m.im) ? m.im.slice(0, 40).map(cleanIMon).filter(Boolean) : [] } : null;
     // the guest asks the host for island enemies its own mission needs: Captain Crab's Beach Slime, the lagoon crabs, the cave waves
-    case 'isl': return ['tutor', 'lagoon', 'waves'].includes(m.a) ? { t: 'isl', a: m.a, x: num(m.x, 0, W), y: num(m.y, 0, H) } : null;
+    case 'isl': return ['tutor', 'lagoon', 'waves', 'rock-clear'].includes(m.a) ? { t: 'isl', a: m.a, x: num(m.x, 0, W), y: num(m.y, 0, H) } : null;
     case 'hit': return id(m.e) && id(m.id) ? { t: 'hit', e: m.e, id: m.id, d: int(m.d, 1, 72), c: !!m.c } : null;
     case 'combo': return id(m.id) ? { t: 'combo', id: m.id } : null;
     case 'hitok': return id(m.e) ? { t: 'hitok', e: m.e, id: id(m.id) } : null;

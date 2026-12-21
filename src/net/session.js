@@ -48,7 +48,7 @@ export function startNet(role) {
   setRemoteBed(null);
   if (G.isHost && G.playing && G.mons.filter(m => !m.boss).length < 6) { const hs = heroesList(); for (let k = 0; k < 10; k++) spawn(hs); }
   if (role === 'solo') { statusChanged('off'); return; }
-  if (role === 'host') { hostBegin(); hostWire(net); } else guestWire(net);
+  if (role === 'host') { hostBegin(code); hostWire(net); } else guestWire(net);
   net.pm.start(role, code, G.store.settings.peer);
 }
 

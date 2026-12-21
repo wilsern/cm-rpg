@@ -1,5 +1,5 @@
 // Saves stay in this tablet's localStorage, as in V1.
-// Reads the V2 key first; if absent, reads V1's key (xiaoyongshi-rpg-v1) and converts it, leaving the V1 copy untouched.
+// Preserve production keys across all releases. Beta saves stay separate; a parent may explicitly import an exported save.
 import { G } from '../app/game-state.js';
 import { fix, DEFSET } from './migrate-v1.js';
 import { newPlayer, CHARACTERS } from '../characters/character-data.js';

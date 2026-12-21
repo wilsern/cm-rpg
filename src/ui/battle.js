@@ -33,7 +33,7 @@ export function startBattle(m) {
   const abil = abilitiesOf(p).map((a, i) => `<button type="button" class="ab${i ? '' : ' on'}" data-act="ability" data-arg="${i}" id="ab${i}"><b>${esc(t('ab.' + a.id))}</b><small>${a.cost ? esc(t('ab.cost', { n: a.cost })) : esc(t('ab.free'))}</small></button>`).join('');
   const name = esc(t((m.boss ? 'boss.' : 'mon.') + m.k));
   openModal(`<div class="bt"><canvas id="fcv" width="250" height="190" aria-label="${esc(t('battle.aria'))}"></canvas><div><div class="fn${m.boss ? ' boss' : ''}">${m.boss && m.k !== 'demon' ? esc(t('battle.boss')) + ' ' : ''}${name} <span>${esc(t('battle.level', { n: m.lvl }))}</span></div><div class="mhp"><i id="fhp"></i></div><div class="lbl" id="fhpt"></div><div class="lbl">${esc(t('battle.yourHp'))}</div><div class="hearts" id="php"></div><div class="lbl">${esc(t('battle.stats', { a: atk(p), d: def(p) }))}</div>
-<div class="abil" role="group" aria-label="${esc(t('ab.title'))}">${abil}</div><div class="pw"><span class="lbl">${esc(t('sp.' + specialOf(p)))}</span><i class="pwbar"><b id="pwf"></b></i></div><div class="row tight"><button type="button" class="btn sp" id="spBtn" data-act="special" hidden>${esc(t('battle.useSpecial', { name: t('sp.' + specialOf(p)) }))}</button>${bs.hints ? `<button type="button" class="btn2 small" id="hintBtn" data-act="hint">${esc(t('battle.hint'))}</button>` : ''}</div></div></div><div id="qbox"></div><div class="row"><button type="button" class="btn2" data-act="run">${esc(t('battle.run'))}</button></div>`);
+<div class="abil" role="group" aria-label="${esc(t('ab.title'))}">${abil}</div><div class="pw"><span class="lbl">${esc(t('sp.' + specialOf(p)))}</span><i class="pwbar"><b id="pwf"></b></i></div><div class="row tight"><button type="button" class="btn sp" id="spBtn" data-act="special" hidden>${esc(t('battle.useSpecial', { name: t('sp.' + specialOf(p)) }))}</button>${bs.hints ? `<button type="button" class="btn2 small" id="hintBtn" data-act="hint">${esc(t('battle.hint'))}</button>` : ''}</div></div></div><div id="qbox"></div>${canRunAway() ? `<div class="row"><button type="button" class="btn2" data-act="run">${esc(t('battle.run'))}</button></div>` : ''}`);
   bhud(); drawPortrait(); nextBattleQ();
 }
 
@@ -161,7 +161,11 @@ export function lose() {
   closeModal(); G.hero.inv = 2; float(G.hero.x, G.hero.y - 80, t('float.rested'), '#fff'); save();
 }
 
+function canRunAway() {
+  return G.area !== 'world2' || G.store.settings.world2RunAway === true;
+}
 function runAway() {
+  if (!canRunAway()) return;
   const m = G.foe, hero = G.hero;
   if (m) {
     const d0 = Math.hypot(m.x - hero.x, m.y - hero.y) || 1; m.x += (m.x - hero.x) / d0 * 110; m.y += (m.y - hero.y) / d0 * 110;

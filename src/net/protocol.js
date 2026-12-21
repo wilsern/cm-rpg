@@ -14,9 +14,11 @@ export const normCode = c => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g,
 export function newFamilyCode(rand = Math.random) {
   let s = ''; for (let i = 0; i < 8; i++) s += CODE_CHARS[Math.floor(rand() * CODE_CHARS.length)]; return s;
 }
-export const hostId = code => `cmrpg-${code.toLowerCase()}-host`;
+export const PEER_APP = 'cmrpg';
+export const guestPrefix = code => `${PEER_APP}-${code.toLowerCase()}-guest-`;
+export const hostId = code => `${PEER_APP}-${code.toLowerCase()}-host`;
 // Guests get a fresh id on every try, so a half-closed earlier connection can never block a reconnect.
-export const guestId = code => `cmrpg-${code.toLowerCase()}-guest-${Math.random().toString(36).slice(2, 8)}`;
+export const guestId = code => `${guestPrefix(code)}${Math.random().toString(36).slice(2, 8)}`;
 
 const MON_KINDS = ['slime', 'mush', 'bat', 'ghost', 'demon'];
 const ISL_KINDS = ['bslime', 'ccrab', 'goblin', 'rockg', 'cbat', 'cguard'];
@@ -28,13 +30,19 @@ const id = v => (typeof v === 'string' && /^[A-Za-z0-9:_-]{1,40}$/.test(v) ? v :
 const num = (v, lo, hi) => clamp(Number.isFinite(+v) ? +v : 0, lo, hi);
 const int = (v, lo, hi) => clamp(Math.round(num(v, lo, hi)), lo, hi);
 
+// The shared room only accepts a bounded session token, turn and pick.
+// No rewards, player data or executable content are carried over this channel.
+export function cleanRoomTrial(a){
+ if(!a||typeof a!=='object'||!id(a.id)||!Number.isInteger(a.step)||a.step<0||a.step>10)return null;
+ return {id:a.id,step:a.step,pick:Number.isInteger(a.pick)&&a.pick>=0&&a.pick<=2?a.pick:null,claimed:a.claimed===true};
+}
 export function cleanPose(h) {
   if (!h || typeof h !== 'object' || !Number.isFinite(+h.x) || !Number.isFinite(+h.y)) return null;
   return {
-    x: num(h.x, 0, W), y: num(h.y, 0, H), f: h.f < 0 ? -1 : 1, d: DIRS.includes(h.d) ? h.d : 'front', w: !!h.w,
+    x: num(h.x, 0, h.a==='world2'?2600:W), y: num(h.y, 0, h.a==='world2'?1800:H), f: h.f < 0 ? -1 : 1, d: DIRS.includes(h.d) ? h.d : 'front', w: !!h.w,
     b: id(h.b), n: str(h.n, 12) || '?', c: /^#[0-9a-f]{6}$/i.test(h.c) ? h.c : '#888888',
     ch: CHARS.includes(h.ch) ? h.ch : 'luna', l: int(h.l, 1, 99), s: int(h.s, 1, 99), p: !!h.p, pt: !!h.pt, r: int(h.r, 1, 99),
-    a: h.a === 'island' ? 'island' : 'forest'   // island step I1: which area the hero is in
+    a: ['island','world2'].includes(h.a) ? h.a : 'forest', roomTrial: h.a==='world2'&&h.p===true?cleanRoomTrial(h.roomTrial):null, guardianLife: Number.isInteger(h.guardianLife)&&h.guardianLife>=1&&h.guardianLife<=5?h.guardianLife:null, guardianShield: Number.isInteger(h.guardianShield)&&h.guardianShield>=0&&h.guardianShield<=2?h.guardianShield:null, guardianId: id(h.guardianId), guardianHP: Number.isInteger(h.guardianHP)&&h.guardianHP>=0&&h.guardianHP<=100?h.guardianHP:null, guardianPet: ['leaf','aqua','flame','frost','griffin','unicorn'].includes(h.guardianPet)?h.guardianPet:null, guardian: Number.isInteger(h.guardian)&&h.guardian>=0&&h.guardian<=5?h.guardian:null, comboPet: ['leaf','aqua','flame','frost','griffin','unicorn'].includes(h.comboPet)?h.comboPet:null, rescue: h.rescue===true, gate: h.gate===true, race: Number.isInteger(h.race)&&h.race>=0&&h.race<=5?h.race:null   // island step I1: which area the hero is in
   };
 }
 function cleanMon(a) {
@@ -72,7 +80,7 @@ export function clean(m) {
     case 'pose': { const h = cleanPose(m.h); return h ? { t: 'pose', h } : null; }
     case 'snap': return Array.isArray(m.m) ? { t: 'snap', q: int(m.q, 0, 1e9), m: m.m.slice(0, 40).map(cleanMon).filter(Boolean), im: Array.isArray(m.im) ? m.im.slice(0, 40).map(cleanIMon).filter(Boolean) : [] } : null;
     // the guest asks the host for island enemies its own mission needs: Captain Crab's Beach Slime, the lagoon crabs, the cave waves
-    case 'isl': return ['tutor', 'lagoon', 'waves'].includes(m.a) ? { t: 'isl', a: m.a, x: num(m.x, 0, W), y: num(m.y, 0, H) } : null;
+    case 'isl': return ['tutor', 'lagoon', 'waves', 'rock-clear'].includes(m.a) ? { t: 'isl', a: m.a, x: num(m.x, 0, W), y: num(m.y, 0, H) } : null;
     case 'hit': return id(m.e) && id(m.id) ? { t: 'hit', e: m.e, id: m.id, d: int(m.d, 1, 72), c: !!m.c } : null;
     case 'combo': return id(m.id) ? { t: 'combo', id: m.id } : null;
     case 'hitok': return id(m.e) ? { t: 'hitok', e: m.e, id: id(m.id) } : null;

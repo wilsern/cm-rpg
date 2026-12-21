@@ -14,6 +14,8 @@ export const CLASSES = {
 };
 export const clsOf = p => CLASSES[CHARACTERS[p?.char]?.cls] || CLASSES.fighter;
 export const specialOf = p => clsOf(p).special;
+export const legendaryEquipped = p => ['luna','mimi','coco'].includes(p?.char)&&p.eq?.weapon?.s==='weapon'&&p.eq.weapon.r===3&&p.eq.weapon.legend===p.char;
+export const legendarySpecialDamage = (p,base,state) => answerDamage(p,base,state)+(state.armed&&legendaryEquipped(p)?Math.ceil(base/2):0);
 
 // Damage of a right answer in battle. state: { armed, firstDone } for this battle.
 export function answerDamage(p, base, state) {

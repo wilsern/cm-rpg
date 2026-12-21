@@ -19,7 +19,20 @@ export function makeItem(lvl, minR = 0) {
 }
 
 // Name in the current interface language; itemName(it, 'zh') gives the Chinese name stored in saves (V1 compatible).
+export const LEGENDARY_NAMES = {
+ luna:{en:'Celestial Sword',ms:'Pedang Langit',zh:'天星圣剑'},
+ mimi:{en:'Moonlight Bow',ms:'Busur Cahaya Bulan',zh:'月光神弓'},
+ coco:{en:'Starlight Staff',ms:'Tongkat Cahaya Bintang',zh:'星光法杖'}
+};
+export function makeLegendaryWeapon(player){
+ const it=makeItem(Math.min(25,Math.max(15,player.lvl||1)),3);
+ it.s='weapon';it.b=0;it.legend=Object.hasOwn(LEGENDARY_NAMES,player.char)?player.char:'luna';
+ it.name=itemName(it,'zh');return it;
+}
 export function itemName(it, lang) {
+  if(it.s==='weapon'&&it.r===3&&Object.hasOwn(LEGENDARY_NAMES,it.legend)){
+    const names=LEGENDARY_NAMES[it.legend];return (names[lang||getLang()]||names.en)+((it.lv|0)>1?' +'+(it.lv|0):'');
+  }
   const up = it.s === 'weapon' && (it.lv | 0) > 1 ? ' +' + (it.lv | 0) : '';   // M4 weapon level
   if (lang === 'zh') return (zh['rar.pre'][it.r] || '') + (zh['item.' + it.s]?.[it.b] || '');
   return baseName(it) + up;
@@ -42,6 +55,8 @@ export function icon(it, sz) {
     armor: `<path d="M9 5l4-2h6l4 2 5 6-4 3v14H8V14l-4-3z" fill="${C}"/><path d="M16 5v23" stroke="#0005"/>`,
     shield: `<path d="M16 3l11 4v8c0 8-5 12-11 15C10 27 5 23 5 15V7z" fill="${C}"/><path d="M16 7v19M9 14h14" stroke="#0005" stroke-width="2"/>`
   };
+  if(it.s==='weapon'&&it.r===3&&it.legend==='mimi')D.weapon='<path d="M8 3 Q32 16 8 29 L8 3 M5 16 H27 M23 12 L27 16 L23 20" fill="none" stroke="#e9c66c" stroke-width="2.5"/>';
+  if(it.s==='weapon'&&it.r===3&&it.legend==='coco')D.weapon='<path d="M16 11 V30" stroke="#e9c66c" stroke-width="3"/><path d="M16 2 L19 8 L26 9 L21 14 L22 21 L16 17 L10 21 L11 14 L6 9 L13 8Z" fill="#c9a1ff" stroke="#e9c66c"/>';
   return `<svg width="${sz}" height="${sz}" viewBox="0 0 32 32" stroke="#000" stroke-width="1.2" aria-hidden="true">${D[it.s]}</svg>`;
 }
 

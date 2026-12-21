@@ -1,0 +1,37 @@
+name: Stable release checks
+on:
+  push:
+    branches: [release/world2-2.5.0]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  production:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node tools/check-precache.mjs && node tests/world2-expedition.mjs && node tests/pet-care.mjs && node tests/world2-painted.mjs
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright-core install --with-deps chromium
+      - run: node tests/e2e/production-release.mjs
+      - run: CHROME_PATH="$(node -p "require('playwright-core').chromium.executablePath()")" npm test
+  world2:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright-core install --with-deps chromium
+      - run: node tests/e2e/world2-expedition.mjs && node tests/e2e/world2-twin-room.mjs && node tests/e2e/world2-rooms.mjs && node tests/e2e/world2-painted.mjs && node tests/e2e/pet-care.mjs && node tests/e2e/pet-house.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stable-world2-screenshots
+          path: test-artifacts/
+          if-no-files-found: ignore

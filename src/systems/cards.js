@@ -36,7 +36,7 @@ export const PET_SPECIES=[
 export function cleanSanctuary(raw){
  const pets={};
  for(const s of PET_SPECIES) if(raw?.pets?.[s.id]) pets[s.id]={name:cleanPetName(raw.pets[s.id].name), races:Math.min(999,Math.max(0,raw.pets[s.id].races|0)),bestRace:Math.min(3600,Math.max(0,raw.pets[s.id].bestRace|0)), baths:Math.min(999,Math.max(0,raw.pets[s.id].baths|0)),bond:Math.min(30,Math.max(0,raw.pets[s.id].bond|0)), treats:Math.min(20,Math.max(0,raw.pets[s.id].treats|0)), fed:Math.min(999,Math.max(0,raw.pets[s.id].fed|0)), plays:Math.min(999,Math.max(0,raw.pets[s.id].plays|0))};
- return {pets,gateClaimed:raw?.gateClaimed===true,treasures:cleanTreasures(raw?.treasures),home:cleanPetHome(raw?.home),active:Object.hasOwn(pets,raw?.active)?raw.active:null};
+ return {pets,gateClaimed:raw?.gateClaimed===true,rescueClaimed:raw?.rescueClaimed===true,treasures:cleanTreasures(raw?.treasures),home:cleanPetHome(raw?.home),active:Object.hasOwn(pets,raw?.active)?raw.active:null};
 }
 export function adoptPet(p,id){
  const s=PET_SPECIES.find(x=>x.id===id);
@@ -126,4 +126,9 @@ export function petTreasureGold(p,base){const a=activePet(p);return base+(a?.spe
 export function claimTwinGate(p){
  if(!activePet(p)||(p.w2?.stage||0)<2||p.sanctuary.gateClaimed)return false;
  p.sanctuary.gateClaimed=true;p.gold+=30;earnTreat(p,p.sanctuary.active);return true;
+}
+
+export function claimTwinRescue(p){
+ const a=activePet(p);if(!a||(p.w2?.stage||0)<2||!p.sanctuary.gateClaimed||p.sanctuary.rescueClaimed)return false;
+ p.sanctuary.rescueClaimed=true;p.gold+=40;earnTreat(p,a.species.id);earnTreat(p,a.species.id);return true;
 }

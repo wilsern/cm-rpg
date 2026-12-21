@@ -31,6 +31,7 @@ function fixItem(it) {
   }
   const out = { id: String(it.id || Date.now().toString(36) + Math.random().toString(36).slice(2, 7)), s: it.s, r, p, b,
     name: String(it.name || PRE[r] + BASES[it.s][b]), price: Math.max(1, it.price | 0 || 2 + p * 2 + r * 2) };
+  if(it.s==='weapon'&&r===3&&['luna','mimi','coco'].includes(it.legend))out.legend=it.legend;
   if (it.s === 'weapon' && (it.lv | 0) > 1) out.lv = Math.min(WEAPON_MAX, it.lv | 0);   // M4 weapon level
   return out;
 }

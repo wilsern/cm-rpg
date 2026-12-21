@@ -199,10 +199,11 @@ function twinGate(){
 }
 onAct('twin-gate-start',()=>{
  const p=P();if(!activePet(p)||(p.w2?.stage||0)<2||G.area!=='world2')return;
- if(!partnerHere()||net.partner.a!=='world2'){twinGate();return;}
+ if(!rescueConnected()||G.area!=='world2'){twinGate();return;}
  const q=gateRun={p,step:0,conn:net.pm.conn};
  function next(){
  if(gateRun!==q||P()!==p||G.area!=='world2')return;
+ if(!rescueConnected()||q.conn!==net.pm.conn)return twinGate();
  if(q.step===3){gateReady(q);return;}
  openModal(`<h2>💎 ${esc(pl('Crystal challenge','Cabaran kristal','水晶挑战'))} ${q.step+1}/3</h2><div id="qbox"></div><button class="btn2" data-act="close">${esc(t('btn.cancel'))}</button>`);
  showQ(makeQ(),ok=>{if(gateRun!==q||P()!==p)return;if(ok)q.step++;setMsg(ok?pl('Crystal charging!','Kristal dicas!','水晶充能！'):pl('Try again','Cuba lagi','再试一次'),ok?'good':'bad');later(next,800);});
@@ -213,13 +214,15 @@ function gateReady(q){
 }
 onAct('twin-gate-check',()=>{
  const q=gateRun;if(!q||q.p!==P()||q.step!==3||G.area!=='world2'||!document.getElementById('twinGateReady'))return;
- if(q.conn!==net.pm.conn||!partnerHere()||net.partner.a!=='world2'||!net.partner.gate){gateReady(q);return;}
- const won=claimTwinGate(q.p);if(won){save();fanfare();}
+ if(q.conn!==net.pm.conn||!rescueConnected())return twinGate();
+ if(!net.partner.gate)return gateReady(q);
+ const oldGold=q.p.gold,pet=activePet(q.p)?.pet,oldTreats=pet?.treats;
+ const won=claimTwinGate(q.p);if(won){if(!save()){q.p.gold=oldGold;if(pet)pet.treats=oldTreats;q.p.sanctuary.gateClaimed=false;return gateReady(q);}fanfare();}
  openModal(`<h2>🏆 ${esc(pl('Twin gate opened!','Pintu kembar dibuka!','姐妹之门开启！'))}</h2><p id="twinGateReady">💎 💎</p><p>${won?'🪙 +30 · 🍎 +1':esc(pl('Reward already collected','Ganjaran sudah dituntut','奖励已领取'))}</p><p>${esc(pl('Stay here until your twin collects her reward.','Tunggu sehingga kembar menuntut ganjaran.','请等待姐妹领取奖励。'))}</p><button class="btn" data-act="close">${esc(t('btn.close'))}</button>`);
 });
 
 let rescueRun=null;
-function rescueConnected(){return net.pm.connected&&partnerHere()&&net.partner.a==='world2';}
+function rescueConnected(){return !!net.pm.conn&&net.pm.connected&&partnerHere()&&net.partner.a==='world2';}
 function twinRescue(){
  rescueRun=null;const p=P(),eligible=!!activePet(p)&&p.sanctuary.gateClaimed&&(p.w2?.stage||0)>=2;
  openModal(`<h2>🐣 ${esc(pl('Twin Pet Rescue','Misi Selamat Haiwan','姐妹宠物救援'))}</h2><p>${esc(eligible?pl('A baby forest bird needs your help! Each twin must unlock three magical locks.','Anak burung hutan memerlukan bantuan! Setiap kembar membuka tiga kunci.','森林小鸟需要帮助！姐妹各解开三道魔法锁。'):pl('Complete the Twin Crystal Gate first.','Selesaikan Pintu Kristal Kembar dahulu.','请先完成姐妹水晶门。'))}</p><p>${esc(rescueConnected()?pl('Twin connected','Kembar bersambung','姐妹已连接'):pl('Connect both tablets in World 2 first.','Sambungkan kedua-dua tablet di Dunia 2 dahulu.','请先连接两台平板并进入世界二。'))}</p>${eligible&&rescueConnected()?'<button class="btn" data-act="twin-rescue-start">'+esc(pl('Rescue','Selamatkan','救援'))+'</button>':''}<button class="btn2" data-act="close">${esc(t('btn.close'))}</button></div>`);
@@ -290,6 +293,7 @@ function twinGuardian(){
 function guardianValid(q){return guardianRun===q&&P()===q.p&&G.area==='world2'&&rescueConnected()&&q.conn===net.pm.conn;}
 function guardianHP(q){const other=net.partner?.guardian;return 100-10*(q.step+(Number.isInteger(other)?other:0));}
 function guardianScreen(q){
+ if(guardianRun!==q||P()!==q.p||G.area!=='world2')return;
  if(!guardianValid(q))return twinGuardian();
  const hp=guardianHP(q);
  openModal(`<h2>🌳 ${esc(pl('Forest Guardian','Penjaga Hutan','森林守护者'))}</h2><p id="twinGuardianProgress" data-step="${q.step}">❤️ ${hp}/100 · ${q.step}/5</p><progress max="100" value="${hp}"></progress>${q.step<5?'<div id="qbox"></div>':'<button class="btn" data-act="guardian-check">'+esc(pl('Check victory','Semak kemenangan','确认胜利'))+'</button>'}<button class="btn2" data-act="close">${esc(t('btn.cancel'))}</button>`);

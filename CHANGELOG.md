@@ -1,3 +1,9 @@
+## 2.11.0 — 2026-12-22 — Guardian Saga Chapters 1–4
+
+- Chapters 2–4 unlock in sequence after the preceding guardian: Mushroom Moon, River of Echoes and Crystal Cavern. Chapters 5–10 remain locked.
+- Four chapters share moving combat waves, visual and spoken mission guidance, NPC potion shops, checkpoint saves, co-op and friendship vaults. Distinct guardian shield puzzles and attacks.
+- Production saves, family connections, cache namespace, PIN and normal World 2 unlock conditions remain unchanged. Beta progress stays separate.
+
 ## 2.8.0 — 2026-12-22
 
 - World 2 Guardian Saga Chapter 1: 15 active-minute journey, original animated heroes, three-phase Mossback Guardian, chapter-local levels, potion shop and checkpoint saves.

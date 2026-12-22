@@ -9,17 +9,19 @@ const hit=(a,b,r)=>dist(a,b)<r;
 function move(s,o,x,y){const hero=o===s.hero||o===s.partner;if(!isBlocked(s,x,o.y,18,hero))o.x=x;if(!isBlocked(s,o.x,y,18,hero))o.y=y;}
 // Find an open point near the desired landmark (important beside real bridge channels).
 function safePoint(s,x,y,center){if(!isBlocked(s,x,y,22))return {x,y};for(let r=20;r<185;r+=20){for(let i=0;i<12;i++){const a=i*Math.PI/6,xx=x+Math.cos(a)*r,yy=y+Math.sin(a)*r;if(!isBlocked(s,xx,yy,22)&&Math.hypot(xx-center.x,yy-center.y)<330)return {x:xx,y:yy};}}return {x:center.x,y:center.y};}
-function enemy(s,x,y,i,elite,camp,page){const p=safePoint(s,x,y,s.map.camps[camp]),hp=(elite?90:34)+i*3+page*4;return {...p,hp,max:hp,attack:(elite?9:6)+i*.32,clock:1.4,stun:0,camp,homeX:p.x,homeY:p.y,elite,hitFlash:0,wind:0};}
+function enemy(s,x,y,i,elite,camp,page){const p=safePoint(s,x,y,s.map.camps[camp]),hp=(elite?90:34)+i*3+page*4+(s.index===1&&s.chapterOne?6:0);return {...p,hp,max:hp,spore:s.index===1&&s.chapterOne&&(elite||page>=2),attack:(elite?9:6)+i*.32,clock:1.4,stun:0,camp,homeX:p.x,homeY:p.y,elite,hitFlash:0,wind:0,moving:false,walk:0};}
 export function createRun(index,char,checkpoint=null,options={}){
  const chapter=CHAPTERS[index],h=HEROES[char]||HEROES.luna,map=realmMap(index),expedition=makeExpedition(map,checkpoint);
  const hero={x:map.spawn.x,y:map.spawn.y,hp:h.hp,maxHp:h.hp,mp:h.mp,maxMp:h.mp,char:HEROES[char]?char:'luna',face:1,dir:'front',cool:[0,0,0,0],shield:0,inv:0,move:0,aim:{x:1,y:0},walk:0,motion:null,dash:null,acted:false};
  if(options.chapterOne){hero.wallet=cleanWallet(checkpoint?.wallet);hero.level=1;hero.potionCd=0;upgrade(hero);}
  const stones=map.camps.map((a,i)=>({...a,taken:expedition.camps[i].done===5}));
- return {index,chapter,map,hero,chapterOne:!!options.chapterOne,twinWallet:checkpoint?.twinWallet?cleanWallet(checkpoint.twinWallet):null,vault:{offer:null,notice:null},vaultSeq:0,stones,foes:[],expedition,springs:map.springs.map(a=>({...a,used:false})),boss:{x:map.boss.x,y:map.boss.y,hp:210+index*30,max:210+index*30,clock:1.8,stun:0,hitFlash:0},phase:journeyComplete({expedition})?'approach':'explore',time:0,fx:[],bolts:[],hazards:[],pending:[]};
+ return {index,chapter,map,hero,chapterOne:!!options.chapterOne,twinWallet:checkpoint?.twinWallet?cleanWallet(checkpoint.twinWallet):null,vault:{offer:null,notice:null},vaultSeq:0,stones,foes:[],expedition,springs:map.springs.map(a=>({...a,used:false})),boss:{x:map.boss.x,y:map.boss.y,hp:options.chapterOne&&index===3?480:options.chapterOne&&index===2?400:index===1&&options.chapterOne?320:210+index*30,max:options.chapterOne&&index===3?480:options.chapterOne&&index===2?400:index===1&&options.chapterOne?320:210+index*30,moonPhase:0,tidePhase:0,prismPhase:0,prisms:[],echo:null,shielded:false,clock:1.8,stun:0,hitFlash:0},phase:journeyComplete({expedition})?'approach':'explore',time:0,fx:[],bolts:[],hazards:[],pending:[]};
 }
-const targetList=s=>[...s.foes.filter(x=>x.hp>0),...(s.phase==='boss'&&s.boss.hp>0?[s.boss]:[])];
+const targetList=s=>[...s.foes.filter(x=>x.hp>0),...(s.phase==='boss'&&s.boss.hp>0&&!s.boss.shielded?[s.boss]:[])];
 function effect(s,x,y,kind,r=40,duration=.55,angle=0){if(s.fx.length>180)s.fx.shift();s.fx.push({x,y,kind,r,t:duration,max:duration,angle});}
-function hurt(s,e,d,stun=0){if(e.hp<=0)return;e.hp=Math.max(0,e.hp-d);e.stun=Math.max(e.stun,stun);e.hitFlash=.17;effect(s,e.x,e.y,e.hp?'strike':'clear',40);if(e.hp===0&&e!==s.boss){if(s.chapterOne){earn(s.hero,e.elite?5:3,e.elite?12:6);const other=s.hero===s.partner?s.primary:s.partner;if(other&&other.hp>0&&dist(other,e)<500)earn(other,3,6);return;}s.hero.mp=Math.min(s.hero.maxMp,s.hero.mp+14);s.hero.hp=Math.min(s.hero.maxHp,s.hero.hp+9);}}
+function hurt(s,e,d,stun=0){if(e.hp<=0||e===s.boss&&e.shielded)return;
+ const floor=e===s.boss&&s.index===1&&s.chapterOne?(e.moonPhase===0?e.max*.65:e.moonPhase===1?e.max*.30:0):e===s.boss&&s.index===2&&s.chapterOne?(e.tidePhase===0?e.max*.70:e.tidePhase===1?e.max*.35:0):e===s.boss&&s.index===3&&s.chapterOne?(e.prismPhase===0?e.max*.70:e.prismPhase===1?e.max*.35:0):0;
+ e.hp=Math.max(floor,e.hp-d);e.stun=Math.max(e.stun,stun);e.hitFlash=.17;effect(s,e.x,e.y,e.hp?'strike':'clear',40);if(e.hp===0&&e!==s.boss){if(s.chapterOne){earn(s.hero,e.light?e.bonus||0:e.elite?5:3,e.light?e.bonus?2:0:e.elite?12:6);const other=s.hero===s.partner?s.primary:s.partner;if(other&&other.hp>0&&dist(other,e)<500)earn(other,e.light?e.bonus||0:3,e.light?e.bonus?2:0:6);return;}s.hero.mp=Math.min(s.hero.maxMp,s.hero.mp+14);s.hero.hp=Math.min(s.hero.maxHp,s.hero.hp+9);}}
 function heroHurt(s,d){const h=s.hero;if(h.inv>0)return;h.hp=Math.max(0,h.hp-d*(h.shield>0?.35:1));h.inv=.55;effect(s,h.x,h.y,'hurt',45);if(h.hp<=0&&!s.partner)s.phase='lost';}
 function nearest(s,range){return targetList(s).filter(e=>dist(e,s.hero)<=range).sort((a,b)=>dist(a,s.hero)-dist(b,s.hero))[0];}
 function aimHero(h,v){h.aim=v;h.face=v.x<-0.1?-1:v.x>0.1?1:h.face;h.dir=Math.abs(v.x)>Math.abs(v.y)*1.4?'side':Math.abs(v.x)>.3?(v.y<0?'back45':'front45'):v.y<0?'back':'front';}
@@ -55,7 +57,26 @@ function release(s,a){
  if(k===3){const p=near||{x:h.x+v.x*100,y:h.y+v.y*100};targetList(s).filter(e=>dist(e,p)<240).forEach(e=>hurt(s,e,60,1));effect(s,p.x,p.y,h.char==='luna'?'dawn':h.char==='mimi'?'star-rain':'meteor',240,1.05,angle);}
 }
 function threat(s,b){
- const h=s.hero,pat=s.chapterOne?(b.hp<b.max*.3?'cross':'pulse'):s.chapter.pattern==='final'?['pulse','cross','line','dash'][Math.floor(s.time/4)%4]:s.chapter.pattern;
+ const h=s.hero;
+ if(s.index===3&&s.chapterOne){
+  const a=Math.atan2(h.y-b.y,h.x-b.x),offsets=b.prismPhase===0?[0,Math.PI]:b.prismPhase===1?[-.6,.6]:[0,Math.PI/2,Math.PI,-Math.PI/2];
+  for(const o of offsets)s.hazards.push({x:b.x,y:b.y,dx:Math.cos(a+o),dy:Math.sin(a+o),kind:'line',t:1.6,r:27,len:525,prism:true});
+  if(b.prismPhase===2)s.hazards.push({x:h.x,y:h.y,kind:'circle',t:1.7,r:84,prism:true});
+  return;
+ }
+ if(s.index===2&&s.chapterOne){
+  const angle=Math.atan2(h.y-b.y,h.x-b.x);
+  for(const offset of b.tidePhase===0?[0]:b.tidePhase===1?[-.28,.28]:[0,Math.PI/2,-Math.PI/2]){
+   const a=angle+offset;s.hazards.push({x:b.x,y:b.y,dx:Math.cos(a),dy:Math.sin(a),kind:'line',t:1.45,r:30,len:540,water:true});
+  }
+  if(b.tidePhase===2)s.hazards.push({x:h.x,y:h.y,kind:'circle',t:1.6,r:85,water:true});
+  return;
+ }
+ if(s.index===1&&s.chapterOne){
+  if(b.moonPhase===0||b.moonPhase===2){s.hazards.push({x:h.x,y:h.y,kind:'circle',t:1.25,r:90});if(b.moonPhase===2){const v=unit(h.x-b.x,h.y-b.y);s.hazards.push({x:b.x,y:b.y,dx:v.x,dy:v.y,kind:'line',t:1.45,r:36,len:580});}return;}
+  const angle=Math.atan2(h.y-b.y,h.x-b.x);for(let j=0;j<4;j++){const a=angle+j*Math.PI/2;s.hazards.push({x:b.x,y:b.y,dx:Math.cos(a),dy:Math.sin(a),kind:'line',t:1.28,r:32,len:510});}return;
+ }
+ const pat=s.chapterOne?(b.hp<b.max*.3?'cross':'pulse'):s.chapter.pattern==='final'?['pulse','cross','line','dash'][Math.floor(s.time/4)%4]:s.chapter.pattern;
  if(pat==='line'||pat==='dash'){const v=unit(h.x-b.x,h.y-b.y);s.hazards.push({x:b.x,y:b.y,dx:v.x,dy:v.y,kind:'line',t:1.05,r:pat==='dash'?45:32,len:pat==='dash'?420:650});}
  else if(pat==='cross'){for(const [dx,dy] of [[1,0],[0,1],[-1,0],[0,-1]])s.hazards.push({x:b.x,y:b.y,dx,dy,kind:'line',t:1.13,r:28,len:480});}
  else s.hazards.push({x:h.x,y:h.y,kind:'circle',t:1.1,r:98});
@@ -92,14 +113,61 @@ export function step(s,dt,input={x:0,y:0,attack:false},partnerInput={}){
   for(const c of s.expedition.camps)for(const a of c.runes)if(!a.safe){Object.assign(a,safePoint(s,a.x,a.y,c));a.safe=true;}
  }
  s.hero=h;
- for(const e of s.foes){if(e.hp<=0)continue;e.hitFlash=Math.max(0,e.hitFlash-dt);e.wind=Math.max(0,e.wind-dt);e.stun=Math.max(0,e.stun-dt);if(e.stun>0)continue;const target=nearestHero(e),d=dist(e,target),away=Math.hypot(e.x-e.homeX,e.y-e.homeY);if(away>260||d>450&&away>8){const v=unit(e.homeX-e.x,e.homeY-e.y);move(s,e,e.x+v.x*85*dt,e.y+v.y*85*dt);}else if(d<310&&d>46){const v=unit(target.x-e.x,target.y-e.y);move(s,e,e.x+v.x*(e.elite?88:72)*dt,e.y+v.y*(e.elite?88:72)*dt);}e.clock-=dt;if(d<58&&e.clock<=0){e.wind=.3;{s.hero=target;heroHurt(s,e.attack);s.hero=h;}e.clock=1.4;}}
+ for(const e of s.foes){
+  if(e.hp<=0)continue;e.hitFlash=Math.max(0,e.hitFlash-dt);e.wind=Math.max(0,e.wind-dt);e.stun=Math.max(0,e.stun-dt);e.moving=false;if(e.stun>0)continue;
+  const target=nearestHero(e),d=dist(e,target),home={x:e.homeX,y:e.homeY},away=dist(e,home),before={x:e.x,y:e.y};
+  const camp=s.phase==='explore'?s.map.camps[e.camp]:null,canChase=camp?dist(target,camp)<430&&d<520:d<340;
+  if(away>340||!canChase&&away>120){const v=unit(home.x-e.x,home.y-e.y);move(s,e,e.x+v.x*95*dt,e.y+v.y*95*dt);}
+  else if(canChase&&d>46){const v=unit(target.x-e.x,target.y-e.y),speed=e.light?88:e.elite?92:82;move(s,e,e.x+v.x*speed*dt,e.y+v.y*speed*dt);}
+  else if(!canChase&&d>46){const a=s.time*.65+e.homeX*.027+e.homeY*.019,p={x:home.x+Math.cos(a)*72,y:home.y+Math.sin(a)*72};if(dist(e,p)>8){const v=unit(p.x-e.x,p.y-e.y);move(s,e,e.x+v.x*42*dt,e.y+v.y*42*dt);}}
+  e.moving=dist(e,before)>.12;if(e.moving)e.walk=(e.walk||0)+dt;
+  e.clock-=dt;if(e.spore&&d>=58&&d<245&&e.clock<=0&&s.hazards.length<18){e.wind=.3;s.hazards.push({x:target.x,y:target.y,kind:'circle',t:1.35,r:65,damage:7});e.clock=3.5;}
+  if(d<58&&e.clock<=0){e.wind=.3;s.hero=target;heroHurt(s,e.attack);s.hero=h;e.clock=e.light?1.9:1.4;}
+ }
  for(const a of s.springs){if(!s.chapterOne&&!a.used&&s.time>1&&hit(a,h,65)&&(h.hp<h.maxHp-12||h.mp<h.maxMp-25)){a.used=true;h.hp=h.maxHp;h.mp=h.maxMp;effect(s,a.x,a.y,'heal',115);}}
  if(s.phase==='explore'&&journeyComplete(s)){s.phase='approach';effect(s,s.map.boss.x,s.map.boss.y,'dawn',170,1);}
  if(s.phase==='approach'&&live.some(a=>dist(a,s.map.boss)<s.map.arenaRadius)){s.phase='boss';s.boss.clock=1.8;effect(s,s.boss.x,s.boss.y,'dawn',170,1);}
- if(s.phase==='boss'){const b=s.boss;if(s.chapterOne&&b.hp<=b.max*.6&&!b.summoned){b.summoned=true;for(let j=0;j<2;j++){const e=enemy(s,b.x+(j?90:-90),b.y+105,0,false,2,1);e.x=b.x+(j?90:-90);e.y=b.y+105;e.homeX=e.x;e.homeY=e.y;s.foes.push(e);}}b.hitFlash=Math.max(0,b.hitFlash-dt);b.stun=Math.max(0,b.stun-dt);b.clock-=dt;if(b.stun<=0){const target=nearestHero(b),d=dist(b,target);if(d>115&&d<800){const v=unit(target.x-b.x,target.y-b.y),nx=b.x+v.x*(62+s.index*4)*dt,ny=b.y+v.y*(62+s.index*4)*dt;if(Math.hypot(nx-s.map.boss.x,ny-s.map.boss.y)<s.map.arenaRadius-55)move(s,b,nx,ny);}if(b.clock<=0&&d<740){s.hero=target;threat(s,b);s.hero=h;b.clock=Math.max(2.25,3.5-s.index*.12)*(b.hp<b.max/2?.82:1);}}}
+ if(s.phase==='boss'){const b=s.boss;
+ if(s.index===1&&s.chapterOne){
+  const threshold=b.moonPhase===0?.65:b.moonPhase===1?.30:0;
+  if(!b.shielded&&threshold&&b.hp<=b.max*threshold+1e-7){
+   b.moonPhase++;b.shielded=true;b.clock=2.2;
+   for(let j=0;j<2;j++){const theta=(j?Math.PI:0)+b.moonPhase*.8,px=b.x+Math.cos(theta)*120,py=b.y+Math.sin(theta)*120;
+    const center=s.map.boss,p=safePoint(s,px,py,center);const e=enemy(s,p.x,p.y,1,false,2,2);Object.assign(e,p,{homeX:p.x,homeY:p.y,moonGuard:true,spore:true});s.foes.push(e);}
+   effect(s,b.x,b.y,'shield',135,1);
+  }
+  if(b.shielded&&!s.foes.some(e=>e.moonGuard&&e.hp>0)){b.shielded=false;b.clock=1.7;effect(s,b.x,b.y,'dawn',145,1);}
+ }
+ if(s.index===2&&s.chapterOne){
+  const threshold=b.tidePhase===0?.70:b.tidePhase===1?.35:0;
+  if(!b.shielded&&threshold&&b.hp<=b.max*threshold+1e-7){
+   b.tidePhase++;b.shielded=true;b.clock=2.5;
+   const center=s.map.boss,side=b.tidePhase===1?-1:1;
+   b.echo=safePoint(s,center.x+side*160,center.y+130,center);
+   effect(s,b.x,b.y,'shield',145,1);
+  }
+  if(b.shielded&&b.echo&&live.some(a=>dist(a,b.echo)<48)){
+   effect(s,b.echo.x,b.echo.y,'heal',90,1);b.echo=null;b.shielded=false;b.clock=1.8;
+  }
+ }
+ if(s.index===3&&s.chapterOne){
+  const threshold=b.prismPhase===0?.70:b.prismPhase===1?.35:0;
+  if(!b.shielded&&threshold&&b.hp<=b.max*threshold+1e-7){
+   b.prismPhase++;b.shielded=true;b.clock=2.5;
+   const center=s.map.boss,angles=b.prismPhase===1?[Math.PI/2,Math.PI]:[Math.PI*.15,Math.PI*.85,Math.PI*1.5];
+   b.prisms=angles.map((a,id)=>({...safePoint(s,center.x+Math.cos(a)*205,center.y+Math.sin(a)*205,center),id,lit:false}));
+   effect(s,b.x,b.y,'shield',145,1);
+  }
+  if(b.shielded){
+   const node=b.prisms.find(a=>!a.lit);
+   if(node&&live.some(a=>dist(a,node)<52)){node.lit=true;effect(s,node.x,node.y,'heal',90,1);}
+   if(b.prisms.length&&b.prisms.every(a=>a.lit)){b.shielded=false;b.clock=1.8;effect(s,b.x,b.y,'dawn',150,1);}
+  }
+ }
+ if(s.chapterOne&&s.index===0&&b.hp<=b.max*.6&&!b.summoned){b.summoned=true;for(let j=0;j<2;j++){const e=enemy(s,b.x+(j?90:-90),b.y+105,0,false,2,1);e.x=b.x+(j?90:-90);e.y=b.y+105;e.homeX=e.x;e.homeY=e.y;s.foes.push(e);}}b.hitFlash=Math.max(0,b.hitFlash-dt);b.stun=Math.max(0,b.stun-dt);b.clock-=dt;if(b.stun<=0){const target=nearestHero(b),d=dist(b,target);if(!b.shielded&&d>115&&d<800){const v=unit(target.x-b.x,target.y-b.y),nx=b.x+v.x*(62+s.index*4)*dt,ny=b.y+v.y*(62+s.index*4)*dt;if(Math.hypot(nx-s.map.boss.x,ny-s.map.boss.y)<s.map.arenaRadius-55)move(s,b,nx,ny);}if(b.clock<=0&&d<740){s.hero=target;threat(s,b);s.hero=h;b.clock=Math.max(2.25,3.5-s.index*.12)*(b.hp<b.max/2?.82:1);}}}
  for(const a of s.bolts){a.x+=a.vx*dt;a.y+=a.vy*dt;a.t-=dt;if(a.target&&a.target.hp>0&&hit(a,a.target,a.target===s.boss?55:28)){s.hero=a.owner||h;hurt(s,a.target,a.d);s.hero=h;a.t=0;}}
  s.bolts=s.bolts.filter(a=>a.t>0);
- for(const a of s.hazards){a.t-=dt;if(a.t<=0)for(const target of live)if(hazardHits(a,target)){s.hero=target;heroHurt(s,17+s.index*2);s.hero=h;}}
+ for(const a of s.hazards){a.t-=dt;if(a.t<=0)for(const target of live)if(hazardHits(a,target)){s.hero=target;heroHurt(s,a.damage??(17+s.index*2));s.hero=h;}}
  s.hazards=s.hazards.filter(a=>a.t>0);
  s.fx=s.fx.filter(a=>(a.t-=dt)>0);
  if(h.hp<=0&&(!p||p.hp<=0)){s.phase='lost';return;}

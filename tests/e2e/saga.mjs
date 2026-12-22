@@ -6,16 +6,24 @@ const server=await startServer(8762),browser=await chromium.launch({executablePa
 mkdirSync('test-artifacts',{recursive:true});
 try{
  const ctx=await browser.newContext({viewport:{width:1200,height:800},hasTouch:true});
+ await ctx.addInitScript(()=>{window.__guideUtterance=null;Object.defineProperty(window.speechSynthesis,'speak',{configurable:true,value:u=>{window.__guideUtterance={text:u.text,lang:u.lang};}});});
  await ctx.clock.setFixedTime(new Date(2026,11,22,15,0));
  const page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://localhost:8762/?test=1');await page.waitForFunction(()=>!!window.__cmrpg);
- await page.evaluate(()=>{const {G,menu,i18n,saveMgr}=window.__cmrpg;const p=G.store.players[0];p.isl={step:8,claimed:['arrive','elder','frag1','frag2','frag3','cave','guardian','home','charm'],seen:[],shells:[],talked:[],gates:[]};p.area='world2';p.w2={stage:4,claimed:['entrance','fairy','leaf1','leaf2'],leaves:['leaf1','leaf2'],rooms:['ranger-hut','village-hall','mushroom-lab','lakeside-pavilion'],sideQuests:[],extraRooms:[],twinRoom:false};Object.assign(G.store.settings,{lang:'en',read:false,renderer:'canvas'});G.store.settings.bed.on=false;i18n.setLang('en');saveMgr.save();menu.openMenu();});
+ await page.evaluate(()=>{const {G,menu,i18n,saveMgr}=window.__cmrpg;G.store.players[0].isl={step:8,claimed:['arrive','elder','frag1','frag2','frag3','cave','guardian','home','charm'],seen:[],shells:[],talked:[],gates:[]};G.store.players[0].area='world2';G.store.players[0].w2={stage:4,claimed:['entrance','fairy','leaf1','leaf2'],leaves:['leaf1','leaf2'],rooms:['ranger-hut','village-hall','mushroom-lab','lakeside-pavilion'],sideQuests:[],extraRooms:[],twinRoom:false};Object.assign(G.store.settings,{lang:'en',read:false,renderer:'canvas'});G.store.settings.bed.on=false;i18n.setLang('en');saveMgr.save();menu.openMenu();});
  await page.click('[data-act="play"][data-arg="0"]');await page.waitForFunction(()=>window.__cmrpg.G.mode==='play');
  await page.click('#brooms');await page.click('[data-act="w2Saga"]');await page.waitForSelector('#sagaBook');
  assert.equal(await page.locator('.saga-tile').count(),10);assert.equal(await page.locator('.saga-tile:disabled').count(),9);
  await page.screenshot({path:'test-artifacts/saga-chapters.png'});
  await page.click('[data-act="sagaInfo"][data-arg="0"]');await page.waitForSelector('#sagaPreview');
  await page.click('[data-act="sagaStart"]');await page.waitForSelector('#sagaArena');await page.waitForTimeout(600);
+ assert.equal(await page.locator('#sagaCanvas').getAttribute('data-guide'),'camp');
+ assert.match(await page.locator('#sagaGuideText').innerText(),/Follow the lights to Camp/);
+ await page.locator('#sagaGuideVoice').tap();
+ await page.waitForFunction(()=>window.__guideUtterance?.text.includes('Follow the lights to Camp'));
+ assert.equal(await page.evaluate(()=>window.__guideUtterance.lang),'en-US');
+ const guideBox=await page.locator('.saga-guide').boundingBox(),attackBox=await page.locator('[data-skill="0"]').boundingBox();assert(guideBox.y+guideBox.height<attackBox.y);
+
  assert.match(await page.locator('.saga-meter.mp span').innerText(),/MP 100\/100/);
  assert.equal(await page.locator('[data-skill]').count(),4);assert.match(await page.locator('#sagaJourneyTime').innerText(),/0:00\/15:00/);
  assert.equal(await page.locator('#sagaMini').count(),1);
@@ -53,5 +61,5 @@ try{
  await page.click('[data-act="sagaInfo"][data-arg="0"]');await page.click('[data-act="sagaStart"]');
  await page.evaluate(()=>{window.__cmrpg.G.playing=false;window.__cmrpg.bedtime.bedTick(()=>{});});
  await page.waitForTimeout(250);assert.equal(await page.evaluate(()=>window.__cmrpg.G.store.players[0].saga?.cleared||0),0);
- assert.deepEqual(errors,[]);console.log('PASS browser: 10 chapter tiles and locks, chapter preview, game canvas, follow camera and paused journal overview, restored checkpoints, attack and spell motion, joystick, four attack controls, MP consumption and cooldown, exit back to existing map, no accidental progress');
+ assert.deepEqual(errors,[]);console.log('PASS browser (mission guide, spoken instruction invocation): 10 chapter tiles and locks, chapter preview, game canvas, follow camera and paused journal overview, restored checkpoints, attack and spell motion, joystick, four attack controls, MP consumption and cooldown, exit back to existing map, no accidental progress');
 }catch(e){console.error(e);process.exitCode=1}finally{await browser.close();server.close();}

@@ -1,3 +1,11 @@
+## 2.11.1 — 2026-12-22 — Freeze and picture fixes
+
+- Guardian Saga, tablet B disappears (flat battery, app closed, asleep): tablet A no longer stays on "Waiting for twin". After 15 seconds it offers "Continue alone"; the chapter goes on from the same moment, the twin's gold and potions are kept, and the twin can join again. Short Wi-Fi gaps pause and resume as before.
+- Guardian Saga, tablet A disappears: when reconnecting has failed, tablet B gets the usual "Try again / Play alone" choice.
+- World 2 pictures are cut at exact places, so no slice of the next picture shows under flowers, mushrooms, crystals and the Thorn Beetle, and the Heart Tree, cottage, ruin and Shadow Thorn King are no longer trimmed.
+- The "Move · hold attack" hint is no longer hidden behind the potion buttons.
+- Saves, family code, PIN, rewards and unlock conditions are unchanged. The 3D heroes and the animated World 2 heroes stay in the beta.
+
 ## 2.11.0 — 2026-12-22 — Guardian Saga Chapters 1–4
 
 - Chapters 2–4 unlock in sequence after the preceding guardian: Mushroom Moon, River of Echoes and Crystal Cavern. Chapters 5–10 remain locked.

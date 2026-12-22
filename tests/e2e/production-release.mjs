@@ -25,7 +25,7 @@ try{
   const {G}=window.__cmrpg,{KEY_V1,KEY_V2}=await import('/src/systems/save-manager.js'),{hostId}=await import('/src/net/protocol.js'),{world2Unlocked}=await import('/src/world/world2-mission.js');
   return {version:self.CM_BUILD.version,keys:[KEY_V1,KEY_V2],host:hostId(G.store.settings.family),settings:G.store.settings,players:G.store.players.map(p=>({name:p.name,lvl:p.lvl,xp:p.xp,gold:p.gold,potions:p.potions,unlocked:world2Unlocked(p),w2:p.w2,saga:p.saga})),beta:localStorage.getItem('cm-beta-rpg-save-v2')};
  });
- assert.equal(before.version,'2.11.0');assert.deepEqual(before.keys,['xiaoyongshi-rpg-v1','cm-rpg-save-v2']);assert.equal(before.host,'cmrpg-cmw2prd9-host');assert.equal(before.settings.family,sample.settings.family);assert.equal(before.settings.pin,sample.settings.pin);assert.equal(before.settings.lang,'en');assert.equal(before.beta,beta);
+ assert.equal(before.version,'2.11.1');assert.deepEqual(before.keys,['xiaoyongshi-rpg-v1','cm-rpg-save-v2']);assert.equal(before.host,'cmrpg-cmw2prd9-host');assert.equal(before.settings.family,sample.settings.family);assert.equal(before.settings.pin,sample.settings.pin);assert.equal(before.settings.lang,'en');assert.equal(before.beta,beta);
  for(let i=0;i<2;i++){for(const k of ['name','lvl','xp','gold','potions'])assert.equal(before.players[i][k],sample.players[i][k]);assert.equal(before.players[i].unlocked,i===0);assert.equal(before.players[i].w2.stage,0);assert.equal(before.players[i].saga.cleared,0);}
  console.log('PASS production V2 save migration, both hero profiles, PIN, family code, beta isolation and normal unlock');
  // Old save enters via the actual production dock, not a preview or direct-call bypass.
@@ -35,7 +35,7 @@ try{
  await page.waitForFunction(()=>window.__cmrpg.G.area==='world2');
  await page.locator('[data-act="w2Continue"]').click({timeout:12000});
  await page.waitForFunction(()=>window.__cmrpg.G.store.players[0].w2.stage===1);
- await page.waitForFunction(async()=>navigator.serviceWorker.controller&&await caches.has('cm-rpg-2.11.0'),null,{timeout:30000});
+ await page.waitForFunction(async()=>navigator.serviceWorker.controller&&await caches.has('cm-rpg-2.11.1'),null,{timeout:30000});
  await ctx.setOffline(true);await page.reload();await page.waitForFunction(()=>!!window.__cmrpg);
  const after=await page.evaluate(()=>({player:window.__cmrpg.G.store.players[0],second:window.__cmrpg.G.store.players[1],beta:localStorage.getItem('cm-beta-rpg-save-v2')}));
  assert.equal(after.player.area,'world2');assert.equal(after.player.w2.stage,1);assert.equal(after.second.gold,48);assert.equal(after.second.w2.stage,0);assert.equal(after.beta,beta);assert.deepEqual(errors,[]);

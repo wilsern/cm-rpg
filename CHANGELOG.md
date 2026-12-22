@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.5.1 — 2026-12-22 — World 2 Room Map
+
+- Replaced the list-only room journal with an illustrated Enchanted Forest map, eight selectable regions and the story/optional-room checklist.
+- Zoom, pan, player markers, three rooms per selected region and visited-region travel.
+- Preserves the original production keys, unlock conditions, rewards and existing saves.
+
 ## 2.5.0 — 2026-12-22 — Enchanted Forest stable release
 
 - World 2: eight story missions, sixteen optional rooms, painted forest assets and a final boss.

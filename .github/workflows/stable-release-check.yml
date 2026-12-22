@@ -1,7 +1,7 @@
 name: Stable release checks
 on:
   push:
-    branches: [release/world2-2.5.0]
+    branches: [release/world2-2.5.0, release/world2-map-2.5.1]
   pull_request:
     branches: [main]
 permissions:
@@ -28,7 +28,7 @@ jobs:
         with: { node-version: 22 }
       - run: npm ci --no-audit --no-fund
       - run: npx playwright-core install --with-deps chromium
-      - run: node tests/e2e/world2-expedition.mjs && node tests/e2e/world2-twin-room.mjs && node tests/e2e/world2-rooms.mjs && node tests/e2e/world2-painted.mjs && node tests/e2e/pet-care.mjs && node tests/e2e/pet-house.mjs
+      - run: node tests/e2e/world2-room-map.mjs && node tests/e2e/world2-expedition.mjs && node tests/e2e/world2-twin-room.mjs && node tests/e2e/world2-rooms.mjs && node tests/e2e/world2-painted.mjs && node tests/e2e/pet-care.mjs && node tests/e2e/pet-house.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

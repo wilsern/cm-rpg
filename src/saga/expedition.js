@@ -1,11 +1,10 @@
 import {earn} from './economy.js';
 // A chapter has three camps and five journal pages per camp. Each page requires 60
-// seconds of active participation and four staged encounters. Pausing, sleeping,
+// seconds of active participation and four combat waves, with reinforcements while the trial remains active. Pausing, sleeping,
 // being outside the camp and idle time do not advance a page.
 export const TRIAL_SECONDS=60,TRIALS_PER_CAMP=5,CAMP_RADIUS=395,MIN_JOURNEY=3*TRIALS_PER_CAMP*TRIAL_SECONDS;
-export const EVENTS=[
- {at:0,kind:'scout'}, {at:15,kind:'rune'}, {at:30,kind:'defend'}, {at:45,kind:'final'}
-];
+export const EVENTS=['scout','rune','defend','final'];
+export const WAVE_DELAY=.75;
 export const PAGE_NAMES=[
  ['Scout the trail','Tinjau laluan','侦察小径'],
  ['Recover the lost light','Cari cahaya hilang','找回遗失光芒'],
@@ -13,26 +12,52 @@ export const PAGE_NAMES=[
  ['Break the enchantment','Pecahkan sihir','破除魔咒'],
  ['Camp guardian trial','Ujian penjaga kem','营地守卫试炼']
 ];
+export const MOON_PAGE_NAMES=[
+ ['Wake the dreamcaps','Bangunkan cendawan mimpi','唤醒梦菇'],
+ ['Gather moon spores','Kumpul spora bulan','收集月光孢子'],
+ ['Protect the bell keepers','Lindungi penjaga loceng','保护守钟精灵'],
+ ['Dispel the sleepy mist','Hapuskan kabus mengantuk','驱散沉睡迷雾'],
+ ['Ring the dream bell','Bunyikan loceng mimpi','敲响梦境之钟']
+];
+export const RIVER_PAGE_NAMES=[
+ ['Scout the reedbank','Tinjau tebing buluh','侦察芦苇河岸'],
+ ['Recover the water notes','Cari nota air','找回水音'],
+ ['Protect the river crossing','Lindungi lintasan sungai','守护渡河桥梁'],
+ ['Quiet the rushing waters','Tenangkan arus deras','平息湍急水流'],
+ ['Restore the river song','Pulihkan lagu sungai','恢复河流之歌']
+];
+export const PRISM_PAGE_NAMES=[
+ ['Explore the prism grotto','Terokai gua prisma','探索棱镜石窟'],
+ ['Recover the crystal shards','Cari serpihan kristal','找回水晶碎片'],
+ ['Protect the glitter pass','Lindungi laluan berkilau','守护闪光通道'],
+ ['Clear the crystal mist','Hapuskan kabus kristal','驱散水晶迷雾'],
+ ['Light the crystal vault','Nyalakan peti kristal','点亮水晶宝库']
+];
+export const pageNames=i=>i===3?PRISM_PAGE_NAMES:i===2?RIVER_PAGE_NAMES:i===1?MOON_PAGE_NAMES:PAGE_NAMES;
 const d=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-export function makeExpedition(map,checkpoint){return {camps:map.camps.map((c,i)=>({...c,done:Math.min(5,Math.max(0,checkpoint?.trials?.[i]||0)),elapsed:0,spawned:0,runes:[],foes:[],started:false})),active:-1,credit:0,revision:0};}
+export function makeExpedition(map,checkpoint){return {camps:map.camps.map((c,i)=>({...c,done:Math.min(5,Math.max(0,checkpoint?.trials?.[i]||0)),elapsed:0,spawned:0,runes:[],foes:[],started:false,waveWait:0,extraWaves:0})),active:-1,credit:0,revision:0};}
 export function expeditionCheckpoint(s){return {chapter:s.index,char:s.hero.char,trials:s.expedition.camps.map(c=>c.done),...(s.hero.wallet?{wallet:{...s.hero.wallet}}:{}),...((s.partner?.wallet||s.twinWallet)?{twinWallet:{...(s.partner?.wallet||s.twinWallet)}}:{})};}
 export function completedPages(s){return s.expedition.camps.reduce((n,c)=>n+c.done,0);}
 export function activeJourneySeconds(s){return s.expedition.camps.reduce((n,c)=>n+c.done*TRIAL_SECONDS+c.elapsed,0);}
 export function journeyComplete(s){return s.expedition.camps.every(c=>c.done===TRIALS_PER_CAMP);}
 export function currentCamp(s){const c=s.expedition.camps[s.expedition.active];return c&&c.done<5?c:null;}
-function eventSpawn(s,c,number,spawn){
- // Distinct local encounter patterns by page and chapter. Only one or two enemies
- // are introduced at once, so the tablet stays light and children are not swarmed.
- const page=c.done,angle=(number*1.8+page*.83+s.index*.36+c.id*1.27);
- const r=number===0?115:145; const x=c.x+Math.cos(angle)*r,y=c.y+Math.sin(angle)*r;
- const elite=number===3&&page===4;
- const enemy=spawn(x,y,s.index,elite,c.id,page);c.foes.push(enemy);s.foes.push(enemy);
- if((page===2&&number===2)||(page===4&&number===1)){
-  const f=spawn(c.x-Math.cos(angle)*r,c.y-Math.sin(angle)*r,s.index,false,c.id,page);c.foes.push(f);s.foes.push(f);
+// Spawn in the hero's vicinity, toward the camp interior, with a short
+// approach distance. The host owns all group creation and enemy motion.
+function eventSpawn(s,c,number,spawn,extra=false){
+ const h=s.hero,page=c.done,angle=Math.atan2(c.y-h.y,c.x-h.x)+(number*1.8+page*.83+s.index*.36+c.id*1.27)%.9-.45;
+ const duo=s.partner?.hp>0&&s.primary?.hp>0,count=extra?(duo?2:1):(duo?3:2);
+ for(let n=0;n<count;n++){
+  const a=angle+(n-(count-1)/2)*1.25,dist=155+n*30,px=h.x+Math.cos(a)*dist,py=h.y+Math.sin(a)*dist;
+  const r=Math.hypot(px-c.x,py-c.y),scale=Math.min(1,310/(r||1));
+  const e=spawn(c.x+(px-c.x)*scale,c.y+(py-c.y)*scale,s.index,!extra&&n===0&&number===3&&page===4,c.id,page);
+  // Extra enemies are lighter than mandatory guards: frequent combat without
+  // overwhelming young players or inflating the existing progression economy.
+  if(extra||n>0){e.light=true;e.hp=e.max=Math.max(18,Math.round(e.max*.60));e.attack*=.55;e.clock=2.0;e.spore=false;e.bonus=extra&&c.extraWaves>=3?0:1;}
+  c.foes.push(e);s.foes.push(e);
  }
- // A crystal or rune appears on moving between stages, not as a timed idle wait.
- if(number===1||number===3){
-  const a=angle+1.4;c.runes.push({x:c.x+Math.cos(a)*198,y:c.y+Math.sin(a)*198,taken:false,id:number});
+ if(!extra&&(number===1||number===3)){
+  const a=number*1.8+page*.83+s.index*.36+c.id*1.27+1.4;
+  c.runes.push({x:c.x+Math.cos(a)*198,y:c.y+Math.sin(a)*198,taken:false,id:number});
  }
 }
 export function updateExpedition(s,dt,{moved=false,acted=false,spawn,effect}){
@@ -44,12 +69,22 @@ export function updateExpedition(s,dt,{moved=false,acted=false,spawn,effect}){
  if(!c.started){c.started=true;eventSpawn(s,c,0,spawn);c.spawned=1;}
  // Time is credited only while actively exploring/fighting at the camp.
  if(j.credit>0)c.elapsed=Math.min(TRIAL_SECONDS,c.elapsed+dt);
- while(c.spawned<EVENTS.length&&c.elapsed>=EVENTS[c.spawned].at){
-  eventSpawn(s,c,c.spawned,spawn);c.spawned++;
- }
+ // Clear-to-spawn pacing instead of a 15-second timer. Additional light
+ // reinforcements fill the active-time requirement, not the post-trial period.
+ if(c.foes.every(e=>e.hp<=0)){
+  const mandatory=c.spawned<EVENTS.length,extra=!mandatory&&c.elapsed<TRIAL_SECONDS-1e-7;
+  if((mandatory||extra)&&j.credit>0){
+   c.waveWait+=dt;
+   if(c.waveWait>=WAVE_DELAY-1e-7){
+    c.foes=[];s.foes=s.foes.filter(e=>e.hp>0);c.waveWait=0;
+    if(mandatory){eventSpawn(s,c,c.spawned,spawn);c.spawned++;}
+    else{eventSpawn(s,c,c.extraWaves+4,spawn,true);c.extraWaves++;}
+   }
+  }
+ }else c.waveWait=0;
  for(const a of c.runes){if(!a.taken&&d(a,h)<48){a.taken=true;if(s.chapterOne){earn(h,2,2);}else{h.hp=Math.min(h.maxHp,h.hp+12);h.mp=Math.min(h.maxMp,h.mp+18);}j.credit=6;effect(s,a.x,a.y,'heal',75);}}
  if(c.elapsed>=TRIAL_SECONDS-1e-7&&c.spawned===EVENTS.length&&c.foes.every(e=>e.hp<=0)&&c.runes.length===2&&c.runes.every(a=>a.taken)){
-  c.done++;j.revision++;c.elapsed=0;c.spawned=0;c.runes=[];c.foes=[];c.started=false;
+  c.done++;j.revision++;c.elapsed=0;c.spawned=0;c.runes=[];c.foes=[];c.started=false;c.extraWaves=0;c.waveWait=0;
   // Remove defeated entities so memory and per-frame cost remain bounded.
   s.foes=s.foes.filter(e=>e.hp>0);
   if(s.chapterOne){earn(h,10,12);if(h.hp<h.maxHp*.45&&h.wallet.red===0)h.wallet.red=1;if(h.mp<25&&h.wallet.blue===0)h.wallet.blue=1;}else{h.hp=h.maxHp;h.mp=h.maxMp;}effect(s,c.x,c.y,'heal',125);

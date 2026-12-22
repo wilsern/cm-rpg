@@ -1,7 +1,7 @@
 name: Stable release checks
 on:
   push:
-    branches: [release/world2-2.5.0, release/world2-map-2.5.1, release/chapter1-2.8.0, release/chapters1-4-2.11.0]
+    branches: [release/world2-2.5.0, release/world2-map-2.5.1, release/chapter1-2.8.0, release/chapters1-4-2.11.0, release/chapters5-6-2.13.0]
   pull_request:
     branches: [main]
 permissions:
@@ -9,17 +9,33 @@ permissions:
 jobs:
   production:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node tools/check-precache.mjs && node tests/saga.mjs && node tests/saga-guide.mjs && node tests/saga-waves.mjs && node tests/chapter-one.mjs && node tests/chapter-one-journey.mjs && node tests/chapter-two.mjs && node tests/chapter-two-journey.mjs && node tests/chapter-three.mjs && node tests/chapter-three-journey.mjs && node tests/chapter-four.mjs && node tests/chapter-four-journey.mjs && node tests/saga-realms-navigation.mjs && node tests/world2-expedition.mjs && node tests/pet-care.mjs && node tests/world2-painted.mjs
+      - run: node tools/make-precache.mjs && git diff --exit-code -- precache-list.js && node tools/check-precache.mjs && node tests/hero-sheets.mjs && node tests/world2-sheets.mjs && node tests/saga.mjs && node tests/saga-guide.mjs && node tests/saga-waves.mjs && node tests/chapter-one.mjs && node tests/chapter-one-journey.mjs && node tests/chapter-two.mjs && node tests/chapter-two-journey.mjs && node tests/chapter-three.mjs && node tests/chapter-three-journey.mjs && node tests/chapter-four.mjs && node tests/chapter-four-journey.mjs && node tests/chapter-five.mjs && node tests/chapter-five-journey.mjs && node tests/chapter-six.mjs && node tests/chapter-six-journey.mjs && node tests/saga-realms-navigation.mjs && node tests/world2-expedition.mjs && node tests/pet-care.mjs && node tests/world2-painted.mjs
       - run: npm ci --no-audit --no-fund
       - run: npx playwright-core install --with-deps chromium
       - run: node tests/e2e/production-release.mjs
       - run: CHROME_PATH="$(node -p "require('playwright-core').chromium.executablePath()")" npm test
   world2:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright-core install --with-deps chromium
+      - run: node tests/e2e/saga.mjs && node tests/e2e/chapter-one-coop.mjs && node tests/e2e/saga-waves.mjs && node tests/e2e/chapter-two.mjs && node tests/e2e/chapter-two-coop.mjs && node tests/e2e/chapter-three.mjs && node tests/e2e/chapter-three-coop.mjs && node tests/e2e/chapter-four.mjs && node tests/e2e/chapter-four-coop.mjs && node tests/e2e/chapter-five.mjs && node tests/e2e/chapter-five-coop.mjs && node tests/e2e/chapter-six.mjs && node tests/e2e/chapter-six-coop.mjs && node tests/e2e/world2-room-map.mjs && node tests/e2e/world2-expedition.mjs && node tests/e2e/world2-twin-room.mjs && node tests/e2e/world2-rooms.mjs && node tests/e2e/world2-painted.mjs && node tests/e2e/pet-care.mjs && node tests/e2e/pet-house.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stable-world2-screenshots
+          path: test-artifacts/
+          if-no-files-found: ignore
+  heroes:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -28,10 +44,4 @@ jobs:
         with: { node-version: 22 }
       - run: npm ci --no-audit --no-fund
       - run: npx playwright-core install --with-deps chromium
-      - run: node tests/e2e/saga.mjs && node tests/e2e/chapter-one-coop.mjs && node tests/e2e/saga-waves.mjs && node tests/e2e/chapter-two.mjs && node tests/e2e/chapter-two-coop.mjs && node tests/e2e/chapter-three.mjs && node tests/e2e/chapter-three-coop.mjs && node tests/e2e/chapter-four.mjs && node tests/e2e/chapter-four-coop.mjs && node tests/e2e/world2-room-map.mjs && node tests/e2e/world2-expedition.mjs && node tests/e2e/world2-twin-room.mjs && node tests/e2e/world2-rooms.mjs && node tests/e2e/world2-painted.mjs && node tests/e2e/pet-care.mjs && node tests/e2e/pet-house.mjs
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: stable-world2-screenshots
-          path: test-artifacts/
-          if-no-files-found: ignore
+      - run: node tests/e2e/hero-sheets.mjs && node tests/e2e/saga-twin-lost.mjs

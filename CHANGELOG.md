@@ -1,3 +1,9 @@
+## 2.13.0 — 2026-12-22 — Guardian Saga Chapters 5–6
+
+- The Ember Trail and Frostwind Pass unlock in sequence. Each has three camps, 15 active journal trials, a distinct guardian, NPC potion merchants, mission guidance and solo/drop-in twin co-op.
+- Preserves live 2.12.0 animated hero sheets, GLBs, twin-disconnection and World 2 picture fixes. No learning questions added to Guardian Saga.
+- Live save keys, family codes, PIN, app title, cache namespace and normal World 2 unlock are unchanged. Chapters 7–10 remain locked.
+
 ## 2.12.0 — 2026-12-22 — The new Luna, Mimi and Coco
 
 - World 2 (forest, rooms and Guardian Saga): the heroes are animated pictures filmed from the approved Blender models: standing, running, attack, three skills and resting. No setting is needed; the painted heroes stay as the fallback (`docs/hero-sheets.md`).

@@ -1,3 +1,10 @@
+## 2.12.0 — 2026-12-22 — The new Luna, Mimi and Coco
+
+- World 2 (forest, rooms and Guardian Saga): the heroes are animated pictures filmed from the approved Blender models: standing, running, attack, three skills and resting. No setting is needed; the painted heroes stay as the fallback (`docs/hero-sheets.md`).
+- 3D view (Parent Panel → Graphics and controls → 3D): real rigged models of Luna, Mimi and Coco replace the temporary ones in World 1 and in the hero picker. They run, and in battle they stand beside the monster and act out each answer.
+- 2D stays the default view. Damage, questions, rewards, timing, saves, PIN, family code, two-tablet messages and unlock conditions are unchanged.
+- The offline download grows by about 5 MB. Speed, heat and battery on the real tablets have not been measured.
+
 ## 2.11.1 — 2026-12-22 — Freeze and picture fixes
 
 - Guardian Saga, tablet B disappears (flat battery, app closed, asleep): tablet A no longer stays on "Waiting for twin". After 15 seconds it offers "Continue alone"; the chapter goes on from the same moment, the twin's gold and potions are kept, and the twin can join again. Short Wi-Fi gaps pause and resume as before.

@@ -1,0 +1,22 @@
+name: Live co-op hotfix checks
+on:
+  push:
+    branches: [fix/saga-guest-lag-2.13.1]
+  pull_request:
+    branches: [main]
+    paths: ['src/saga/**', 'src/net/peer-manager.js', 'src/app/loop.js', 'tests/saga-guest-view.mjs', 'tests/e2e/chapter-six-coop.mjs']
+permissions:
+  contents: read
+jobs:
+  live-coop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: node tools/make-precache.mjs && git diff --exit-code -- precache-list.js && node tools/check-precache.mjs
+      - run: for t in tests/*.mjs; do node "$t" || exit 1; done
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright-core install --with-deps chromium
+      - run: node tests/e2e/chapter-six-coop.mjs && node tests/e2e/saga-twin-lost.mjs

@@ -1,3 +1,9 @@
+## 2.8.0 — 2026-12-22
+
+- World 2 Guardian Saga Chapter 1: 15 active-minute journey, original animated heroes, three-phase Mossback Guardian, chapter-local levels, potion shop and checkpoint saves.
+- Host-authoritative two-tablet drop-in combat, revival, reconnect pause and run-scoped closure. Friendship Vault supports Chapter 1 coins and potions with recipient confirmation and paired host checkpoint.
+- Production save keys, cache namespace, family connection IDs, normal world progression and prior content retained. Chapters 2–10 remain locked. Beta progress is not automatically merged.
+
 # Changelog
 
 ## 2.5.1 — 2026-12-22 — World 2 Room Map

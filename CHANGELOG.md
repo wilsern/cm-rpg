@@ -1,3 +1,8 @@
+## 2.13.3 — 2026-12-23 — Adaptive guest rendering
+
+- Guardian Saga guests now target 60 FPS at the existing 768×432 lightweight resolution, reduce to 640×360 after sustained slow rendering, and only fall back to 30 FPS if needed. Retry 60 FPS periodically.
+- Preserve host authority, input/network cadence, hero animation artwork, Chapters 1–6, live save keys and offline cache namespace. Physical-tablet FPS remains to be measured.
+
 ## 2.13.0 — 2026-12-22 — Guardian Saga Chapters 5–6
 
 - The Ember Trail and Frostwind Pass unlock in sequence. Each has three camps, 15 active journal trials, a distinct guardian, NPC potion merchants, mission guidance and solo/drop-in twin co-op.

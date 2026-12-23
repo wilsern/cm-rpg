@@ -33,7 +33,7 @@ try{
  assert.match(await a.locator('.saga-objective b').innerText(),/Frostwind Pass/);assert.match(await a.locator('.saga-meter.mp span').innerText(),/100\/100/);assert.match(await b.locator('.saga-meter.mp span').innerText(),/130\/130/);
  const guestCanvas=await b.locator('#sagaCanvas').evaluate(c=>({width:c.width,height:c.height,target:Number(c.dataset.renderTarget),transform:c.getContext('2d').getTransform().a}));
  assert([768,640].includes(guestCanvas.width));assert.equal(guestCanvas.height,guestCanvas.width*9/16);
- assert([30,60].includes(guestCanvas.target));assert.equal(guestCanvas.transform,guestCanvas.width/1280);
+ assert([30,60].includes(guestCanvas.target));assert(Math.abs(guestCanvas.transform-guestCanvas.width/1280)<1e-6,'canvas transform must match adaptive resolution');
  assert.equal(await a.locator('#sagaCanvas').getAttribute('width'),'1280');
  await a.evaluate(()=>{const pm=window.__cmrpg.session.net.pm,send=pm.send.bind(pm);window.__forestPackets=0;window.__compactPackets=0;pm.send=m=>{if(m.t==='snap')window.__forestPackets++;if(m.t==='saga-state'&&typeof m.payload==='object')window.__compactPackets++;return send(m);};});
  await b.waitForFunction(()=>document.querySelector('#sagaPerf')?.textContent.includes('sync/s'));

@@ -2,7 +2,7 @@
 
 - Frostwind Pass: every ice monster was recoloured again in every frame, which took about seven times the drawing time of the rest of the picture. Colours are now made once and reused (desktop measurement: 15.5 → 2.2 ms a frame). The same change covers the Spore Crown in Chapter 2. The pictures look the same.
 - Nothing else in the game changed: saves, PIN, family code, damage, rewards, questions, heroes and two-tablet messages are as in 2.13.3. Chapter 7 stays in the beta. Not yet measured on the real tablets.
-- Tests: the blacksmith and "same monsters" checks no longer fail by chance; new check that no canvas filter runs while playing.
+- Tests: the blacksmith, island crab and "same monsters" checks no longer fail by chance; new check that no canvas filter runs while playing.
 
 ## 2.13.3 — 2026-12-23 — Adaptive guest rendering
 

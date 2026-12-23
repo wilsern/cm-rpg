@@ -4,7 +4,7 @@ A 3840×2160 flooded courtyard: Rune Court, Sunken Archive and Pillar Garden, jo
 
 - **Look:** `src/saga/ruins-art.js` paints the ground, walls and temple floor once into the map picture. Only the ripples under a wading hero are drawn per frame. It never changes what is solid.
 - **Rune Sentinel, 720 HP:** shields at 75% and 40%. Stand within 52 px of a stone for 0.8 s to charge it; part charges stay, and the twins can charge different stones together. Falling rocks and rune beams are shown 1.8 s before they hit.
-- No learning questions. Chapters 8–10 stay locked in the live game. No save or production identity changes.
+- No learning questions. Chapters 8–10 followed in 2.16.0. No save or production identity changes.
 
 ## Story (Chapters 2–10)
 

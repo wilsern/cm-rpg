@@ -6,12 +6,12 @@ are no music licences to keep.
 
 | Tune | Where | Feeling |
 |---|---|---|
-| theme | hero menu | two friends set off |
+| theme | hero menu, World Map | two friends set off |
 | kingdom | World 1, forest | village walk: clarinet, ukulele, plucked bass |
 | island | Paradise Island | steel drums on the beach |
 | forest | World 2, Saga chapter list | magic waltz: celesta, harp, flute |
 | think | World 2 puzzle rooms | soft and slow |
-| saga-1 … saga-7 | Guardian Saga chapters, story pages, result page | one tune per chapter |
+| saga-1 … saga-10 | Guardian Saga chapters, story pages, result page | one tune per chapter |
 | guardian | Saga guardian battles | brave and quick |
 
 Rules (`src/systems/music-rules.js`, tested in `tests/unit/music.test.js`):
@@ -19,7 +19,7 @@ Rules (`src/systems/music-rules.js`, tested in `tests/unit/music.test.js`):
 - 40% while a question or battle is open, 15% while the game reads aloud.
 - Silent at bedtime, with the app hidden or the screen off, and when switched off.
 - Two tablets: only the first tablet plays, unless the parent turns that rule off (two tablets drift out of step).
-- Only one tune is kept in memory (about 20 MB at 32 kHz), two for 1.2 s while fading.
+- Only one tune is kept in memory (about 20 MB at 32 kHz; the longest, chapter 8, about 32 MB), two for 1.2 s while fading.
 
 Settings: `music`, `musicVol` (low, mid, high), `musicHost`, repaired in `migrate-v1.js`. Children have a ♪ button in the
 action bar and the hero menu; the ♪ button in a Saga chapter still silences everything in that chapter.
@@ -28,4 +28,3 @@ To change a tune: edit `tunes.py`, then in `tools/music` run `python3 make.py [i
 (needs numpy, scipy, ffmpeg with libopus). If a tune gets a new length, update `TRACKS`. Each file carries 0.3 s before
 and 0.5 s after the loop, so the loop has no gap whatever the decoder does at the edges.
 
-Chapters 8 to 10 already have tunes in the beta (`tools/music/tunes.py`); they come to live together with those chapters.

@@ -1,3 +1,12 @@
+## 2.16.0 — 2026-12-24 — The Guardian Saga is complete, and the World Map
+
+- Chapter 8, Moonlit Heights: floating islands, light bridges and moon lifts; Starwing (800 HP) – carry the stars to the moon bowl.
+- Chapter 9, Shadow Labyrinth: a garden maze whose hedge doors open when a camp is finished; Midnight Weaver (880 HP) – follow the golden thread to the real one.
+- Chapter 10, Heart of Dawn: the nine rescued guardians wake camp by camp and the sky gets brighter; the Eclipse King (960 HP) and the finale. The chapter book then says “Heroes of the Dawn”.
+- Each chapter opens after the one before it, has its own story in three languages and its own tune.
+- World Map: a painted map opened from the hero menu. World 1, Paradise Island and World 2 open by the same rules as before; worlds 3 to 5 say “Coming Soon”.
+- Offline download about 1.5 MB bigger. Unchanged: saves, PIN, family code, rewards of Chapters 1–7, questions, World 1 and 2 missions, pets, bedtime. The beta test switch is not part of the live game. Checked by the owner in the beta before this release.
+
 ## 2.15.1 — 2026-12-23 — The joining tablet is never stuck
 
 - Fix: when the first tablet suddenly closes, sleeps, leaves the chapter or is somewhere else during a Guardian Saga chapter, the joining tablet offers “Continue alone” (at once when the first child leaves, otherwise after about 6 seconds): same place, life, potions and trial. Trials finished alone are saved on that tablet. If the first tablet is back before that, both simply go on together; later, leave and enter the chapter to play together again.

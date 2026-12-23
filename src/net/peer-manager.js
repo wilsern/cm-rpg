@@ -32,7 +32,7 @@ export class PeerManager {
     this.h = handlers;          // onMsg(msg), onOpen(), onClose(), onStatus(status, n, reason)
     this.status = 'off'; this.n = 0; this.reason = '';
     this.peer = null; this.conn = null; this.gen = 0; this.alive = false; this.timers = new Set();
-    this.lastSeen = 0; this.muteUntil = 0; this.retry = new Retry();
+    this.rtt = null; this.lastSeen = 0; this.muteUntil = 0; this.retry = new Retry();
   }
   get connected() { return !!this.conn?.open && this.status === 'connected'; }
 
@@ -131,7 +131,7 @@ export class PeerManager {
       this.lastSeen = performance.now();
       const m = clean(raw); if (!m) return;
       if (m.t === 'ping') { this.send({ t: 'pong', k: m.k }); return; }
-      if (m.t === 'pong') return;
+      if (m.t === 'pong') {const r=performance.now()-m.k;if(r>=0&&r<10000)this.rtt=Math.round(r);return;}
       this.h.onMsg?.(m);
     });
     conn.on('close', () => this._lost(conn));

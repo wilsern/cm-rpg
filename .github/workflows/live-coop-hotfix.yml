@@ -1,7 +1,7 @@
 name: Live co-op hotfix checks
 on:
   push:
-    branches: [fix/saga-guest-lag-2.13.1]
+    branches: [fix/saga-guest-lag-2.13.1, fix/saga-guest-lightweight-2.13.2]
   pull_request:
     branches: [main]
     paths: ['src/saga/**', 'src/net/peer-manager.js', 'src/app/loop.js', 'tests/saga-guest-view.mjs', 'tests/e2e/chapter-six-coop.mjs']

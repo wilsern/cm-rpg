@@ -30,6 +30,14 @@ try{
  await b.waitForSelector('#sagaArena');
  for(const p of [a,b])await p.waitForFunction(()=>document.getElementById('sagaCoop')?.textContent==='Twin connected',null,{timeout:15000});
  assert.match(await a.locator('.saga-objective b').innerText(),/Frostwind Pass/);assert.match(await a.locator('.saga-meter.mp span').innerText(),/100\/100/);assert.match(await b.locator('.saga-meter.mp span').innerText(),/130\/130/);
+ assert.equal(await b.locator('#sagaCanvas').getAttribute('width'),'768');
+ assert.equal(await b.locator('#sagaCanvas').getAttribute('height'),'432');
+ assert.equal(await a.locator('#sagaCanvas').getAttribute('width'),'1280');
+ await a.evaluate(()=>{const pm=window.__cmrpg.session.net.pm,send=pm.send.bind(pm);window.__forestPackets=0;window.__compactPackets=0;pm.send=m=>{if(m.t==='snap')window.__forestPackets++;if(m.t==='saga-state'&&typeof m.payload==='object')window.__compactPackets++;return send(m);};});
+ await b.waitForFunction(()=>document.querySelector('#sagaPerf')?.textContent.includes('sync/s'));
+ assert.equal(await b.locator('.saga-vitals #sagaPerf').count(),1);
+ for(const page of [a,b]){const exit=await page.locator('[data-act="sagaExit"]').boundingBox(),map=await page.locator('.saga-minimap').boundingBox();assert(exit&&map);assert(exit.y+exit.height<=map.y||exit.x+exit.width<=map.x||map.x+map.width<=exit.x||map.y+map.height<=exit.y,'Exit and minimap must not overlap');}
+ await b.waitForTimeout(500);assert.equal(await a.evaluate(()=>window.__forestPackets),0);assert(await a.evaluate(()=>window.__compactPackets)>0);
  const hiddenDraws=await b.evaluate(async()=>{let n=0;const proto=CanvasRenderingContext2D.prototype,old=proto.drawImage;proto.drawImage=function(...args){if(this.canvas.id==='cv')n++;return old.apply(this,args);};try{await new Promise(r=>setTimeout(r,120));return n;}finally{proto.drawImage=old;}});assert.equal(hiddenDraws,0,'hidden forest continues rendering in Saga');
  // Drop only replaceable host frames for a short interval. The guest must show
  // immediate local walking before the next snapshot, without simulating combat.

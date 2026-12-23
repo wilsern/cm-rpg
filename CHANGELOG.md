@@ -1,3 +1,10 @@
+## 2.14.0 — 2026-12-23 — Original music
+
+- 12 original tunes: hero menu, World 1, Paradise Island, World 2, puzzle rooms, Guardian Saga chapters 1–6 and guardian battles. They replace the simple beep melody in the Saga; sound effects stay.
+- Softer for questions and battles, nearly silent while the game reads aloud, silent at bedtime, with the screen off, and on the second tablet (a parent can change that).
+- Music button for the children (action bar and hero menu); Parent Panel: on/off, volume, second tablet. Works offline; the download is about 4 MB bigger.
+- Nothing else changed: saves, PIN, family code, damage, rewards, questions and two-tablet messages are as in 2.13.4. Chapters 7–8 and the World Map stay in the beta. Not yet tested on the real tablets.
+
 ## 2.13.4 — 2026-12-23 — Chapter 6 draws faster
 
 - Frostwind Pass: every ice monster was recoloured again in every frame, which took about seven times the drawing time of the rest of the picture. Colours are now made once and reused (desktop measurement: 15.5 → 2.2 ms a frame). The same change covers the Spore Crown in Chapter 2. The pictures look the same.

@@ -161,6 +161,7 @@ export default {
 
   // M3: 3D renderer, quality, controls
   'r3.temp': '临时模型', 'map.village': '精灵村', 'ctl.jump': '跳', 'ctl.rotL': '镜头向左转', 'ctl.rotR': '镜头向右转',
+  'btn.music': '音乐', 'music.on': '开', 'music.off': '关', 'pp.sec.music': '音乐', 'pp.music': '播放背景音乐', 'pp.musicVol': '音乐音量', 'vol.low': '小声', 'vol.mid': '中等', 'vol.high': '大声', 'pp.musicHost': '一起玩时，只有第一台平板播放音乐', 'pp.musicTip': '答题和朗读时音乐会变小声，睡觉时间会停止。两台平板放在一起，音乐会不同步，所以默认只由开始游戏的那台平板播放。',
   'pp.sec.gfx': '画面和操作', 'pp.renderer.three': '3D（Three.js）', 'pp.noWebgl': '这台平板不支持 3D（WebGL），只能用 2D。',
   'pp.quality': '3D 画质', 'pp.q.auto': '自动（先用低，再按测量推荐）', 'pp.q.low': '低（推荐 realme Pad X）', 'pp.q.medium': '中', 'pp.q.high': '高',
   'pp.controls': '操作方式', 'pp.ctl.tap': '点地面走路', 'pp.ctl.stick': '摇杆 + 跳 + 转镜头',

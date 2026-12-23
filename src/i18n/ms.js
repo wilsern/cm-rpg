@@ -161,6 +161,7 @@ export default {
 
   // M3: 3D renderer, quality, controls
   'r3.temp': 'Model sementara', 'map.village': 'Kampung Pari-pari', 'ctl.jump': 'Lompat', 'ctl.rotL': 'Pusing kamera ke kiri', 'ctl.rotR': 'Pusing kamera ke kanan',
+  'btn.music': 'Muzik', 'music.on': 'Hidup', 'music.off': 'Mati', 'pp.sec.music': 'Muzik', 'pp.music': 'Mainkan muzik latar', 'pp.musicVol': 'Kuat muzik', 'vol.low': 'Perlahan', 'vol.mid': 'Sederhana', 'vol.high': 'Kuat', 'pp.musicHost': 'Semasa main bersama, muzik dari tablet pertama sahaja', 'pp.musicTip': 'Muzik menjadi perlahan semasa soalan dan semasa permainan membaca, dan berhenti pada waktu tidur. Dua tablet yang dekat tidak berbunyi serentak, jadi hanya tablet yang memulakan permainan memainkan muzik.',
   'pp.sec.gfx': 'Paparan dan kawalan', 'pp.renderer.three': '3D (Three.js)', 'pp.noWebgl': 'Tablet ini tidak menyokong 3D (WebGL); hanya 2D.',
   'pp.quality': 'Kualiti 3D', 'pp.q.auto': 'Automatik (mula rendah, kemudian ikut ukuran)', 'pp.q.low': 'Rendah (disyorkan untuk realme Pad X)', 'pp.q.medium': 'Sederhana', 'pp.q.high': 'Tinggi',
   'pp.controls': 'Kawalan', 'pp.ctl.tap': 'Ketik tanah untuk berjalan', 'pp.ctl.stick': 'Kayu bedik + lompat + pusing kamera',

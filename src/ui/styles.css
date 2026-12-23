@@ -464,3 +464,4 @@ canvas.pv{touch-action:none;cursor:grab}
 /* Diagnostics stay under the vitals, never in the Exit/minimap control column. */
 #sagaPerf{display:block;pointer-events:none;white-space:nowrap;font-size:clamp(9px,1.05vw,12px);line-height:1.3;color:#d8f4ff;font-variant-numeric:tabular-nums;}
 #sagaPerf:empty{display:none}
+.mus .off{display:none}.mus[aria-pressed=false] .off{display:block}.mus[aria-pressed=false]{opacity:.75}

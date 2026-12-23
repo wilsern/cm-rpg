@@ -161,6 +161,7 @@ export default {
 
   // M3: 3D renderer, quality, controls
   'r3.temp': 'Temporary model', 'map.village': 'Fairy Village', 'ctl.jump': 'Jump', 'ctl.rotL': 'Turn camera left', 'ctl.rotR': 'Turn camera right',
+  'btn.music': 'Music', 'music.on': 'On', 'music.off': 'Off', 'pp.sec.music': 'Music', 'pp.music': 'Play background music', 'pp.musicVol': 'Music volume', 'vol.low': 'Quiet', 'vol.mid': 'Medium', 'vol.high': 'Loud', 'pp.musicHost': 'When playing together, music only from the first tablet', 'pp.musicTip': 'The music gets softer for questions and when the game reads aloud, and it stops at bedtime. Two tablets side by side play the tune out of step, so by default only the tablet that starts the game plays it.',
   'pp.sec.gfx': 'Graphics and controls', 'pp.renderer.three': '3D (Three.js)', 'pp.noWebgl': 'This tablet does not support 3D (WebGL); 2D only.',
   'pp.quality': '3D quality', 'pp.q.auto': 'Automatic (starts Low, then follows the measurement)', 'pp.q.low': 'Low (recommended for the realme Pad X)', 'pp.q.medium': 'Medium', 'pp.q.high': 'High',
   'pp.controls': 'Controls', 'pp.ctl.tap': 'Tap the ground to walk', 'pp.ctl.stick': 'Joystick + jump + camera turn',

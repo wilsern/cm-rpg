@@ -1,5 +1,6 @@
 // Background music in the browser: starts after a tap, follows the place, gets soft, stops when it should, loops without a gap.
 import assert from 'node:assert/strict';
+import {enterRealm} from './saga-enter.mjs';
 import {mkdirSync} from 'node:fs';
 import {chromium} from 'playwright-core';
 import {startServer} from '../../tools/serve.mjs';
@@ -44,7 +45,7 @@ try{
  // Guardian Saga: World 2 tune, chapter tune, guardian tune, and the chapter's own sound button.
  await p.evaluate(()=>{window.__cmrpg.G.store.players[0].area='world2';window.__cmrpg.menu.play(0);});await plays(p,'forest');
  await p.click('#brooms');await p.click('[data-act="w2Saga"]');await p.click('[data-act="sagaInfo"][data-arg="1"]');await p.waitForSelector('#sagaIntro');
- await p.click('[data-act="sagaStart"]');await p.waitForSelector('#sagaArena');await plays(p,'saga-2');await p.click('#sagaSound');await p.waitForFunction(()=>window.__music().id===null);await p.click('#sagaSound');await plays(p,'saga-2');
+ await enterRealm(p);await p.waitForSelector('#sagaArena');await plays(p,'saga-2');await p.click('#sagaSound');await p.waitForFunction(()=>window.__music().id===null);await p.click('#sagaSound');await plays(p,'saga-2');
  await p.context().close();
  // Bedtime: the sleep screen is silent.
  const b=await open({time:[23,30],bed:true});await b.waitForSelector('#sleepCard');await b.mouse.click(600,600);await b.evaluate(async()=>(await import('/src/systems/audio.js')).audio());await b.waitForTimeout(1500);assert.equal(await id(b),null,'silent at bedtime');

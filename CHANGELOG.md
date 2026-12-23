@@ -1,3 +1,10 @@
+## 2.15.0 — 2026-12-23 — Guardian Saga Chapter 7, The Sunken Ruins
+
+- New chapter: flooded ruins with three camps, a deep canal with three stone bridges, water to wade through, and Rune Sentinel (720 HP). When he raises his shield, stand on the glowing rune stones until their rings fill; two twins can fill two at once. Own tune.
+- Story scenes: every new chapter opens with a short picture story, camps and guardians say a line, and a freed guardian has an ending. Chapters 2–7 also have a “Watch story” button. English, Malay and Chinese; read aloud when reading is on.
+- Chapter 7 opens after Chapter 6. Chapters 8–10 stay closed (their code is included but cannot be reached) and the World Map stays in the beta.
+- Unchanged: saves, PIN, family code, rewards of Chapters 1–6, questions, World 1, World 2 rooms and pets. Not yet tested on the real tablets.
+
 ## 2.14.0 — 2026-12-23 — Original music
 
 - 12 original tunes: hero menu, World 1, Paradise Island, World 2, puzzle rooms, Guardian Saga chapters 1–6 and guardian battles. They replace the simple beep melody in the Saga; sound effects stay.

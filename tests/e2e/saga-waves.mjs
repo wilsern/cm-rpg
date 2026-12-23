@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {enterRealm} from './saga-enter.mjs';
 import {chromium} from 'playwright-core';
 import {startServer} from '../../tools/serve.mjs';
 import {mkdirSync} from 'node:fs';
@@ -8,7 +9,7 @@ try{
  const ctx=await browser.newContext({viewport:{width:1200,height:800},hasTouch:true});await ctx.clock.setFixedTime(new Date(2026,11,22,15,0));const page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://localhost:8766/?test=1');await page.waitForFunction(()=>!!window.__cmrpg);
  await page.evaluate(()=>{const {G,menu,i18n,saveMgr}=window.__cmrpg;G.store.players[0].char='coco';G.store.players[0].isl={step:8,claimed:['arrive','elder','frag1','frag2','frag3','cave','guardian','home','charm'],seen:[],shells:[],talked:[],gates:[]};G.store.players[0].area='world2';G.store.players[0].w2={stage:4,claimed:['entrance','fairy','leaf1','leaf2'],leaves:['leaf1','leaf2'],rooms:['ranger-hut','village-hall','mushroom-lab','lakeside-pavilion'],sideQuests:[],extraRooms:[],twinRoom:false};Object.assign(G.store.settings,{lang:'en',read:false,renderer:'canvas'});G.store.settings.bed.on=false;i18n.setLang('en');saveMgr.save();menu.openMenu();});
- await page.click('[data-act="play"][data-arg="0"]');await page.waitForFunction(()=>window.__cmrpg.G.mode==='play');await page.click('#brooms');await page.click('[data-act="w2Saga"]');await page.click('[data-act="sagaInfo"][data-arg="0"]');await page.click('[data-act="sagaStart"]');await page.waitForSelector('#sagaCanvas');
+ await page.click('[data-act="play"][data-arg="0"]');await page.waitForFunction(()=>window.__cmrpg.G.mode==='play');await page.click('#brooms');await page.click('[data-act="w2Saga"]');await page.click('[data-act="sagaInfo"][data-arg="0"]');await enterRealm(page);await page.waitForSelector('#sagaCanvas');
  // Follow the actual path toward Fern Glade, using movement only.
  await page.keyboard.down('d');await page.keyboard.down('w');await page.waitForFunction(()=>Number(document.querySelector('#sagaCanvas').dataset.monsters)>=2,{},{timeout:12000});await page.keyboard.up('d');await page.keyboard.up('w');
  await page.waitForFunction(()=>Number(document.querySelector('#sagaCanvas').dataset.movingMonsters)>0);

@@ -1,3 +1,10 @@
+## 2.15.1 — 2026-12-23 — The joining tablet is never stuck
+
+- Fix: when the first tablet suddenly closes, sleeps, leaves the chapter or is somewhere else during a Guardian Saga chapter, the joining tablet offers “Continue alone” (at once when the first child leaves, otherwise after about 6 seconds): same place, life, potions and trial. Trials finished alone are saved on that tablet. If the first tablet is back before that, both simply go on together; later, leave and enter the chapter to play together again.
+- Fix: if the connection gives up while a window is open, the question “try again or play alone” now appears when the child is back on the map.
+- Fix: story pages and endings fit a tablet held sideways; the buttons no longer slip below the edge.
+- Unchanged: saves, PIN, family code, rewards, damage, questions and two-tablet messages. Chapters 8–10 stay closed. Not yet tested on the real tablets.
+
 ## 2.15.0 — 2026-12-23 — Guardian Saga Chapter 7, The Sunken Ruins
 
 - New chapter: flooded ruins with three camps, a deep canal with three stone bridges, water to wade through, and Rune Sentinel (720 HP). When he raises his shield, stand on the glowing rune stones until their rings fill; two twins can fill two at once. Own tune.

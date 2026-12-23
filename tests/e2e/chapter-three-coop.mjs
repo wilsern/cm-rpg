@@ -51,7 +51,7 @@ try{
  // rather than staying forever in an abandoned run.
  await b.click('[data-act="sagaInfo"][data-arg="2"]');await enterRealm(b);
  await b.waitForFunction(()=>document.getElementById('sagaCoop')?.textContent==='Twin connected',null,{timeout:15000});
- await a.click('[data-act="sagaExit"]');await b.waitForSelector('[data-act="sagaInfo"][data-arg="2"]');
+ await a.click('[data-act="sagaExit"]');await b.waitForSelector('#sagaWait:not([hidden])',{timeout:4000});assert.equal(await b.locator('#sagaArena').count(),1,'the guest keeps its place and may go on alone');await b.click('[data-act="sagaExit"]');await b.waitForSelector('[data-act="sagaInfo"][data-arg="2"]');
  assert.equal(await b.locator('#sagaArena').count(),0);
  assert.deepEqual(errors,[]);console.log('PASS Chapter 3 two real browser profiles via PeerServer: wrong chapter rejected, host starts alone, guest drops in, independent mana and potions, confirmed vault transfer, reconnect without duplicate supplies, guest exits, host continues, pause blocks skills, host exit safely closes guest run');
 }finally{try{await browser?.close();}finally{peer.kill('SIGKILL');await peerExit;server.closeAllConnections?.();await new Promise(r=>server.close(r));}}

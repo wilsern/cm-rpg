@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
-import {enterRealm} from './saga-enter.mjs';
 import {chromium} from 'playwright-core';
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 import {mkdirSync} from 'node:fs';
 mkdirSync('test-artifacts',{recursive:true});
 // One tablet disappears during Guardian Saga: the other must never stay stuck.
+import {enterRealm} from './saga-enter.mjs';
 import {startServer} from '../../tools/serve.mjs';
 const server=await startServer(8763);
 const peer=spawn(process.execPath,['--input-type=module','-e',"import {PeerServer} from 'peer'; PeerServer({port:9119,host:'127.0.0.1',path:'/'},()=>console.log('PEER_READY'));"],{stdio:['ignore','pipe','inherit']});
@@ -18,7 +18,7 @@ try{
  async function tablet(char,role){
   const ctx=await browser.newContext({viewport:{width:1200,height:800},hasTouch:true});await ctx.clock.setFixedTime(new Date(2026,11,22,15,0));
   const page=await ctx.newPage();page.on('pageerror',e=>errors.push(e.message));await page.goto('http://localhost:8763/?test=1');await page.waitForFunction(()=>!!window.__cmrpg);
-  await page.evaluate(({char,role})=>{const {G,menu,i18n,saveMgr,session}=window.__cmrpg;const p=G.store.players[0];p.isl={step:8,claimed:['arrive','elder','frag1','frag2','frag3','cave','guardian','home','charm'],seen:[],shells:[],talked:[],gates:[]};p.area='world2';p.char=char;p.saga={cleared:3};p.w2={stage:4,claimed:['entrance','fairy','leaf1','leaf2'],leaves:['leaf1','leaf2'],rooms:['ranger-hut','village-hall','mushroom-lab','lakeside-pavilion'],sideQuests:[],extraRooms:[],twinRoom:false};Object.assign(G.store.settings,{lang:'en',read:false,renderer:'canvas',family:'CMRPGTWN',peer:'localhost:9119/'});G.store.settings.bed.on=false;i18n.setLang('en');saveMgr.save();menu.openMenu();session.startNet(role);},{char,role});
+  await page.evaluate(({char,role})=>{const {G,menu,i18n,saveMgr,session}=window.__cmrpg;const p=G.store.players[0];p.char=char;p.isl={step:8,claimed:['arrive','elder','frag1','frag2','frag3','cave','guardian','home','charm'],seen:[],shells:[],talked:[],gates:[]};p.area='world2';p.saga={cleared:3};p.w2={stage:4,claimed:['entrance','fairy','leaf1','leaf2'],leaves:['leaf1','leaf2'],rooms:['ranger-hut','village-hall','mushroom-lab','lakeside-pavilion'],sideQuests:[],extraRooms:[],twinRoom:false};Object.assign(G.store.settings,{lang:'en',read:false,renderer:'canvas',family:'CMRPGTWN',peer:'localhost:9119/'});G.store.settings.bed.on=false;i18n.setLang('en');saveMgr.save();menu.openMenu();session.startNet(role);},{char,role});
   return page;
  }
  async function enter(page,chapter=3){await page.click('[data-act="play"][data-arg="0"]');await page.waitForFunction(()=>window.__cmrpg.G.mode==='play');await page.click('#brooms');await page.click('[data-act="w2Saga"]');assert.equal(await page.locator('.saga-tile:disabled').count(),6);await page.click('[data-act="sagaInfo"][data-arg="'+chapter+'"]');await enterRealm(page);await page.waitForSelector('#sagaArena');}
@@ -55,9 +55,7 @@ try{
  await sleep(b,false);await coop(a,'Twin connected',40000);await coop(b,'Twin connected',40000);
  assert.equal(await b.locator('[data-potion="red"] b').innerText(),'3');assert.match(await b.locator('.saga-vitals strong').innerText(),/Coco/);
 
- // 4. Tablet A disappears for good: B is asked to try again or play alone instead of waiting for ever.
- await a.context().close();await b.waitForSelector('[data-act="net-solo"]',{timeout:60000});assert(await b.locator('[data-act="net-retry"]').isVisible());
- await b.click('[data-act="net-solo"]');await b.waitForFunction(()=>window.__cmrpg.G.mode==='play');
- await b.click('#brooms');await b.click('[data-act="w2Saga"]');await b.click('[data-act="sagaInfo"][data-arg="3"]');await enterRealm(b);await b.waitForSelector('#sagaArena');await walk(b);assert(await camX(b)>150,'tablet B can play alone');
- assert.deepEqual(errors,[]);console.log('PASS twin lost: 15 s wait then Continue alone, tablet A plays on, twin rejoins after a restart and after sleep with the same potions, tablet B is freed when tablet A is gone, control hint readable');
+ // 4. Tablet A disappears for good: B may go on alone in the same place, soon and not after a minute.
+ const t0=Date.now();await a.context().close();await b.waitForSelector('#sagaWait:not([hidden])',{timeout:15000});assert(Date.now()-t0<12000);await b.locator('#sagaAlone').tap();await coop(b,'Playing alone');assert.equal(await b.locator('[data-potion="red"] b').innerText(),'3');const x4=await camX(b);await walk(b);assert(await camX(b)>x4+100,'tablet B plays on alone');
+ assert.deepEqual(errors,[]);console.log('PASS twin lost: 15 s wait then Continue alone, tablet A plays on, twin rejoins after a restart and after sleep with the same potions, tablet B goes on alone when tablet A is gone, control hint readable');
 }finally{try{await browser?.close();}finally{peer.kill('SIGKILL');await peerExit;server.closeAllConnections?.();await new Promise(r=>server.close(r));}}

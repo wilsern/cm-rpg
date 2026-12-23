@@ -1,3 +1,9 @@
+## 2.13.4 — 2026-12-23 — Chapter 6 draws faster
+
+- Frostwind Pass: every ice monster was recoloured again in every frame, which took about seven times the drawing time of the rest of the picture. Colours are now made once and reused (desktop measurement: 15.5 → 2.2 ms a frame). The same change covers the Spore Crown in Chapter 2. The pictures look the same.
+- Nothing else in the game changed: saves, PIN, family code, damage, rewards, questions, heroes and two-tablet messages are as in 2.13.3. Chapter 7 stays in the beta. Not yet measured on the real tablets.
+- Tests: the blacksmith and "same monsters" checks no longer fail by chance; new check that no canvas filter runs while playing.
+
 ## 2.13.3 — 2026-12-23 — Adaptive guest rendering
 
 - Guardian Saga guests now target 60 FPS at the existing 768×432 lightweight resolution, reduce to 640×360 after sustained slow rendering, and only fall back to 30 FPS if needed. Retry 60 FPS periodically.

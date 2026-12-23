@@ -36,8 +36,14 @@ export async function netChecks({ newPage, BASE, check, waitQ, answerRight, hook
     // 2. Both play; the guest shows the host's monsters and each sees the other's hero
     await A.page.click('[data-act="play"][data-arg="0"]'); await B.page.click('[data-act="play"][data-arg="0"]');
     await B.page.waitForTimeout(1500);
-    const worlds = await Promise.all([A, B].map(t => net(t, () => { const { G } = window.__cmrpg; return { mons: G.mons.map(m => [m.id, Math.round(m.x), Math.round(m.y)]).sort(), partner: G.partner?.n, ch: G.partner?.ch }; })));
-    const same = worlds[0].mons.length > 0 && worlds[0].mons.every(([id, x, y]) => worlds[1].mons.some(([j, x2, y2]) => j === id && Math.hypot(x - x2, y - y2) < 60));
+    // Tablet B is told about a new monster up to 0.1 s later, so one pair of pictures can differ by a monster that has
+    // just appeared. Both tablets must agree within 3 seconds.
+    let worlds, same;
+    for (let i = 0; i < 10; i++) {
+      worlds = await Promise.all([A, B].map(t => net(t, () => { const { G } = window.__cmrpg; return { mons: G.mons.map(m => [m.id, Math.round(m.x), Math.round(m.y)]).sort(), partner: G.partner?.n, ch: G.partner?.ch }; })));
+      same = worlds[0].mons.length > 0 && worlds[0].mons.length === worlds[1].mons.length && worlds[0].mons.every(([id, x, y]) => worlds[1].mons.some(([j, x2, y2]) => j === id && Math.hypot(x - x2, y - y2) < 60));
+      if (same) break; await A.page.waitForTimeout(300);
+    }
     check('The guest shows the host’s monsters in the same places', same && worlds[0].mons.length === worlds[1].mons.length, `${worlds[0].mons.length} vs ${worlds[1].mons.length} monsters`);
     check('Each tablet shows the other’s hero', worlds[0].partner === 'Ben' && worlds[1].partner === 'Ana', JSON.stringify([worlds[0].partner, worlds[1].partner]));
     const header = await A.page.textContent('#online');
@@ -113,7 +119,7 @@ export async function netChecks({ newPage, BASE, check, waitQ, answerRight, hook
     for (const t of [A, B]) await net(t, () => { const { G, dg } = window.__cmrpg; G.store.players[G.store.cur].stage = 2; document.querySelector('[data-act="run"]')?.click(); });
     await A.page.waitForTimeout(400);
     await net(A, () => { const { G } = window.__cmrpg; G.hero.x = 152; G.hero.y = 745; G.hero.atDock = false; G.hero.tx = 92; G.hero.ty = 756; });
-    await A.page.waitForSelector('[data-act="sail"]', { timeout: 5000 }); await A.page.click('[data-act="sail"]');
+    await A.page.waitForSelector('[data-act="sail"][data-arg="island"]', { timeout: 5000 }); await A.page.click('[data-act="sail"][data-arg="island"]');
     const offer = await B.page.waitForSelector('[data-act="sail"][data-arg="island"]', { timeout: 5000 }).then(() => true).catch(() => false);
     const offerTxt = await net(B, () => document.querySelector('.card .lead')?.textContent || '');
     if (offer) await B.page.click('[data-act="sail"][data-arg="island"]');
@@ -142,7 +148,7 @@ export async function netChecks({ newPage, BASE, check, waitQ, answerRight, hook
     check('Two tablets: each child plays only the hero they chose; no other hero follows (host or guest)', fol.every(f => f.length === 0), JSON.stringify(fol));
     // A sails home alone; B stays: they stay connected and no longer see each other's hero
     await net(A, () => { const { G, island } = window.__cmrpg; G.imons = []; G.hero.x = island.IDOCK.x + 40; G.hero.y = island.IDOCK.y - 40; G.hero.atDock = false; G.hero.tx = island.IDOCK.x; G.hero.ty = island.IDOCK.y; });
-    await A.page.waitForSelector('[data-act="sail"]', { timeout: 5000 }); await A.page.click('[data-act="sail"]');
+    await A.page.waitForSelector('[data-act="sail"][data-arg="forest"]', { timeout: 5000 }); await A.page.click('[data-act="sail"][data-arg="forest"]');
     const offer2 = await B.page.waitForSelector('[data-act="sail"][data-arg="forest"]', { timeout: 5000 }).then(() => true).catch(() => false);
     if (offer2) await B.page.click('[data-act="close"]');
     await B.page.waitForTimeout(800);

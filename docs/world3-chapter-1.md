@@ -1,7 +1,7 @@
 # World 3, Chapter 1 Sunrise Gate (live since 2.18.0)
 
-World Map → Ancient Desert → Enter. It opens for a child who has finished World 2 and the ten chapters of the Guardian Saga
-(`world3Unlocked` in `src/world/world-registry.js`).
+World Map → Ancient Desert → Enter. Since 2.18.1 it is open for every child from the start (owner's decision, 25 December 2026):
+neither World 2 nor the Guardian Saga is needed (`world3Unlocked` in `src/world/world-registry.js`). The three lessons still open the story.
 
 - `src/world3/`, `assets/world3/`: copied from the private repository `cm-rpg-world3`; the same files as in beta 2.26.0. Never edit
   them here.

@@ -1,3 +1,8 @@
+## 2.18.1 — 2026-12-25 — World 3 is open from the start
+
+- World Map → Ancient Desert can be played by every child at once. Neither World 2 nor the Guardian Saga has to be finished first (owner's decision). The three lessons still open the story of a chapter.
+- Unchanged: World 2 and the Guardian Saga with their own rules and rewards, all saves, World 3 itself.
+
 ## 2.18.0 — 2026-12-25 — World 3, Ancient Desert: Chapter 1, Sunrise Gate
 
 - New: World Map → Ancient Desert. It opens for a child who has finished the Guardian Saga. Until then the map says what is missing.

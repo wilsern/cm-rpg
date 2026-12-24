@@ -25,7 +25,7 @@ try{
   const {G}=window.__cmrpg,{KEY_V1,KEY_V2}=await import('/src/systems/save-manager.js'),{hostId}=await import('/src/net/protocol.js'),{world2Unlocked}=await import('/src/world/world2-mission.js');
   return {version:self.CM_BUILD.version,keys:[KEY_V1,KEY_V2],host:hostId(G.store.settings.family),settings:G.store.settings,players:G.store.players.map(p=>({name:p.name,lvl:p.lvl,xp:p.xp,gold:p.gold,potions:p.potions,unlocked:world2Unlocked(p),w2:p.w2,saga:p.saga})),beta:localStorage.getItem('cm-beta-rpg-save-v2')};
  });
- assert.equal(before.version,'2.18.0');assert.deepEqual(await page.evaluate(()=>[self.CM_BUILD.betaDirectWorld2,self.CM_BUILD.betaDirectWorld3]),[false,false]);assert.deepEqual(before.keys,['xiaoyongshi-rpg-v1','cm-rpg-save-v2']);assert.equal(before.host,'cmrpg-cmw2prd9-host');assert.equal(before.settings.family,sample.settings.family);assert.equal(before.settings.pin,sample.settings.pin);assert.equal(before.settings.lang,'en');assert.equal(before.beta,beta);
+ assert.equal(before.version,'2.18.1');assert.deepEqual(await page.evaluate(()=>self.CM_BUILD.betaDirectWorld2),false);assert.deepEqual(before.keys,['xiaoyongshi-rpg-v1','cm-rpg-save-v2']);assert.equal(before.host,'cmrpg-cmw2prd9-host');assert.equal(before.settings.family,sample.settings.family);assert.equal(before.settings.pin,sample.settings.pin);assert.equal(before.settings.lang,'en');assert.equal(before.beta,beta);
  for(let i=0;i<2;i++){for(const k of ['name','lvl','xp','gold','potions'])assert.equal(before.players[i][k],sample.players[i][k]);assert.equal(before.players[i].unlocked,i===0);assert.equal(before.players[i].w2.stage,0);assert.equal(before.players[i].saga.cleared,0);}
  console.log('PASS production V2 save migration, both hero profiles, PIN, family code, beta isolation and normal unlock');
  // Old save enters via the actual production dock, not a preview or direct-call bypass.
@@ -44,11 +44,9 @@ try{
  const progression=await page.evaluate(async()=>{const {G,saveMgr}=window.__cmrpg;const p=G.store.players[0];p.saga={cleared:4};saveMgr.save();const {playableChapter}=await import('/src/saga/chapters.js');return [playableChapter(p,4),playableChapter(p,5),playableChapter(p,6)];});
  assert.deepEqual(progression,[true,false,false]);
  console.log('PASS Chapter 4 save unlocks Chapter 5 without skipping Chapter 6');
- // World 3 without internet: locked for a child who has not finished the saga, open and complete for one who has.
+ // World 3 without internet: open and complete, also for a child who has not finished the saga.
  const map=async()=>{await page.evaluate(()=>window.__cmrpg.menu.openMenu());await page.click('[data-act="worldMap"][data-arg="0"]');await page.locator('.wm-world[data-arg="desert"]').tap();await page.waitForTimeout(700);};
- await map();assert.match(await page.locator('#wmInfo').innerText(),/Finish the Guardian Saga first/);assert.equal(await page.locator('[data-act="wmEnter"]').count(),0);await page.click('[data-act="wmBack"]');
- await page.evaluate(()=>{const {G,saveMgr}=window.__cmrpg,p=G.store.players[0];p.w2={stage:8,claimed:['entrance','fairy','leaf1','leaf2','leaf3','ruins','leaf4','shadow-king'],leaves:['leaf1','leaf2','leaf3','leaf4'],sideQuests:[],rooms:[],extraRooms:[],twinRoom:false,bossDefeated:true};p.saga={cleared:10};saveMgr.save();});
  await map();await page.click('[data-act="wmEnter"]');await page.waitForSelector('.w3 .hub');await page.waitForFunction(()=>{const c=document.getElementById('world3')?.shadowRoot?.querySelector('.gate canvas');return !!c&&c.width>300;},null,{timeout:20000});assert.equal(await page.locator('.w3 .cards .card').count(),4);assert.deepEqual(errors,[]);
- console.log('PASS World 3 offline: locked before the end of the Guardian Saga, open after it');
+ console.log('PASS World 3 offline: open for a child with four chapters of the Guardian Saga');
 }catch(e){console.error(e);process.exitCode=1;}
 finally{clearTimeout(timeout);await browser.close();server.close();}

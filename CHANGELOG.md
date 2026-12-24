@@ -7,7 +7,7 @@
 - Chapters 2 to 10 say “Coming soon”. From now on chapters are released one by one (docs/chapter-releases.md).
 - Not switched on: Parent Panel on the iPhone, confirmed Knowledge Stars and the Star Shop. Stars are collected and wait. Nothing leaves the tablet.
 - Offline download about 2 MB bigger. Unchanged: saves, PIN, family code, World 1, World 2, Guardian Saga, pets, equipment, questions, bedtime. World 3 keeps its own part of the save (`w3`), which older versions leave untouched.
-- Released on the owner's order; the same World 3 files as beta 2.26.0.
+- Released on the owner's order; the same World 3 files as beta 2.26.0, plus one layout rule for very low screens from beta 2.27.0.
 
 ## 2.17.0 — 2026-12-24 — Guardian Saga is smooth for the joining player
 

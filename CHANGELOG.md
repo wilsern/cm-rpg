@@ -1,3 +1,14 @@
+## 2.18.0 — 2026-12-25 — World 3, Ancient Desert: Chapter 1, Sunrise Gate
+
+- New: World Map → Ancient Desert. It opens for a child who has finished the Guardian Saga. Until then the map says what is missing.
+- Chapter 1, Sunrise Gate: four maths lessons in Mandarin (KP2027, Standard 1); three of them open the gate. Then three missions, a hidden chest and a stone guardian who is calmed, never destroyed. Rewards: Knowledge Stars, gold, a compass and the baby camel.
+- Learning first: a lesson counts after two right answers in a row for each idea. Mistakes cost nothing; the child sees why, an example, and a new question.
+- Two tablets: children who are in the chapter at the same time play together. Each child needs the lessons on its own tablet and gets its own rewards, once.
+- Chapters 2 to 10 say “Coming soon”. From now on chapters are released one by one (docs/chapter-releases.md).
+- Not switched on: Parent Panel on the iPhone, confirmed Knowledge Stars and the Star Shop. Stars are collected and wait. Nothing leaves the tablet.
+- Offline download about 2 MB bigger. Unchanged: saves, PIN, family code, World 1, World 2, Guardian Saga, pets, equipment, questions, bedtime. World 3 keeps its own part of the save (`w3`), which older versions leave untouched.
+- Released on the owner's order; the same World 3 files as beta 2.26.0.
+
 ## 2.17.0 — 2026-12-24 — Guardian Saga is smooth for the joining player
 
 - Walking, turning, attacks and skills of the joining child's hero start in the next drawn frame instead of after the trip to the first tablet and back.

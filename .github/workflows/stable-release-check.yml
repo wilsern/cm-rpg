@@ -1,7 +1,7 @@
 name: Stable release checks
 on:
   push:
-    branches: [release/world2-2.5.0, release/world2-map-2.5.1, release/chapter1-2.8.0, release/chapters1-4-2.11.0, release/chapters5-6-2.13.0, release/music-2.14.0, release/chapter7-2.15.0, fix/host-lost-2.15.1, release/saga-complete-2.16.0, release/smooth-twin-2.17.0]
+    branches: [release/world2-2.5.0, release/world2-map-2.5.1, release/chapter1-2.8.0, release/chapters1-4-2.11.0, release/chapters5-6-2.13.0, release/music-2.14.0, release/chapter7-2.15.0, fix/host-lost-2.15.1, release/saga-complete-2.16.0, release/smooth-twin-2.17.0, release/world3-chapter-1-2.18.0]
   pull_request:
     branches: [main]
 permissions:
@@ -44,4 +44,4 @@ jobs:
         with: { node-version: 22 }
       - run: npm ci --no-audit --no-fund
       - run: npx playwright-core install --with-deps chromium
-      - run: node tests/e2e/hero-sheets.mjs && node tests/e2e/saga-twin-lost.mjs && node tests/e2e/saga-guest-smooth.mjs && node tests/e2e/saga-host-lost.mjs && node tests/e2e/music.mjs && node tests/e2e/saga-story.mjs && node tests/e2e/story-fits.mjs && node tests/e2e/world-map.mjs
+      - run: node tests/e2e/hero-sheets.mjs && node tests/e2e/saga-twin-lost.mjs && node tests/e2e/saga-guest-smooth.mjs && node tests/e2e/saga-host-lost.mjs && node tests/e2e/music.mjs && node tests/e2e/saga-story.mjs && node tests/e2e/story-fits.mjs && node tests/e2e/world-map.mjs && node tests/e2e/world3.mjs

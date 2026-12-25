@@ -29,5 +29,12 @@ worlds.
 | Chapter | Proposal | Beta | Tablets | Live |
 |---|---|---|---|---|
 | World 3, 1 Sunrise Gate | approved 24 Dec 2026 | 2.26.0-world3-ch1-beta.1 | release ordered by the owner, 24 Dec 2026 | 2.18.0, 25 Dec 2026 |
-| World 3, 2 Whispering Dunes | approved 24 Dec 2026 | 2.27.0-world3-ch2-beta.2 | waiting for the owner | not yet |
-| World 3, 3–10 | lessons drafted, not approved | – | – | – |
+| World 3, 2 Whispering Dunes | approved 24 Dec 2026 | 2.27.0-world3-ch2-beta.2 | passed by the owner, 25 Dec 2026 | 2.19.0, 25 Dec 2026 |
+| World 3, 3 Palm Oasis | approved 25 Dec 2026 | 2.28.0-world3-ch4-beta.1 | passed by the owner, 25 Dec 2026 | 2.19.0, 25 Dec 2026 |
+| World 3, 4 Crystal Canyon | approved 25 Dec 2026 | 2.28.0-world3-ch4-beta.1 | passed by the owner, 25 Dec 2026 | 2.19.0, 25 Dec 2026 |
+| World 3, 5 Buried Ruins | ordered 25 Dec 2026, in work | – | – | – |
+| World 3, 6 Scarab Labyrinth | ordered 25 Dec 2026, in work | – | – | – |
+| World 3, 7–10 | lessons drafted, not approved | – | – | – |
+
+**World 3 is open from the start** (owner's decision, 25 December 2026): neither World 2 nor the Guardian Saga is needed, in the live
+game (2.18.1) and in the beta. Inside World 3 the chapters follow each other, and three lessons open the story of each.

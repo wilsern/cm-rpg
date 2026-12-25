@@ -1,3 +1,16 @@
+## 2.19.0 — 2026-12-25 — World 3, Chapters 2, 3 and 4
+
+- New: Chapter 2, Whispering Dunes. Four Malay lessons with Mimi, paw prints with first letters, three wind stones with syllables, the sand golem who has lost his name, a hidden cave. Rewards: Wind Boots and Bayu the desert fox.
+- New: Chapter 3, Palm Oasis. Four science lessons in Mandarin with Luna. Water for living things, three plants to heal, three water gates; with every gate a part of the dry oasis turns green. Xiao Lu, the water spirit, is comforted. Rewards: Healing Amulet and little oasis spirit.
+- New: Chapter 4, Crystal Canyon. Four maths lessons up to 18 in Mandarin with Luna. Number planks for the bridge, three carts for the mine, shapes on two platforms, and the mended heart of Ah Jing. Rewards: Light Sigil and little crystal dragon.
+- In every chapter three lessons open the story, the fourth lesson and one mission are extra, and mistakes cost nothing. The chapters follow each other. Chapters 5 to 10 say “Coming soon”.
+- Luna, Mimi and Coco teach in the Academy in their teacher costumes. The turtle is the headmaster. On the map the heroes look as always.
+- Two tablets: children in the same chapter play together, each carries things of its own, each gets its own rewards once.
+- Three new tunes. Offline download about 6 MB bigger.
+- Not switched on: Parent Panel on the iPhone, confirmed Knowledge Stars and the Star Shop. Letter sounds are read by the tablet; no recordings yet.
+- Unchanged: all saves, World 3 Chapter 1, World 1, World 2, Guardian Saga, pets, equipment, bedtime, PIN and family code. A save from 2.19.0 opens in 2.18.1 and keeps everything.
+- Released on the owner's order after his check of the beta (2.27.0 and 2.28.0); the same World 3 files as beta 2.28.0.
+
 ## 2.18.1 — 2026-12-25 — World 3 is open from the start
 
 - World Map → Ancient Desert can be played by every child at once. Neither World 2 nor the Guardian Saga has to be finished first (owner's decision). The three lessons still open the story of a chapter.

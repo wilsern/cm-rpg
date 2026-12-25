@@ -1,3 +1,10 @@
+## 2.21.1 — 2026-12-26 — The Main Theme played by an orchestra
+
+- New: the menu and the World Map play the orchestral Main Theme. The melody is the one the menu has always had; Luna, Mimi and Coco each have their own call in it. It repeats without a gap, changes softly into the tune of the next place and works without internet.
+- The music volume in the Parent Panel, the music button and “only on the first tablet” work as before.
+- Nothing else has changed: worlds, chapters, saves and two-tablet play are the same as in 2.21.0. Offline download about 0.1 MB bigger.
+- Released on the owner's order of 26 December 2026 (music approved on 25 December 2026, in the beta since 2.30.0-beta.3).
+
 ## 2.21.0 — 2026-12-25 — World 3, Chapters 7 and 8
 
 - New: Chapter 7, Moonlight Bazaar. Four maths lessons in Mandarin with Luna: knowing money, counting it, exchanging it and, as an extra, picture charts. Four parcels go to the stall with the right money, exactly 45 sen, 70 sen and RM1 are paid, five lanterns are lit from the smallest value to the biggest, and Dengdeng the lantern spirit shines again. Rewards: the lantern that walks along and the Moon Collar.
@@ -5,7 +12,7 @@
 - Both chapters play at night: the ground gets brighter with every light that comes back.
 - In all chapters of World 3 a hero slides around a corner to the side where the child is steering, and the button of the second tablet also works at the very edge of a ring.
 - Two new tunes, two new achievements. Offline download about 3 MB bigger. Chapters 9 and 10 say “Coming soon”.
-- Not switched on: Parent Panel on the iPhone, confirmed Knowledge Stars and the Star Shop. The menu keeps its old tune; the orchestral Main Theme is in the beta only.
+- Not switched on: Parent Panel on the iPhone, confirmed Knowledge Stars and the Star Shop. The menu keeps its old tune; the orchestral Main Theme came with 2.21.1.
 - Unchanged: all saves, World 3 Chapters 1 to 6, World 1, World 2, Guardian Saga, pets, equipment, bedtime, PIN and family code. A save from 2.21.0 opens in 2.20.0 and keeps everything.
 - Released on the owner's order after his check of the beta on both tablets; the same World 3 files as beta 2.30.0 (beta.2 and beta.3).
 

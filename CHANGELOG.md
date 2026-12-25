@@ -1,3 +1,14 @@
+## 2.20.0 — 2026-12-25 — World 3, Chapters 5 and 6
+
+- New: Chapter 5, Buried Ruins. Four Chinese lessons with Luna: pinyin, strokes, first characters and, as an extra, words and sentences. Digging by an old map written in pinyin, 大, 山 and 火 written on stone slabs stroke by stroke, four pairs in eight jars, and the stone lion Ah Shou, who learns to read again. Rewards: Treasure Detector; the golden scarab Jindou walks along.
+- New: Chapter 6, Scarab Labyrinth. Four English lessons with Coco: letters and sounds, words, on / in / under and, as an extra, simple sentences. Little scarabs spell “sun” and “map”, two old classrooms hide sun stones, and Sunny the big golden scarab gets her courage back. Rewards: Courage Sigil and Desert Gear.
+- The first approved recordings are in the game: a card with a pinyin letter or an English letter can be tapped and a real recording says it. They work without internet. Whole sentences are still read by the tablet. Sources: `assets/sounds/CREDITS.txt`.
+- The Treasure Detector shows in all chapters of World 3 where the extra mission still has something to find.
+- Two new tunes. Offline download about 3 MB bigger. Chapters 7 to 10 say “Coming soon”.
+- Not switched on: Parent Panel on the iPhone, confirmed Knowledge Stars and the Star Shop.
+- Unchanged: all saves, World 3 Chapters 1 to 4, World 1, World 2, Guardian Saga, pets, equipment, bedtime, PIN and family code. A save from 2.20.0 opens in 2.19.0 and keeps everything.
+- Released on the owner's order after his check of the beta; the same World 3 files as beta 2.29.0 (beta.2).
+
 ## 2.19.0 — 2026-12-25 — World 3, Chapters 2, 3 and 4
 
 - New: Chapter 2, Whispering Dunes. Four Malay lessons with Mimi, paw prints with first letters, three wind stones with syllables, the sand golem who has lost his name, a hidden cave. Rewards: Wind Boots and Bayu the desert fox.

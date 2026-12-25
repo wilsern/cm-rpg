@@ -44,4 +44,18 @@ jobs:
         with: { node-version: 22 }
       - run: npm ci --no-audit --no-fund
       - run: npx playwright-core install --with-deps chromium
-      - run: node tests/e2e/hero-sheets.mjs && node tests/e2e/saga-twin-lost.mjs && node tests/e2e/saga-guest-smooth.mjs && node tests/e2e/saga-host-lost.mjs && node tests/e2e/music.mjs && node tests/e2e/saga-story.mjs && node tests/e2e/story-fits.mjs && node tests/e2e/world-map.mjs && node tests/e2e/world3.mjs
+      - run: node tests/e2e/hero-sheets.mjs && node tests/e2e/saga-twin-lost.mjs && node tests/e2e/saga-guest-smooth.mjs && node tests/e2e/saga-host-lost.mjs && node tests/e2e/music.mjs && node tests/e2e/saga-story.mjs && node tests/e2e/story-fits.mjs && node tests/e2e/world-map.mjs
+  world3:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        parts: ['solo,rules,twins', 'solo2,twins2', 'solo3,twins3', 'solo4,twins4']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright-core install --with-deps chromium
+      - run: ONLY=${{ matrix.parts }} node tests/e2e/world3.mjs

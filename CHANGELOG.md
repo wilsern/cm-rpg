@@ -1,3 +1,14 @@
+## 2.21.0 — 2026-12-25 — World 3, Chapters 7 and 8
+
+- New: Chapter 7, Moonlight Bazaar. Four maths lessons in Mandarin with Luna: knowing money, counting it, exchanging it and, as an extra, picture charts. Four parcels go to the stall with the right money, exactly 45 sen, 70 sen and RM1 are paid, five lanterns are lit from the smallest value to the biggest, and Dengdeng the lantern spirit shines again. Rewards: the lantern that walks along and the Moon Collar.
+- New: Chapter 8, Starlight Observatory. Four maths lessons in Mandarin with Luna: full hours, days and calendar, parts of the day and, as an extra, measuring in centimetres. Three stone clocks, three days on a calendar of March 2027 and moonlight over three mirrors wake Beibei, the Great Bear. Rewards: Wisdom Sigil and the Starlight Owl.
+- Both chapters play at night: the ground gets brighter with every light that comes back.
+- In all chapters of World 3 a hero slides around a corner to the side where the child is steering, and the button of the second tablet also works at the very edge of a ring.
+- Two new tunes, two new achievements. Offline download about 3 MB bigger. Chapters 9 and 10 say “Coming soon”.
+- Not switched on: Parent Panel on the iPhone, confirmed Knowledge Stars and the Star Shop. The menu keeps its old tune; the orchestral Main Theme is in the beta only.
+- Unchanged: all saves, World 3 Chapters 1 to 6, World 1, World 2, Guardian Saga, pets, equipment, bedtime, PIN and family code. A save from 2.21.0 opens in 2.20.0 and keeps everything.
+- Released on the owner's order after his check of the beta on both tablets; the same World 3 files as beta 2.30.0 (beta.2 and beta.3).
+
 ## 2.20.0 — 2026-12-25 — World 3, Chapters 5 and 6
 
 - New: Chapter 5, Buried Ruins. Four Chinese lessons with Luna: pinyin, strokes, first characters and, as an extra, words and sentences. Digging by an old map written in pinyin, 大, 山 and 火 written on stone slabs stroke by stroke, four pairs in eight jars, and the stone lion Ah Shou, who learns to read again. Rewards: Treasure Detector; the golden scarab Jindou walks along.

@@ -90,6 +90,7 @@ export default {
   'wm.desert': '{c} bab selesai · {r} daripada {t} bab dibuka', 'wm.loading': 'Sedang dibuka…', 'wm.failed': 'Tidak dapat dibuka. Cuba lagi.',
   'wm.open': 'Peta Dunia', 'wm.title': 'Peta Dunia Pengembaraan Kembar', 'wm.back': 'Kembali', 'wm.prev': 'Dunia sebelumnya', 'wm.next': 'Dunia seterusnya', 'wm.zoomIn': 'Besarkan', 'wm.zoomOut': 'Kecilkan', 'wm.world': 'Dunia {n}', 'wm.enter': 'Masuk', 'wm.ready': 'Dibuka', 'wm.done': 'Selesai!', 'wm.locked': 'Berkunci', 'wm.here': 'Anda di sini', 'wm.soon': 'Akan Datang', 'wm.soonLead': 'Dunia ini masih dibina. Datang lagi nanti!', 'wm.more': 'Banyak Lagi Dunia', 'wm.moreLead': 'Pulau baharu menunggu di sebalik awan emas. Lebih banyak pengembaraan akan datang!', 'wm.island': 'Pulau Syurga', 'wm.islandLocked': 'Kalahkan bos pertama untuk belayar ke Pulau Syurga.', 'wm.forestLocked': 'Selesaikan misi Pulau Syurga dahulu. Kemudian dunia ini dibuka.', 'wm.kingdom': 'Peringkat {s} daripada {m}', 'wm.forest': 'Misi hutan {m} daripada {n} · Saga Penjaga {c} daripada {t}',
   'menu.world2Beta': 'Masuk Dunia 2 (Beta)',
+  'wear.change': 'Tukar baju', 'wear.luna-desert': 'Baju Kesatria Suria', 'wear.mimi-desert': 'Baju Renjer Gurun', 'wear.coco-desert': 'Baju Ahli Sihir Suria', 'wear.locked': 'Selesaikan Bab 1 Dunia 3 untuk mendapat baju gurun baharu!',
   'menu.stats': 'Tahap {lvl} · {gold} emas', 'menu.start': 'Mula', 'menu.name': 'Nama wira', 'menu.color': 'Tukar warna',
   'menu.defaultName': 'Wira {n}', 'menu.preview': 'Gambar wira',
 
@@ -102,6 +103,8 @@ export default {
   'pp.rotate': 'Tukar bahasa ikut hari (Isnin Bahasa Cina, Selasa Bahasa Melayu, Rabu Bahasa Inggeris\u2026; matematik setiap hari)',
   'pp.max': 'Nombor matematik hingga', 'pp.time': 'Kira detik setiap soalan', 'pp.noTimer': 'Tiada kira detik', 'pp.secs': '{n} saat',
   'pp.timeTip': 'Masa habis dikira salah; dalam ujian bos, ujian bermula semula.',
+  'pp.malay': 'Bacaan Bahasa Melayu', 'pp.malayYes': 'Tablet ini ada suara Bahasa Melayu (Malaysia).', 'pp.malayNo': 'Tablet ini tiada suara Bahasa Melayu. Mimi tetap membaca pelajaran dan perkataan Bahasa Melayu; teks lain dipaparkan sahaja. Permainan ini tidak menggunakan suara bahasa Indonesia.',
+  'pp.malayHow': 'Cara memasang: buka Tetapan tablet, cari “teks ke pertuturan”, pilih “Google Speech Services”, buka tetapannya, tekan “Pasang data suara”, kemudian pilih “Melayu (Malaysia)”. Selepas itu tutup permainan dan buka semula.', 'pp.malayTest': 'Dengar suara Melayu',
   'pp.read': 'Bacakan soalan (tambah 2 saat)', 'pp.bright': 'Kecerahan',
   'bright.dark': 'Gelap', 'bright.mid': 'Biasa', 'bright.bright': 'Cerah',
   'pp.sec.stats': 'Rekod jawapan (betul / jumlah)', 'pp.statLine': 'Tahap {lvl} · {k} raksasa · {b} bos', 'pp.correct': '{c}/{t} betul',

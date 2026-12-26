@@ -90,6 +90,7 @@ export default {
   'wm.desert': '完成了 {c} 章 · 已开放 {r} 章，共 {t} 章', 'wm.loading': '正在打开……', 'wm.failed': '打不开。请再试一次。',
   'wm.open': '世界地图', 'wm.title': '双胞胎大冒险 · 世界地图', 'wm.back': '返回', 'wm.prev': '上一个世界', 'wm.next': '下一个世界', 'wm.zoomIn': '放大', 'wm.zoomOut': '缩小', 'wm.world': '世界 {n}', 'wm.enter': '进入', 'wm.ready': '已开启', 'wm.done': '完成了！', 'wm.locked': '未解锁', 'wm.here': '你在这里', 'wm.soon': '敬请期待', 'wm.soonLead': '这个世界还在建造中，以后再来吧！', 'wm.more': '前方还有更多世界', 'wm.moreLead': '新的岛屿在金色云朵后面等着你们。更多冒险快来了！', 'wm.island': '天堂岛', 'wm.islandLocked': '打败第一个魔王，就能坐船去天堂岛。', 'wm.forestLocked': '先完成天堂岛的任务，这个世界就会开启。', 'wm.kingdom': '第 {s} 关，共 {m} 关', 'wm.forest': '森林任务 {m}/{n} · 守护者传奇 {c}/{t}',
   'menu.world2Beta': '直达世界二（测试版）',
+  'wear.change': '换衣服', 'wear.luna-desert': '太阳骑士装', 'wear.mimi-desert': '沙漠游侠装', 'wear.coco-desert': '太阳法师装', 'wear.locked': '完成世界三的第 1 章，就能得到沙漠新衣服！',
   'menu.stats': '等级 {lvl} · {gold} 金币', 'menu.start': '开始冒险', 'menu.name': '勇士名字', 'menu.color': '换颜色',
   'menu.defaultName': '小勇士 {n}', 'menu.preview': '勇士样子',
 
@@ -102,6 +103,8 @@ export default {
   'pp.rotate': '语言按星期轮换（一华文、二国文、三英文…，数学每天都有）',
   'pp.max': '数学数字最大到', 'pp.time': '每题倒数时间', 'pp.noTimer': '不倒数', 'pp.secs': '{n} 秒',
   'pp.timeTip': '时间到算答错；魔王试炼时间到要从头再来。',
+  'pp.malay': '马来语朗读', 'pp.malayYes': '这台平板有马来语声音（马来西亚）。', 'pp.malayNo': '这台平板没有马来语声音。马来文课程和单词仍由 Mimi 朗读，其他马来文只显示文字。游戏不会用印尼语声音代替。',
+  'pp.malayHow': '安装方法：打开平板的“设置”，搜索“文字转语音”，选“Google 语音服务”，打开它的设置，点“安装语音数据”，再选“马来语（马来西亚）”。装好后，关掉游戏，再打开。', 'pp.malayTest': '听一听马来语',
   'pp.read': '出题时自动读出来（会多给 2 秒）', 'pp.bright': '画面亮度',
   'bright.dark': '暗黑风', 'bright.mid': '标准', 'bright.bright': '明亮',
   'pp.sec.stats': '答题记录（对 / 总题数）', 'pp.statLine': '等级 {lvl} · 打败 {k} 只怪 · 魔王 {b} 只', 'pp.correct': '{c}/{t} 对',

@@ -1,3 +1,20 @@
+## 2.22.0 — 2026-12-26 — World 3, Chapters 9 and 10; a Malaysian voice; desert clothes
+
+- World 3, Chapters 9 Sunspire Pyramid and 10 Temple of the Golden Sun: the end of World 3. Tested by the owner on the tablets and
+  released by him on 26 December 2026. Chapter 9 teaches duty, care, safety and sport and repeats the three languages; Chapter 10
+  repeats the most important questions of all chapters. Finishing World 3 brings the golden scarab, a certificate without a real
+  name, 300 gold and 100 stars, once.
+- Malay is never read by an Indonesian voice any more. Mimi reads all Malay lessons, the Malay words of World 1 and of Chapter 2 with
+  her own voice, without internet and without a Malay voice on the tablet. Other Malay texts are read only by a Malay (Malaysia)
+  voice of the tablet; the Parent Panel says whether there is one and how to install it.
+- Luna, Mimi and Coco speak with their own cartoon voices in all three languages: when a hero is chosen, when a lesson begins, after
+  an answer, at the start of an adventure and when a mission is done.
+- New desert clothes: Solar Knight, Desert Ranger and Sun Sorceress. A child gets them by finishing Chapter 1 of World 3; children who
+  have finished it already have them at once. The shirt beside the hero on the start screen changes the clothes. They are seen in all
+  worlds and on the other tablet.
+- Still only in the beta: the new start screen, the six desert pieces and real ringgit in Chapter 7.
+- Unchanged: all saves, questions and rewards. A save opens in 2.21.1 and comes back.
+
 ## 2.21.1 — 2026-12-26 — The Main Theme played by an orchestra
 
 - New: the menu and the World Map play the orchestral Main Theme. The melody is the one the menu has always had; Luna, Mimi and Coco each have their own call in it. It repeats without a gap, changes softly into the tune of the next place and works without internet.

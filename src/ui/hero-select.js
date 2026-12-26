@@ -8,6 +8,8 @@ import { t } from '../i18n/index.js';
 import { TOWN } from '../world/map.js';
 import { setArea, boatOpen, arrival } from '../world/areas.js';
 import { CHARACTERS, CHAR_IDS } from '../characters/character-data.js';
+import { OUTFITS, cleanWear, mayWear, lookOf } from '../characters/outfits.js';
+import { heroSays } from '../systems/hero-voice.js';
 import { maxHp } from '../combat/combat-rules.js';
 import { heroesList, spawn } from '../world/spawner.js';
 import { save } from '../systems/save-manager.js';
@@ -29,11 +31,15 @@ function netRow() {
   return `<div class="netrow"><b>${esc(t('net.title'))}</b><div class="seg" role="group" aria-label="${esc(t('net.title'))}">${b('solo', 'net.solo')}${b('host', 'net.host')}${b('guest', 'net.join')}</div><div class="netst" id="netSt">${esc(statusText())}</div><p class="tip">${esc(t(code ? 'net.tip' : 'net.needCode'))}</p></div>`;
 }
 
-const charLabel = id => `${t('char.' + id)} · ${t('cls.' + CHARACTERS[id].cls)}`;
+const charLabel = (id, wear) => `${t('char.' + id)} · ${t(cleanWear(wear) ? 'wear.' + lookOf(id, wear) : 'cls.' + CHARACTERS[id].cls)}`;
+// One tap on the shirt beside the hero: the next clothes. (The 3D model has only the usual ones, so there is no shirt in 3D.)
+// As long as there are no other clothes the shirt is grey with a lock, and a tap says how to get them.
+const wardrobe = p => ['', ...OUTFITS.filter(w => mayWear(p, w))];
+const shirt = (p, i) => (rendererKind() !== 'three' ? `<button type="button" class="shirt${wardrobe(p).length > 1 ? '' : ' shut'}" data-act="wear" data-arg="${i}" aria-label="${esc(t('wear.change'))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.3 3.2 3 6.2l1.900 4.600 2.300-.8v10.800h9.600V10l2.300.8L21 6.200l-5.300-3c-.6 1.600-1.900 2.500-3.700 2.500S8.900 4.800 8.300 3.200z" fill="#fff" stroke="#fff" stroke-width="1.200" stroke-linejoin="round"/><path d="m12 9.300.95 1.95 2.150.3-1.550 1.500.37 2.130L12 14.170l-1.920 1.010.37-2.130-1.550-1.500 2.150-.3z" fill="var(--me,#d8443c)"/></svg>${wardrobe(p).length > 1 ? '' : '<svg class="lk" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="#4a3410" stroke-width="3"/><rect x="4" y="10.500" width="16" height="11" rx="3" fill="#f3bd3f" stroke="#4a3410" stroke-width="1.500"/></svg>'}</button>` : '');
 
 export function openMenu() {
   G.playing = false; questHud();
-  const cards = G.store.players.map((p, i) => `<div class="pc"><canvas class="pv" data-pv="${i}" width="200" height="200" aria-label="${esc(charLabel(p.char))}"></canvas><div class="chname">${esc(charLabel(p.char))}</div><div class="chars" role="group" aria-label="${esc(t('menu.pickHero'))}">${CHAR_IDS.map(id => `<button type="button" class="ch${p.char === id ? ' on' : ''}" data-act="char" data-arg="${i},${id}" aria-pressed="${p.char === id}"><img src="assets/characters/2d/${id}-front.webp" alt=""><span>${esc(t('char.' + id))}</span></button>`).join('')}</div><input id="pn${i}" data-input="name" data-arg="${i}" value="${esc(p.name)}" maxlength="10" aria-label="${esc(t('menu.name'))}"><div class="sm">${esc(t('menu.stats', { lvl: p.lvl, gold: p.gold }))}</div><div class="row tight"><button type="button" class="btn" data-act="play" data-arg="${i}">${esc(t('menu.start'))}</button><button type="button" class="btn wm-open" data-act="worldMap" data-arg="${i}">${esc(t('wm.open'))}</button></div>${BUILD.betaDirectWorld2 === true ? `<button type="button" class="btn2 small" data-act="play-world2" data-arg="${i}">${esc(t('menu.world2Beta'))}</button>` : ''}</div>`).join('');
+  const cards = G.store.players.map((p, i) => `<div class="pc"><div class="pvbox"><canvas class="pv" data-pv="${i}" width="200" height="200" aria-label="${esc(charLabel(p.char, p.wear))}"></canvas>${shirt(p, i)}</div><div class="chname">${esc(charLabel(p.char, p.wear))}</div><div class="chars" role="group" aria-label="${esc(t('menu.pickHero'))}">${CHAR_IDS.map(id => `<button type="button" class="ch${p.char === id ? ' on' : ''}" data-act="char" data-arg="${i},${id}" aria-pressed="${p.char === id}"><img src="assets/characters/2d/${id}-front.webp" alt=""><span>${esc(t('char.' + id))}</span></button>`).join('')}</div><input id="pn${i}" data-input="name" data-arg="${i}" value="${esc(p.name)}" maxlength="10" aria-label="${esc(t('menu.name'))}"><div class="sm">${esc(t('menu.stats', { lvl: p.lvl, gold: p.gold }))}</div><div class="row tight"><button type="button" class="btn" data-act="play" data-arg="${i}">${esc(t('menu.start'))}</button><button type="button" class="btn wm-open" data-act="worldMap" data-arg="${i}">${esc(t('wm.open'))}</button></div>${BUILD.betaDirectWorld2 === true ? `<button type="button" class="btn2 small" data-act="play-world2" data-arg="${i}">${esc(t('menu.world2Beta'))}</button>` : ''}</div>`).join('');
   openModal(`<h2 class="big">${esc(t('app.title'))}</h2><p class="lead">${esc(t('menu.lead'))}</p><div class="pick">${cards}</div><div class="row tight">${musicButton()}</div>${netRow()}<p class="tip">${esc(t('menu.tip'))}</p>`);
   drawPreviews(); wireTurning();
 }
@@ -52,7 +58,7 @@ function drawPreview(cn) {
   const v = viewForYaw(yaw[i]), dir = v.v === 'sideR' || v.v === 'sideL' ? 'side' : v.v, face = v.v === 'sideL' || v.mirror ? -1 : 1;
   drawHero(c, 100, 182, p, 0, face, 1.65, dir);
   cn.dataset.view = v.v + (v.mirror ? '-m' : '');
-  return spritesReady(p.char) && !(G.store.settings.renderer === 'three' && rendererKind() !== 'three');   // 3D is still starting: draw again
+  return spritesReady(lookOf(p.char, p.wear)) && !(G.store.settings.renderer === 'three' && rendererKind() !== 'three');   // 3D is still starting: draw again
 }
 function drawPreviews(tries = 0) {
   let missing = false;
@@ -90,7 +96,13 @@ onAct('play-world2', i => { if (BUILD.betaDirectWorld2 === true) play(+i, 'world
 onAct('net', role => { startNet(role); openMenu(); });
 onAct('char', arg => {
   const [i, id] = String(arg).split(',');
-  if (CHARACTERS[id]) { const p = G.store.players[+i]; p.char = id; p.color = CHARACTERS[id].color; save(); }
+  if (CHARACTERS[id]) { const p = G.store.players[+i]; p.char = id; p.color = CHARACTERS[id].color; save(); heroSays(id, 'hello'); }
   openMenu();
+});
+onAct('wear', i => {
+  const p = G.store.players[+i]; if (!p) return; const all = wardrobe(p);
+  if (all.length < 2) { const n = document.querySelector(`[data-pv="${+i}"]`)?.closest('.pc')?.querySelector('.chname'); if (n) { n.setAttribute('role', 'status'); n.textContent = t('wear.locked'); } return; }
+  p.wear = all[(all.indexOf(cleanWear(p.wear)) + 1) % all.length]; save(); heroSays(p.char, p.wear ? 'good2' : 'hello');
+  openMenu(); document.querySelector(`.shirt[data-arg="${+i}"]`)?.focus({ preventScroll: true });
 });
 onAct('input:name', el => { const i = +el.dataset.arg; G.store.players[i].name = el.value.trim().slice(0, 10) || t('menu.defaultName', { n: i + 1 }); save(); });

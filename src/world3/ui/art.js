@@ -9,6 +9,7 @@ export function createArt(where) {
 // One picture of an atlas, standing with its foot at x, y.
 export function stamp(c, s, id, x, y, k = 1) { const f = s.meta.frames[id]; if (!f || !s.ready) return; const q = k / s.meta.scale; c.drawImage(s.img, f[0], f[1], f[2], f[3], x - f[4] * q, y - f[5] * q, f[2] * q, f[3] * q); }
 // One frame of a moving figure. `k` is its size on the map, `left` turns it round.
+export const cheerOf = (char, wear) => `w3-cheer-${char}${wear ? '-' + wear : ''}`;   // in the clothes the hero wears
 export function pose(c, s, who, anim, i, x, y, k = 1, left = false) {
   const m = s.meta.who[who], a = m?.anims[anim]; if (!a || !s.ready) return; const n = a[0] + (((i % a[1]) + a[1]) % a[1]), z = s.meta.size, q = (m.cell / z) * k; c.save(); c.translate(x, y); if (left) c.scale(-1, 1); c.drawImage(s.img, (n % s.meta.cols) * z, Math.floor(n / s.meta.cols) * z, z, z, -m.foot[0] * k, -m.foot[1] * k, z * q, z * q); c.restore();
 }

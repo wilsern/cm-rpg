@@ -90,6 +90,7 @@ export default {
   'wm.desert': '{c} chapters finished · {r} of {t} chapters open', 'wm.loading': 'Opening…', 'wm.failed': 'It could not be opened. Please try again.',
   'wm.open': 'World Map', 'wm.title': 'Twin Adventures World Map', 'wm.back': 'Back', 'wm.prev': 'Previous world', 'wm.next': 'Next world', 'wm.zoomIn': 'Zoom in', 'wm.zoomOut': 'Zoom out', 'wm.world': 'World {n}', 'wm.enter': 'Enter', 'wm.ready': 'Open', 'wm.done': 'Finished!', 'wm.locked': 'Locked', 'wm.here': 'You are here', 'wm.soon': 'Coming Soon', 'wm.soonLead': 'This world is still being built. Come back later!', 'wm.more': 'More Worlds Ahead', 'wm.moreLead': 'New islands are waiting beyond the golden clouds. More adventures will come!', 'wm.island': 'Paradise Island', 'wm.islandLocked': 'Beat the first boss to sail to Paradise Island.', 'wm.forestLocked': 'Finish the Paradise Island mission first. Then this world opens.', 'wm.kingdom': 'Stage {s} of {m}', 'wm.forest': 'Forest mission {m} of {n} · Guardian Saga {c} of {t}',
   'menu.world2Beta': 'Enter World 2 (Beta)',
+  'wear.change': 'Change clothes', 'wear.luna-desert': 'Solar Knight outfit', 'wear.mimi-desert': 'Desert Ranger outfit', 'wear.coco-desert': 'Sun Sorceress outfit', 'wear.locked': 'Finish Chapter 1 of World 3 to get the new desert outfit!',
   'menu.stats': 'Level {lvl} · {gold} gold', 'menu.start': 'Start', 'menu.name': 'Hero name', 'menu.color': 'Change colour',
   'menu.defaultName': 'Hero {n}', 'menu.preview': 'Hero picture',
 
@@ -102,6 +103,8 @@ export default {
   'pp.rotate': 'Rotate languages by weekday (Mon Chinese, Tue Malay, Wed English\u2026; maths every day)',
   'pp.max': 'Maths numbers up to', 'pp.time': 'Countdown per question', 'pp.noTimer': 'No countdown', 'pp.secs': '{n} s',
   'pp.timeTip': 'Running out of time counts as wrong; in the boss trial it restarts the trial.',
+  'pp.malay': 'Reading Malay aloud', 'pp.malayYes': 'This tablet has a Malay voice (Malaysia).', 'pp.malayNo': 'This tablet has no Malay voice. Mimi still reads the Malay lessons and words; other Malay is shown as text only. The game never uses an Indonesian voice instead.',
+  'pp.malayHow': 'How to install one: open the tablet’s Settings, search for “text-to-speech”, choose “Google Speech Services”, open its settings, tap “Install voice data” and choose “Malay (Malaysia)”. Then close the game and open it again.', 'pp.malayTest': 'Hear the Malay voice',
   'pp.read': 'Read questions aloud (adds 2 s)', 'pp.bright': 'Brightness',
   'bright.dark': 'Dark', 'bright.mid': 'Standard', 'bright.bright': 'Bright',
   'pp.sec.stats': 'Answer record (correct / total)', 'pp.statLine': 'Level {lvl} · {k} monsters · {b} bosses', 'pp.correct': '{c}/{t} correct',

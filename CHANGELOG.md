@@ -194,7 +194,7 @@
 
 # Changelog
 
-## 2.25.0 (2026-12-27)
+## 2.25.0 (2026-12-28)
 - New in the Parent Panel: "Parent phone". A parent can connect this tablet with the Parent Panel on the phone: see what the children
   learn, send gifts, set bedtime, pause the game, limit the playing time, change the learning settings, keep saved games and put one
   back. It is off until a parent connects it with a code; until then the tablet contacts no service and keeps nothing about a phone.
@@ -209,7 +209,7 @@
 - Small updates: a new version loads only the files that changed. Before, every update loaded the whole game again (about 54 MB).
   Everything that is already on the tablet and still right is taken over; every file is checked before it is kept. An update that
   breaks off keeps what has arrived, and until everything is complete the old version goes on.
-- Tested by the owner in the beta 2.38.0 on 27 December 2026. Unchanged: all saves, questions, rewards and rules.
+- Tested by the owner in the beta 2.38.0 with his iPhone and both tablets, released on his order of 28 December 2026. Unchanged: all saves, questions, rewards and rules.
 
 ## 2.5.1 — 2026-12-22 — World 2 Room Map
 

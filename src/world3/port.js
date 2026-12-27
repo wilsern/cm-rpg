@@ -14,6 +14,7 @@ export const SHAPE = Object.freeze({
   tap: '() => the short button sound',
   cheer: '() => the success tune',
   beep: '(frequency, seconds, delay) => one short tone; silent while the game is muted',
+  fx: '(name, delay) => plays one of the real sounds swing, hit or block; false if the game has none (then World 3 beeps). May be missing',
   hero: '(canvas, { char, wear, dir, face, hp, move, motion }, x, y, height, time) => draws Luna, Mimi or Coco with the pictures and clothes of the game; false while they load',
   wear: "(mine) => the clothes of the own hero or of the hero on the other tablet: '' for the usual ones, 'desert'. May be missing",
   prize: "(chapter) => something of the game that this chapter unlocks for the child, as the number of an item, or ''. May be missing",
@@ -23,7 +24,7 @@ export const SHAPE = Object.freeze({
   send: '(message, fast) => sends a w3- message to the other tablet; false if it was not sent. fast: a picture that may get lost',
   listen: '(function or null) => gets every checked w3- message of the other tablet'
 });
-export const missing = port => Object.keys(SHAPE).filter(k => !['wear', 'talking', 'prize'].includes(k) && typeof port?.[k] !== 'function');
+export const missing = port => Object.keys(SHAPE).filter(k => !['fx', 'wear', 'talking', 'prize'].includes(k) && typeof port?.[k] !== 'function');
 
 const copy = v => JSON.parse(JSON.stringify(v));
 // The game keeps references to the player object, so it is changed in place and put back in place.
@@ -36,7 +37,7 @@ export function commitOn(player, save, change) {
 }
 const isOwn = m => !!m && typeof m.t === 'string' && m.t.startsWith('w3-');
 
-// m: the game's own modules. This function is the whole adapter; it moves into the game in Phase 2.
+// m: the game's own modules. This function is the whole adapter.
 export function fromGame({ state, saves, hud, audio, voice, i18n, bedtime, session, art, clothes = null, wire = {} }) {
   const VOICES = { zh: 'zh-CN', ms: 'ms-MY', en: 'en-GB' };
   return {
@@ -50,6 +51,7 @@ export function fromGame({ state, saves, hud, audio, voice, i18n, bedtime, sessi
     tap: () => audio.beep(660, .06),
     cheer: () => audio.fanfare(),
     beep: (f, s = .08, wait = 0) => audio.beep(f, s, wait, 'triangle'),
+    fx: (name, wait = 0) => audio.sample?.(name, wait) === true,
     hero: (c, h, x, y, height, time) => art.drawHeroFrame(c, h, x, y, height, time),
     wear: mine => (mine ? clothes?.cleanWear(state.P().wear) : clothes?.twinWear()) || '',
     prize: id => clothes?.prizeOf?.(state.P(), id) || '',

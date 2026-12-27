@@ -1,3 +1,16 @@
+## 2.24.0 — 2026-12-27 — New start screen, and a livelier desert
+
+- New start screen: the painted World Map behind it, a switch for 华文, Bahasa Melayu and English (one tap, no PIN), and large
+  buttons for Start, World Map and Learning Academy for each child. The Academy opens at once, without the way over the map.
+- New: an update button with the number of the version. One tap looks for a new version, loads it and starts it. When a new version
+  has already arrived, a large sign shows it. A broken download changes nothing; saves are never touched.
+- World 3: the six desert pieces. A scene of 15 seconds, "Good morning, desert", opens the story of Chapter 1 (it can be skipped);
+  Luna, Mimi and Coco jump for joy when a mission is done and after a right answer; Gungun the tumbleweed hops through Chapters 1
+  and 2; a windmill turns in Chapter 2; the desert wind is heard in Chapters 1, 2, 5 and 9 and follows the music button.
+- Real sounds for a strike, a hit and a block, in World 1, on the island and in World 3.
+- Released on the owner's order of 27 December 2026 (in the beta since 2.32.0). With this the live game has everything the beta has.
+- Unchanged: all saves, questions, rewards and rules. A save opens in 2.23.0 and comes back.
+
 ## 2.23.0 — 2026-12-27 — Every lesson of World 3 in the voice of its teacher; real ringgit
 
 - Coco reads the English lessons and Luna reads the lessons in 华文 (数学, 华文, 世界与我, 体育, 道德教育) with their own voices. Mimi

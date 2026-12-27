@@ -206,6 +206,9 @@
   and gifts are kept, and none of them is counted twice.
 - Disconnecting on the tablet, or removing the tablet on the phone, ends every setting of the phone; the children keep everything.
 - The Star Shop stays shut and says that the stars are kept. The three desert outfits stay the reward for Chapter 1.
+- Small updates: a new version loads only the files that changed. Before, every update loaded the whole game again (about 54 MB).
+  Everything that is already on the tablet and still right is taken over; every file is checked before it is kept. An update that
+  breaks off keeps what has arrived, and until everything is complete the old version goes on.
 - Tested by the owner in the beta 2.38.0 on 27 December 2026. Unchanged: all saves, questions, rewards and rules.
 
 ## 2.5.1 — 2026-12-22 — World 2 Room Map

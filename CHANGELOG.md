@@ -1,3 +1,18 @@
+## 2.23.0 — 2026-12-27 — Every lesson of World 3 in the voice of its teacher; real ringgit
+
+- Coco reads the English lessons and Luna reads the lessons in 华文 (数学, 华文, 世界与我, 体育, 道德教育) with their own voices. Mimi
+  reads the Malay lessons since 2.22.0. Every sentence of every lesson has its recording now, also the lines with letters, syllables,
+  pinyin and words in three languages, which the owner has heard and approved. No internet and no voice on the tablet is needed.
+- World 3, Chapter 7 Moonlight Bazaar: real ringgit instead of play money. RM1, RM5, RM10 and 5, 10, 20 and 50 sen in the lessons
+  (the first two pages also show the backs), on the stalls, on the square, in the basket and on the lanterns; also in the number
+  hall of Chapter 10. In front of a stall its money is shown large. Words, questions and answers are the same as before.
+- The voices were made with a free program from descriptions; no real person was recorded or copied. Every recording was compared
+  with its text.
+- The offline download is about 12 MB bigger.
+- Released on the owner's order of 27 December 2026.
+- Still only in the beta: the new start screen and the six desert pieces.
+- Unchanged: all saves, questions, rewards and rules. A save opens in 2.22.0 and comes back.
+
 ## 2.22.0 — 2026-12-26 — World 3, Chapters 9 and 10; a Malaysian voice; desert clothes
 
 - World 3, Chapters 9 Sunspire Pyramid and 10 Temple of the Golden Sun: the end of World 3. Tested by the owner on the tablets and

@@ -5,5 +5,5 @@
 export const parentConfig = Object.freeze({
   url: 'https://ojmakfxrjsbntujcnssw.supabase.co', publishableKey: 'sb_publishable_PwGNEjFWPc5z-HJtQo5I0g_yCLuPJyb',
   store: 'cm-rpg-parent-1',
-  shop: false   // the Star Shop stays shut here until the owner has tested it in the beta
+  shop: true   // the Star Shop is open for connected tablets (owner, 31 December 2026: "Star shop too")
 });

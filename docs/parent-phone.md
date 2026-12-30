@@ -1,7 +1,7 @@
-# The parent's phone (live game 2.25.0)
+# The parent's phone (live game 2.27.0)
 
 Step 4 of the gate for the Parent Panel and the Knowledge Stars. Built in the beta 2.38.0, tested there by the owner with his iPhone and
-both tablets (all thirteen points of the list, 28 December 2026). Off until a parent connects a tablet. The Star Shop stays shut until its own test.
+both tablets (all thirteen points of the list, 28 December 2026). Off until a parent connects a tablet. The Star Shop is open since 2.27.0 (`shop` in `config.js`).
 
 The live game and the beta keep their connections apart. A tablet that has both games counts as two tablets on the phone, each with
 a code of its own; give them names like "Live 1" and "Beta 1". In the live game link a new child, not the one of the beta test: a

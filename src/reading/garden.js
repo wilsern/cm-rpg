@@ -1,10 +1,10 @@
 // 汉字花园: the rules of the character garden. They belong to no world and know no screen, no storage and no clock: the day is handed in.
-// Every child has her own record (`w3.read.zh`). Nothing here compares children, counts seconds or takes anything away.
+// Every child has her own record (`w3.read.zh`); the letters and words of a unit grow by the same rules (units.js). Nothing here compares children, counts seconds or takes anything away.
 //
 //   a plant   0 not met yet · 1 seed (waits for water) · 2 sprout (once right) · 3 flower (right on two days, in two ways) · 4 tree (still known after a month)
 //   record    { chars: { k002: [plant, step, day it comes back, times missed in a row] }, today: {…}, pace }
 //   a word comes back after 1, 3, 7, 14 and 30 days; missed, it comes back tomorrow and climbs again from the step before
-export const GAPS = Object.freeze([1, 3, 7, 14, 30]), CHECK = 12, REVIEW = 20, PACE = Object.freeze({ min: 5, start: 8, max: 15 }), REST = 60;
+export const GAPS = Object.freeze([1, 3, 7, 14, 30]), CHECK = 12, REVIEW = 30, WAIT = 15, PACE = Object.freeze({ min: 5, start: 8, max: 15 }), REST = 60;
 export const SEED = 1, SPROUT = 2, FLOWER = 3, TREE = 4;
 const int = (v, a, b) => (Number.isSafeInteger(v) && v >= a && v <= b ? v : null), obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 // the day as a number, by the clock of the tablet: a new day begins at midnight at home, not in Greenwich
@@ -13,7 +13,7 @@ const fresh = day => ({ day, checked: 0, learned: 0, watered: 0, right: 0, misse
 
 // Any save in, a complete record out. Characters of a later pack stay as they are, so going back a version loses nothing.
 export function clean(raw) {
-  const r = obj(raw), chars = {}; for (const [id, v] of Object.entries(obj(r.chars))) { if (!/^k\d{3}$/.test(id) || !Array.isArray(v)) continue; const plant = int(v[0], 1, 4); if (plant) chars[id] = [plant, int(v[1], 0, 6) ?? 0, int(v[2], 0, 99999) ?? 0, int(v[3], 0, 99) ?? 0]; }
+  const r = obj(raw), chars = {}; for (const [id, v] of Object.entries(obj(r.chars))) { if (!/^[a-z][a-z0-9]{0,11}$/.test(id) || !Array.isArray(v)) continue; const plant = int(v[0], 1, 4); if (plant) chars[id] = [plant, int(v[1], 0, 6) ?? 0, int(v[2], 0, 99999) ?? 0, int(v[3], 0, 99) ?? 0]; }
   const t = obj(r.today), today = int(t.day, 0, 99999) ? { ...fresh(t.day), ...Object.fromEntries(['checked', 'learned', 'watered', 'right', 'missed', 'secs'].map(k => [k, int(t[k], 0, 99999) ?? 0])) } : null;
   const days = (Array.isArray(r.days) ? r.days : []).filter(d => Array.isArray(d) && d.length === 6 && d.every(n => int(n, 0, 99999) != null)).slice(-60);
   return { ...r, chars, today, days, pace: int(r.pace, PACE.min, PACE.max) ?? PACE.start };
@@ -28,12 +28,14 @@ export const plantOf = (r, id) => r.chars[id]?.[0] ?? 0;
 export const count = (r, ids) => ids.reduce((n, id) => { n[plantOf(r, id)]++; return n; }, [0, 0, 0, 0, 0]);
 const place = pack => new Map(pack.order.map((id, i) => [id, i]));
 
-// What is waiting today. What is due always comes before anything new, the most important twenty first; the rest waits its turn.
+// What is waiting today. What is due always comes before anything new, the most important first; the rest waits its turn.
+// While more than fifteen would be left for another day, nothing new is begun: with 520 characters the pile would grow and grow. With these numbers
+// a child has met all of them after twelve to fourteen weeks, and hardly anything waits longer than a day (tests/garden.test.mjs).
 export function plan(rec, pack, day) {
   const r = begin(rec, day), at = place(pack), known = pack.order.filter(id => r.chars[id]);
   const all = known.filter(id => plantOf(r, id) >= SPROUT && r.chars[id][2] <= day).sort((a, b) => plantOf(r, a) - plantOf(r, b) || r.chars[a][2] - r.chars[b][2] || at.get(a) - at.get(b));
-  const water = all.slice(0, Math.max(0, REVIEW - r.today.watered)), left = pack.order.filter(id => !r.chars[id]), check = Math.min(left.length, Math.max(0, CHECK - r.today.checked));
-  const seeds = known.filter(id => plantOf(r, id) === SEED).sort((a, b) => at.get(a) - at.get(b)), plant = seeds.slice(0, Math.max(0, r.pace - r.today.learned));
+  const water = all.slice(0, Math.max(0, REVIEW - r.today.watered)), left = pack.order.filter(id => !r.chars[id]), calm = all.length - water.length <= WAIT, check = calm ? Math.min(left.length, Math.max(0, CHECK - r.today.checked)) : 0;
+  const seeds = known.filter(id => plantOf(r, id) === SEED).sort((a, b) => at.get(a) - at.get(b)), plant = calm ? seeds.slice(0, Math.max(0, r.pace - r.today.learned)) : [];
   return { rec: r, water, check, plant, unseen: left.length, seeds: seeds.length, later: all.length - water.length };
 }
 // The next character of the check-up. After two in a row she did not know, an easy one follows: nobody stands before a wall.
@@ -46,14 +48,17 @@ const put = (r, id, v, more) => ({ ...r, chars: { ...r.chars, [id]: v }, today: 
 export function checked(rec, id, ok, day) { const r = begin(rec, day); if (r.chars[id]) return r; return put(r, id, ok ? [SPROUT, 2, day + 1, 0] : [SEED, 0, day, 0], { checked: 1, ...(ok ? { right: 1 } : {}) }); }
 // A seed was planted: the card was seen and the character found twice. Whoever needed a second look meets it again one step lower.
 export function planted(rec, id, ok, day) { const r = begin(rec, day); if (plantOf(r, id) !== SEED) return r; return put(r, id, [SPROUT, ok ? 1 : 0, day + 1, 0], { learned: 1, [ok ? 'right' : 'missed']: 1 }); }
-// A plant was watered. `helped`: she listened or looked at the card first; that is no mistake, but no proof either.
-export function watered(rec, id, ok, day, helped = false) {
-  const r = begin(rec, day), o = r.chars[id]; if (!o || o[0] < SPROUT || o[2] > day) return r;
-  if (ok && helped) return put(r, id, [o[0], o[1], day + 1, 0], { watered: 1 });
-  if (!ok) { const miss = o[3] + 1, plant = o[0] === TREE ? FLOWER : miss >= 3 ? SEED : o[0]; return put(r, id, plant === SEED ? [SEED, 0, day, 0] : [plant, Math.max(0, Math.min(o[1], GAPS.length) - 1), day + 1, miss], { watered: 1, missed: 1 }); }
-  const step = Math.min(GAPS.length + 1, o[1] + 1), plant = step > GAPS.length ? TREE : step >= 2 ? Math.max(o[0], FLOWER) : o[0];
-  return put(r, id, [plant, step, day + (plant === TREE && step > GAPS.length ? REST : GAPS[step - 1]), 0], { watered: 1, right: 1 });
+// How one thing grows when it was asked again: [plant, step, day it comes back, missed in a row]. Characters, letters and the words of the
+// Vocabulary Book all follow this one rule. `helped`: she listened or looked at the card first; that is no mistake, but no proof either.
+export function grow(o, ok, day, helped = false) {
+  if (ok && helped) return [o[0], o[1], day + 1, 0];
+  if (!ok) { const miss = o[3] + 1, plant = o[0] === TREE ? FLOWER : miss >= 3 ? SEED : o[0]; return plant === SEED ? [SEED, 0, day, 0] : [plant, Math.max(0, Math.min(o[1], GAPS.length) - 1), day + 1, miss]; }
+  const step = Math.min(GAPS.length + 1, o[1] + 1), plant = step > GAPS.length ? TREE : step >= 2 ? Math.max(o[0], FLOWER) : o[0]; return [plant, step, day + (plant === TREE && step > GAPS.length ? REST : GAPS[step - 1]), 0];
 }
+// A plant was watered.
+export function watered(rec, id, ok, day, helped = false) { const r = begin(rec, day), o = r.chars[id]; if (!o || o[0] < SPROUT || o[2] > day) return r; return put(r, id, grow(o, ok, day, helped), { watered: 1, ...(ok && helped ? {} : { [ok ? 'right' : 'missed']: 1 }) }); }
+// When things come back: how many wait on each of the next days. More than `most` on one day move on to the day after, as they do in the garden.
+export function ahead(list, day, most = REVIEW, days = 7) { const n = Array(days).fill(0); for (const d of list) if (d < day + days) n[Math.max(0, d - day)]++; for (let i = 0; i < days - 1; i++) if (n[i] > most) { n[i + 1] += n[i] - most; n[i] = most; } return n; }
 export const spent = (rec, secs, day) => { const r = begin(rec, day); return { ...r, today: { ...r.today, secs: Math.min(99999, r.today.secs + Math.max(0, Math.min(120, Math.round(secs)))) } }; };
 
 // ---- exercises. Each one is made from the pack; none says anything about the answer.

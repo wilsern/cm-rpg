@@ -1,3 +1,22 @@
+## 2.27.0 — 2026-12-31 — The Reading Academy grows, and the Star Shop opens
+
+- Reading Academy, unit 1 in all three languages: 拼音 with Luna (ten stations, six finals, four tones, 23 initials), Huruf dan bunyi with
+  Mimi (eight stations, 24 letters), Letters and sounds with Coco (seven stations, and eleven words put together from their sounds).
+  One new station a day; what was learned comes back after 1, 3, 7, 14 and 30 days.
+- Character garden: all 480 kindergarten characters and the 40 question words. What a child has grown stays as it is.
+- Words before a lesson: at most five new or difficult words with sound, meaning and a sentence of the lesson, found once. They can be skipped.
+- My Vocabulary Book (我的生词本): a button on every word card keeps a word, for each language and each child on her own; the words come back.
+- Four reading levels for each child and language, from "listen" to "read alone". They only decide how a question begins, are never announced
+  and close nothing. A question read wrong alone is read to her, and she chooses again.
+- Star Shop: open for tablets that are connected with the parent's phone. Collars and an explorer's pack for the pet, paid with Knowledge
+  Stars that the family's database has confirmed. Nothing costs money. "My pet" in the Hall of Knowledge shows the pet and what it wears.
+- Start screen: a button for the Parent Panel (with the PIN, as always).
+- Camp shop: a question opened within a second of a sale no longer disappears. From a card a child comes back to where she was on the page.
+- The update loads about 21 MB. Please update with Wi-Fi, and both tablets.
+- In the beta since 2.39.0 (shop), 2.43.0 and 2.44.0. Released on the owner's order of 31 December 2026 ("All good can go live", "Star shop too").
+  With this the live game has everything the beta has.
+- Unchanged: all saves, questions, rewards and rules. A save opens in 2.26.0 and comes back. No new file for Supabase.
+
 ## 2.26.0 — 2026-12-30 — The Reading Academy opens: character garden, reading help, standard Mandarin
 
 - New: the Reading Academy (阅读学院, Akademi Membaca), an orange button on the start screen for each child. It begins with the character

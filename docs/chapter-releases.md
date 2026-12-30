@@ -51,3 +51,7 @@ game (2.18.1) and in the beta. Inside World 3 the chapters follow each other, an
 reading help in all ten chapters and the standard Mandarin voices are live since 2.26.0, as he tested them in the beta 2.42.1. Unit 1
 (拼音, Huruf dan bunyi, Letters and sounds) stays in the beta until he has heard its recordings and the twins have used it for a week.
 The Star Shop and My pet stay in the beta until their own test is passed. The way back is `backup/live-2.25.0`.
+
+**Live 2.27.0 (31 December 2026):** the owner ordered "All good can go live" (unit 1 and release R4 of the Reading Academy) and "Star shop too"
+(the Star Shop, My pet and the parents button; the gate for the shop is passed with this). The live game now has everything the beta 2.44.0
+has. The way back is `backup/live-2.26.0`.

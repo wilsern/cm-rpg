@@ -4,5 +4,6 @@
 // so each has a name of its own.
 export const parentConfig = Object.freeze({
   url: 'https://ojmakfxrjsbntujcnssw.supabase.co', publishableKey: 'sb_publishable_PwGNEjFWPc5z-HJtQo5I0g_yCLuPJyb',
-  store: 'cm-rpg-parent-1'
+  store: 'cm-rpg-parent-1',
+  shop: false   // the Star Shop stays shut here until the owner has tested it in the beta
 });

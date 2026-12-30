@@ -1,3 +1,21 @@
+## 2.26.0 — 2026-12-30 — The Reading Academy opens: character garden, reading help, standard Mandarin
+
+- New: the Reading Academy (阅读学院, Akademi Membaca), an orange button on the start screen for each child. It begins with the character
+  garden (汉字花园): Luna says a character, the child finds it among four. A character she does not know yet becomes a seed; card,
+  strokes, words and a sentence help her, and it grows with each day she knows it again. Ten minutes a day, no gold and no stars.
+- New: reading help in all ten chapters of World 3. The words light up while they are read; a tapped word is heard again, slowly, and
+  explained with pinyin, syllables or letter sounds, and its meaning. In a question the help never shows the answer.
+- Everything in Mandarin that teaches is said by a standard voice instead of Luna's cartoon voice: the lessons, the answers, the
+  characters and words (readers Chen Wang and Yue Tan of the collection audio-cmn, CC BY-SA 4.0, and the free voice Kokoro). Pinyin
+  corrected in several places. Mimi's Malay and Coco's English stay as they are.
+- Every voice is heard to its end before the next page or question comes. All recordings are MP3 now, and on an iPhone one player says
+  everything, so words are no longer broken there.
+- The first update loads about 55 MB, because all recordings are new files. Please update with Wi-Fi.
+- Tested by the owner in the beta 2.42.1 on PC and iPhone ("everything good", "all good"); the characters and words approved on his
+  checking page. Released on his order of 30 December 2026 ("partially go live first").
+- Still only in the beta: unit 1 of the Reading Academy (拼音, Huruf dan bunyi, Letters and sounds), the Star Shop and My pet.
+- Unchanged: all saves, questions, rewards and rules. A save opens in 2.25.0 and comes back. No new file for Supabase.
+
 ## 2.24.0 — 2026-12-27 — New start screen, and a livelier desert
 
 - New start screen: the painted World Map behind it, a switch for 华文, Bahasa Melayu and English (one tap, no PIN), and large

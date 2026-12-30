@@ -46,3 +46,8 @@ Mandarin lessons; they come into the beta first. Still only in the beta: the new
 
 **World 3 is open from the start** (owner's decision, 25 December 2026): neither World 2 nor the Guardian Saga is needed, in the live
 game (2.18.1) and in the beta. Inside World 3 the chapters follow each other, and three lessons open the story of each.
+
+**The Reading Academy goes live in parts** (owner's order, 30 December 2026, 18:06: "partially go live first"): the character garden, the
+reading help in all ten chapters and the standard Mandarin voices are live since 2.26.0, as he tested them in the beta 2.42.1. Unit 1
+(拼音, Huruf dan bunyi, Letters and sounds) stays in the beta until he has heard its recordings and the twins have used it for a week.
+The Star Shop and My pet stay in the beta until their own test is passed. The way back is `backup/live-2.25.0`.

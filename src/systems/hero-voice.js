@@ -3,15 +3,16 @@
 // Mimi also reads the Malay words of the questions, so that no tablet needs a Malay voice for them.
 import { getLang } from '../i18n/index.js';
 import { hush, recorded, speak, speech } from './voice.js';
+import { mouth } from '../world3/mouth.js';   // one player for all voices on an iPhone, which wakes with the first tap
 const key = (lang, text) => lang + ':' + String(text ?? '').trim().toLowerCase().replace(/[.!?。！？]+$/, ''), broken = new Set();
 let list = null, words = new Map(), now = null;
 export async function loadVoices() {
   if (list) return list; const l = (await import('../world3/sounds.js')).default;
-  words = new Map(Object.values(l).filter(s => s.lang === 'ms' && s.text && !s.sound && !s.hero).map(s => [key('ms', s.text), s.file])); return (list = l);
+  words = new Map(Object.values(l).filter(s => s.lang === 'ms' && s.text && !s.sound && !s.hero && !s.at).map(s => [key('ms', s.text), s.file])); return (list = l);
 }
 export function quiet() { const a = now; now = null; if (!a) return; recorded(false); try { a.pause(); } catch (e) { /* it has ended */ } }
 function play(file, failed = () => {}) {
-  quiet(); const a = now = new Audio('assets/sounds/' + file), end = () => { if (now === a) quiet(); };
+  quiet(); const a = now = mouth('assets/sounds/' + file), end = () => { if (now === a) quiet(); };
   a.onended = end; recorded(true); return a.play().then(() => true, () => { if (now !== a) return false; end(); failed(); return false; });
 }
 export async function heroSays(char, line, lang = getLang()) {
